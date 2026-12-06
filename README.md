@@ -35,9 +35,15 @@
 
 # Changelog
 
+**1.9.1**
+
+* The floating + button is back on every screen size
+* Buttons have the same rounded corners as everything else
+* General bug fixes
+
 **1.9.0**
 
-* New interface: modern sidebar with server status, page title with search and an Add menu, helpful empty screens, SVG icons, Inter font and consistent rounded corners
+* New interface: modern sidebar with server status, page title with search, helpful empty screens, SVG icons, Inter font and consistent rounded corners
 * Midnight-blue dark theme and a refreshed light theme
 * Download directories are remembered per server, and the last one used is pre-filled
 * Update notifications in the Web UI and an [updater script](#automatic-updates) that installs new releases on your server

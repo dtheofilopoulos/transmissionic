@@ -26,10 +26,6 @@
             <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search">
               <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
             </ion-button>
-            <ion-button v-if="connectionStatus.connected" class="add-button" fill="solid" color="primary" @click="openAddMenu($event)">
-              <ion-icon slot="start" :icon="add"></ion-icon>
-              {{ Locale.add }}
-            </ion-button>
           </ion-buttons>
         </template>
         <template v-if="privateState.viewSearch">
@@ -124,7 +120,7 @@
       </template>
 
       <template v-slot:fab>
-        <ion-fab class="mobile-only" vertical="bottom" horizontal="end" slot="fixed">
+        <ion-fab vertical="bottom" horizontal="end" slot="fixed">
           <ion-fab-button>
             <ion-icon :icon="add"></ion-icon>
           </ion-fab-button>

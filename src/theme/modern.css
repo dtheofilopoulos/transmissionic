@@ -362,9 +362,6 @@ ion-header .inline-search {
   display: none;
 }
 
-ion-header .add-button {
-  display: none;
-}
 
 @media (min-width: 768px) {
   ion-header .inline-search {
@@ -403,17 +400,6 @@ ion-header .add-button {
   }
   ion-header .search-toggle {
     display: none;
-  }
-  ion-header .add-button {
-    display: inline-flex;
-    height: 36px;
-    --padding-start: 12px;
-    --padding-end: 14px;
-    margin-inline-end: 6px;
-    font-size: 14px;
-  }
-  .mobile-only {
-    display: none !important;
   }
   #top .summary {
     visibility: hidden;
@@ -634,9 +620,6 @@ ion-header ion-toolbar {
   padding-inline-start: 20px;
 }
 
-ion-header .add-button {
-  margin-inline-end: 0 !important;
-}
 
 ion-header ion-buttons ion-button.search-toggle {
   margin-inline-end: -12px !important;
@@ -645,7 +628,7 @@ ion-header ion-buttons ion-button.search-toggle {
 @media (min-width: 768px) {
   ion-header .inline-search {
     padding: 0 !important;
-    margin-inline-end: 8px;
+    margin-inline-end: 0;
   }
   ion-header .inline-search .searchbar-input-container,
   ion-header .inline-search .searchbar-input {
@@ -672,7 +655,7 @@ ion-header ion-buttons ion-button.search-toggle {
 }
 
 #torrentList .vue-recycle-scroller__item-view {
-  padding: 0 15px;
+  padding: 0 12px 0 15px;
 }
 
 #footer {
@@ -787,4 +770,22 @@ ion-menu.ios ion-list#other-list,
 
 .add-popover ion-item {
   --padding-start: var(--s3);
+}
+
+/* Buttons: Ionic gives toolbar buttons 2px corners; keep ours consistent */
+ion-button,
+ion-buttons ion-button,
+ion-toolbar ion-button {
+  --border-radius: var(--r) !important;
+}
+
+/* Floating add button: on every screen size, same corners as dialogs */
+ion-fab {
+  margin: 0 10px 10px 0;
+}
+
+ion-fab-button {
+  --border-radius: var(--r-lg);
+  width: 56px;
+  height: 56px;
 }
