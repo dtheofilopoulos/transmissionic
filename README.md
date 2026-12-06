@@ -175,7 +175,7 @@ The updater script below installs the Web UI into the Transmission package's web
    ```
 5. Select the task and click **Run** once to install now, then open `http://<nas-ip>:9091/transmission/web/` and reload the page.
 
-The script finds the web folder of the Transmission package by itself. To set the folder yourself, put it in front of `sh`:
+The script finds the web folder of the Transmission package by itself. To set the folder yourself, put it in front of `sh`. Over SSH, run it as root by adding `sudo` before `WEBUI_DIR=...`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | WEBUI_DIR=/usr/share/transmission/public_html sh

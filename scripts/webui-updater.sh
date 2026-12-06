@@ -49,6 +49,13 @@ WEBUI_DIR="$(detect_webui_dir)"
 [ -n "$WEBUI_DIR" ] || fail "Transmission's web folder wasn't found. Set WEBUI_DIR to it, e.g. WEBUI_DIR=/var/packages/transmission/target/share/transmission/public_html"
 WEBUI_DIR="${WEBUI_DIR%/}"
 BACKUP_DIR="${WEBUI_DIR}.original"
+PARENT_DIR="$(dirname "$WEBUI_DIR")"
+
+need_write_access() {
+    if [ ! -w "$PARENT_DIR" ] || [ ! -w "$WEBUI_DIR" ]; then
+        fail "No permission to change $WEBUI_DIR. Run as root: in Synology's Task Scheduler set the user to root, or over SSH put 'sudo' before 'sh' (... | sudo sh). Nothing was changed."
+    fi
+}
 
 # --- Helpers -------------------------------------------------------------------
 fetch() { # fetch URL [OUTFILE]
@@ -80,6 +87,7 @@ EOF
 
 # --- Restore -----------------------------------------------------------------
 if [ "$MODE" = "--restore" ]; then
+    need_write_access
     [ -d "$BACKUP_DIR" ] || fail "No backup of the original web UI at $BACKUP_DIR"
     rm -rf "${WEBUI_DIR}.transmissionic"
     mv "$WEBUI_DIR" "${WEBUI_DIR}.transmissionic"
@@ -103,12 +111,13 @@ if [ "$MODE" = "--check" ]; then
 fi
 
 if [ "$CURRENT" = "$LATEST" ] && [ "$MODE" != "--force" ]; then
-    write_status "$CURRENT"
+    write_status "$CURRENT" 2>/dev/null || true
     log "Up to date"
     exit 0
 fi
 
 [ -n "$ASSET_URL" ] || fail "Release $LATEST has no webui .tar.gz asset"
+need_write_access
 
 # --- Download and install ------------------------------------------------------
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/transmissionic.XXXXXX")"
