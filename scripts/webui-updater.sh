@@ -21,6 +21,9 @@
 set -eu
 
 REPO="${REPO:-dtheofilopoulos/Transmissionic}"
+# The latest version is read from the redirect of the public "latest release"
+# page, which (unlike api.github.com) has no 60-requests-per-hour limit.
+LATEST_URL="${LATEST_URL:-https://github.com/${REPO}/releases/latest}"
 API="${API:-https://api.github.com/repos/${REPO}/releases/latest}"
 MODE="${1:-}"
 
@@ -97,11 +100,26 @@ if [ "$MODE" = "--restore" ]; then
 fi
 
 # --- Check GitHub --------------------------------------------------------------
+latest_from_redirect() { # prints the tag the "latest release" page redirects to
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$LATEST_URL" 2>/dev/null
+    elif command -v wget >/dev/null 2>&1; then
+        wget -S --spider --max-redirect=0 "$LATEST_URL" 2>&1 | sed -n 's/^ *[Ll]ocation: *\([^ ]*\).*/\1/p' | tr -d '\r' | tail -n 1
+    fi | sed -n 's|.*/releases/tag/\([^/?#]*\).*|\1|p'
+}
+
 log "Web folder: $WEBUI_DIR"
-RELEASE_JSON="$(fetch "$API")" || fail "Couldn't reach GitHub ($API)"
-LATEST="$(printf '%s' "$RELEASE_JSON" | json_string tag_name)"
+LATEST="$(latest_from_redirect || true)"
+ASSET_URL=""
+if [ -n "$LATEST" ]; then
+    ASSET_URL="https://github.com/${REPO}/releases/download/${LATEST}/Transmissionic-webui-${LATEST}.tar.gz"
+else
+    # Fallback: GitHub API (limited to 60 requests per hour per address)
+    RELEASE_JSON="$(fetch "$API")" || fail "Couldn't reach GitHub ($LATEST_URL)"
+    LATEST="$(printf '%s' "$RELEASE_JSON" | json_string tag_name)"
+    ASSET_URL="$(printf '%s' "$RELEASE_JSON" | tr ',' '\n' | sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*webui[^"]*\.tar\.gz\)".*/\1/p' | head -n 1)"
+fi
 [ -n "$LATEST" ] || fail "Couldn't read the latest release from GitHub"
-ASSET_URL="$(printf '%s' "$RELEASE_JSON" | tr ',' '\n' | sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*webui[^"]*\.tar\.gz\)".*/\1/p' | head -n 1)"
 CURRENT="$(installed_version || true)"
 log "Installed: ${CURRENT:-none}, latest: $LATEST"
 

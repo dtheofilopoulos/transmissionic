@@ -11,6 +11,7 @@ import { reactive } from 'vue';
 import { isPlatform } from '@ionic/vue';
 import { Preferences } from '@capacitor/preferences';
 import { UserSettings } from './UserSettings';
+import { Locale } from './Locale';
 
 export const GITHUB_REPO = process.env.GITHUB_REPO || "dtheofilopoulos/Transmissionic";
 export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
@@ -75,6 +76,10 @@ export const Updates = {
         this.state.available = false;
         this.state.checked = true;
         return false;
+      }
+      if (response.status === 403 || response.status === 429) {
+        // GitHub allows 60 anonymous API requests per hour per address
+        throw new Error(Locale.updateCheckLimited);
       }
       if (!response.ok) throw new Error(`GitHub: HTTP ${response.status}`);
       const result = await response.json();

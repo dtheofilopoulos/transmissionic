@@ -268,5 +268,6 @@
     "antiBruteForceDetail": "Block access to the web interface after too many failed logins",
     "antiBruteForceThreshold": "Failed logins allowed",
     "progress": "Progress",
-    "downloadSpeed": "Download speed"
+    "downloadSpeed": "Download speed",
+    "updateCheckLimited": "GitHub is limiting update checks from your network right now. Try again later."
 }

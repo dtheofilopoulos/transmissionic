@@ -20,6 +20,10 @@
 
 # What's new in this fork
 
+**1.10.1**
+
+* Updater works on VPNs and shared connections (no longer uses GitHub's rate-limited API)
+
 **1.10.0**
 
 * More server settings: seeding queue, default trackers, login protection
