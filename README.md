@@ -175,7 +175,13 @@ The updater script below installs the Web UI into the Transmission package's web
    ```
 5. Select the task and click **Run** once to install now, then open `http://<nas-ip>:9091/transmission/web/` and reload the page.
 
-The script finds the web folder of the Transmission package by itself. If it can't (for example Transmission in Docker), add the folder in front of the command: `WEBUI_DIR=/volume1/docker/transmission/webui curl ... | sh` and point Transmission's `TRANSMISSION_WEB_HOME` at that folder.
+The script finds the web folder of the Transmission package by itself. To set the folder yourself, put it in front of `sh`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | WEBUI_DIR=/usr/share/transmission/public_html sh
+```
+
+For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
 
 ### Automatic updates
 
