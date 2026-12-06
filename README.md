@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/dtheofilopoulos/Transmissionic?label=Release">
-  <img src="https://img.shields.io/github/downloads/dtheofilopoulos/Transmissionic/total?label=Downloads">
+  <img src="https://img.shields.io/github/v/release/dtheofilopoulos/Transmissionic?label=Release&cacheSeconds=600">
+  <img src="https://img.shields.io/github/downloads/dtheofilopoulos/Transmissionic/total?label=Downloads&cacheSeconds=600">
 </p>
 
 <p align="center">
