@@ -20,6 +20,10 @@
 
 # What's new in this fork
 
+**1.9.1**
+
+* Updated Greek translation
+
 **1.9.0**
 
 * **Download directories are remembered** per server (most recent first) and the last one used is pre-filled when adding a torrent. Old ones can be removed from the list with ×. Can be turned off in Settings.
