@@ -22,13 +22,9 @@
         {{formatText(Locale.about.github).after}}
       </p>
       <p class="small">
-        {{ Locale.forkOf }}
-        <a href="https://github.com/6c65726f79/Transmissionic" target="_blank" rel="noopener">6c65726f79/Transmissionic</a>
-      </p>
-      <p>
-        {{formatText(Locale.about.poeditor).before}}
-        <a href="https://poeditor.com/join/project?hash=sbVnI9eo3d" target="_blank" rel="noopener">https://poeditor.com/join/project?hash=sbVnI9eo3d</a>
-        {{formatText(Locale.about.poeditor).after}}
+        {{ Locale.basedOn }}
+        <a href="https://github.com/6c65726f79/Transmissionic" target="_blank" rel="noopener">Transmissionic</a>
+        (6c65726f79, MIT)
       </p>
 
       <div v-if="isWebUI" class="updates">

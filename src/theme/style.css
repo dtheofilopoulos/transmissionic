@@ -285,7 +285,6 @@ body.dark {
 /* ---- 2026 polish -------------------------------------------------------- */
 
 :root {
-  --ion-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 /* Hairline dividers instead of drop shadows under/over toolbars */
@@ -311,7 +310,7 @@ body.dark ion-footer ion-toolbar:first-of-type {
 /* Rounded dialogs on larger screens */
 @media (min-width: 768px) {
   ion-modal:not(.location-alert) {
-    --border-radius: 14px;
+    --border-radius: var(--r-lg);
     --box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
   }
 }
@@ -329,7 +328,7 @@ ion-badge {
 
 /* Menu: softer selection */
 ion-menu.md ion-item {
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 
 /* Floating add button */
@@ -339,5 +338,5 @@ ion-fab-button {
 
 /* Toasts */
 ion-toast {
-  --border-radius: 10px;
+  --border-radius: var(--r-lg);
 }

@@ -185,9 +185,11 @@ img.icon {
   --state-rgb: var(--ion-color-medium-rgb);
   text-align:left;
   height:72px;
-  padding:5px;
+  padding: 10px 8px 10px 0;
+  box-sizing: border-box;
   display: flex;
-  border-radius: 10px;
+  align-items: center;
+  border-radius: var(--r, 10px);
 }
 
 .torrent.state-downloading { --state-color: var(--ion-color-success); --state-rgb: var(--ion-color-success-rgb); }
@@ -208,6 +210,7 @@ img.icon {
 
 .torrent.condensed {
   height:46px;
+  padding: 5px 8px 5px 0;
 }
 
 .torrent > div {
@@ -219,10 +222,10 @@ img.icon {
   flex: 0 0 auto;
   width:36px;
   height:36px;
-  margin: 12px 14px 12px 4px;
+  margin: 0 var(--s4, 16px) 0 4px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: var(--r, 10px);
   background: rgba(var(--state-rgb), 0.14);
   color: var(--state-color);
   cursor:pointer;
@@ -279,14 +282,16 @@ img.icon {
   position: relative;
   width: calc(100% - 60px);
   flex:1;
+  align-self: stretch;
 }
 
 .torrent .title {
   width: 100%;
-  font-size:1rem;
-  font-weight: 500;
+  font-size: 15px;
+  font-weight: 550;
   overflow: hidden;
-  line-height: 1.2rem;
+  line-height: 20px;
+  letter-spacing: -0.01em;
 }
 
 .torrent .details {
@@ -295,17 +300,18 @@ img.icon {
   flex-flow: wrap;
   flex-direction: row;
   width:100%;
-  font-size: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color:var(--ion-color-medium);
-  padding-bottom: 6px;
+  padding-bottom: 0;
   overflow: hidden;
   position:absolute;
-  bottom:0;
+  bottom: 10px;
   line-height: 18px;
 }
 
 .torrent.condensed .details {
-  bottom: -7px;
+  bottom: -2px;
 }
 
 .torrent .details > * {
@@ -358,19 +364,19 @@ img.icon {
 
 .torrent .progress {
   position:absolute;
-  bottom:1px;
+  bottom:0;
   left:0;
   width:100%;
-  height:5px;
-  border-radius: 3px;
+  height:4px;
+  border-radius: var(--r-pill, 999px);
   background: rgba(var(--state-rgb), 0.18);
   overflow: hidden;
 }
 
 .torrent .progress .fill {
   height: 100%;
-  border-radius: 3px;
   background: var(--state-color);
+  border-radius: var(--r-pill, 999px);
 }
 
 .torrent.condensed .progress {
@@ -380,7 +386,7 @@ img.icon {
   height: calc(100% + 8px);
   z-index: -1;
   opacity: .2;
-  border-radius: 8px;
+  border-radius: var(--r, 10px);
   background: transparent;
 }
 
@@ -411,13 +417,23 @@ img.icon {
     white-space: nowrap;
   }
 
+  /* Narrow screens: one title line, two stats lines, progress at the bottom */
+  .torrent:not(.condensed) {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
   .torrent:not(.condensed) .details {
-    height: 40px;
+    height: 34px;
+    bottom: 6px;
+    line-height: 17px;
     flex-direction: column;
+    flex-wrap: nowrap;
   }
 
   .torrent:not(.condensed) .details .line {
     width: 100%;
+    height: 17px;
   }
 
   .torrent.condensed .details.error .bloc {

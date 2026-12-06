@@ -1,148 +1,61 @@
 <p align="center">
-  <img src="public/assets/icon/favicon.png" width="96">
+  <img src="public/assets/icon/favicon.svg" width="88">
 </p>
 <h3 align="center">Transmissionic</h3>
 
 <p align="center">
-  Transmissionic is a free multi-platform remote for Transmission Daemon built with <a href="https://ionicframework.com/">Ionic</a> and <a href="https://vuejs.org/">Vue.js</a>.<br>
-  It can be used as <a href="https://github.com/transmission/transmission/wiki/Web-Interface">Web Interface</a>, Android/iOS app and Windows/Linux/macOS program.
+  A modern web interface for the <a href="https://transmissionbt.com/">Transmission</a> BitTorrent daemon.<br>
+  Drop it into Transmission's web folder and manage your torrents from any browser, on desktop or phone.
 </p>
+
 <p align="center">
-  
+  <img src="https://img.shields.io/github/v/release/dtheofilopoulos/Transmissionic?label=Release">
+  <img src="https://img.shields.io/github/downloads/dtheofilopoulos/Transmissionic/total?label=Downloads">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dark.png" width="720"><br>
+  <img src="docs/screenshots/light.png" width="420"> <img src="docs/screenshots/phone.png" width="150">
 </p>
 
 ----
 
-> **This is a maintained fork** of [6c65726f79/Transmissionic](https://github.com/6c65726f79/Transmissionic), which has had no release since March 2023. It focuses on the **Web UI** and is tested with Transmission 4.0 and 4.1. See [What's new in this fork](#whats-new-in-this-fork).
+# Features
 
-![Version](https://img.shields.io/github/v/release/dtheofilopoulos/Transmissionic?label=Release)
-![GitHub all releases](https://img.shields.io/github/downloads/dtheofilopoulos/Transmissionic/total?label=Downloads)
+* Clean, modern interface with a midnight-blue dark theme and a light theme, on desktop and phone
+* Manage several Transmission servers, with a connection status at a glance
+* Add torrents from files (drag & drop anywhere), magnet links or URLs
+* Remembers your download directories and pre-fills the last one used
+* Start, stop, verify, reannounce, move and delete one or many torrents
+* Choose and rename files, edit trackers, see peers with country flags
+* Server settings, including seeding queue, default trackers and login protection
+* Search, filter by state or tracker, and sort by name, progress, status, speed, size and more
+* Update notifications, and a script that keeps the Web UI up to date on your server
+* Tested with Transmission 4.0 and 4.1
 
-# What's new in this fork
-
-**1.13.1**
-
-* Alignment fixes throughout the interface
-
-**1.13.0**
-
-* Redesigned interface: modern sidebar with server status, page title with inline search and an Add menu, helpful empty screens, cleaner status bar and dialogs, refreshed light theme
-
-**1.12.0**
-
-* Midnight dark theme and a refreshed look: SVG icons and flags, state-coloured play/pause buttons and progress bars, rounded dialogs, pill counters
-
-**1.11.0**
-
-* Dark mode in shades of dark blue instead of black and grey (refined in 1.12.0)
-
-**1.10.1**
-
-* Updater works on VPNs and shared connections (no longer uses GitHub's rate-limited API)
-
-**1.10.0**
-
-* More server settings: seeding queue, default trackers, login protection
-* Sort by progress, status, download speed and download directory
-* Updated Greek translation
+# Changelog
 
 **1.9.0**
 
-* **Download directories are remembered** per server (most recent first) and the last one used is pre-filled when adding a torrent. Old ones can be removed from the list with ×. Can be turned off in Settings.
-* **Update notifications** in the Web UI, plus an [updater script](#automatic-updates) that installs new releases on the server (e.g. a Synology NAS) automatically.
-* Fixed adding `.torrent` files when the Web UI is opened over plain HTTP on a LAN address ("no web crypto support") — [#1340](https://github.com/6c65726f79/Transmissionic/issues/1340)
-* Fixed magnet links with a 32-character (base32) hash ("t.charCodeAt is not a function") — [#1384](https://github.com/6c65726f79/Transmissionic/issues/1384)
-* Fixed the blank torrent details page in Firefox after adding a torrent — [#1404](https://github.com/6c65726f79/Transmissionic/issues/1404)
-* Fixed picking a suggested directory with the keyboard (it was shown but not used)
-* Sizes now use the same units as Transmission (1 GB = 1000 MB); they were divided by 1024 but labelled GB — [#1376](https://github.com/6c65726f79/Transmissionic/issues/1376), [#1329](https://github.com/6c65726f79/Transmissionic/issues/1329)
-* No more "Couldn't read default.json" errors in Transmission's log — [#1369](https://github.com/6c65726f79/Transmissionic/issues/1369), [#1352](https://github.com/6c65726f79/Transmissionic/issues/1352)
-* Updated dependencies (Vue 3.5, Ionic 6.7, Swiper 14, parse-torrent 11.0.24) and removed known-vulnerable packages from the Web UI bundle
+* New interface: modern sidebar with server status, page title with search and an Add menu, helpful empty screens, SVG icons, Inter font and consistent rounded corners
+* Midnight-blue dark theme and a refreshed light theme
+* Download directories are remembered per server, and the last one used is pre-filled
+* Update notifications in the Web UI and an [updater script](#automatic-updates) that installs new releases on your server
+* More server settings: seeding queue, default trackers, login protection
+* More sorting options: progress, status, download speed, download directory
+* Adding `.torrent` files works over plain HTTP on a LAN address
+* Magnet links with a base32 hash work
+* Sizes use the same units as Transmission
+* Updated Greek translation
 * General bug fixes
-
-# About
-
-## Main features
-
-* Manage multiple servers
-* Add torrent from local file or magnet link
-* Drag & drop torrent file
-* Magnet protocol support
-* Start/stop/reannounce/verify/delete one or more torrents
-* Modify torrent's options
-* Set the location of a torrent
-* Select and rename torrent's files
-* Edit tracker list
-* View the list of peers with country flags
-* Sort torrents by trackers
-* Open files in explorer
-* Use presets when adding torrents
-
-## Screenshots
-
-<img src="https://i.imgur.com/STtzxrY.png" width="300"> <img src="https://i.imgur.com/5Y9ML4s.png" width="300">
-
-## Translation
-
-Available languages:
-- **Czech** (Cyril Veverka, Ti)
-- **German** (Alain Nussbaumer)
-- **Austrian German** (Alain Nussbaumer, Tobias W)
-- **Greek** (Dtheofilopoulos)
-- **English**
-- **Chilean Spanish** (Sebastian)
-- **Costa Rican Spanish** (Zenón Monge)
-- **French**
-- **Swiss French** (Alain Nussbaumer, ZertyCraft)
-- **Hungarian** (Daniel)
-- **Italian** (Emanuele Ruzza)
-- **Korean** (Mild_Coffee)
-- **Dutch** (John)
-- **Polish** (Matthew)
-- **Portuguese** (Humberto Faria)
-- **Brazilian Portuguese** (JFSilvaBr)
-- **Russian** (Alek Depler)
-- **Slovak** (Tomas)
-- **Ukrainian** (Oleksandr Popov, stanol)
-- **Chinese (simplified)** (Cuiweiqiang dlnu, xiatian)
-- **Chinese (traditional)** (Steven F)
-
-You can help with the translation by joining the project on [POEditor](https://poeditor.com/join/project?hash=sbVnI9eo3d). If your language is not availaible, feel free to add it.
-
-Thanks to all contributors.
-
-## Compatibility
-
-### Web UI
-
-| Browser         | Chrome    | Firefox   | Safari    | Edge      | IE        | Chrome for Android | Safari on iOS  |
-| --------------- | --------- | --------- | --------- | --------- | --------- | ------------------ | -------------- |
-| Version         | ≥23 ✔     | ≥21 ✔     | ≥6 ✔      | ≥79 ✔     | ❌         | ≥90 ✔              | ≥6 ✔           |
-
-### Application
-
-| OS              | Windows   | Linux     | macOS     | Android   | iOS       |
-| --------------- | --------- | --------- | --------- | --------- | --------- |
-| Version         | ≥10 ✔     | ✔        | ≥10.11 ✔  | ≥5.0 ✔    | ≥12 ✔     |
-
-## Motivations
-
-* Provide a unified interface for all platforms
-* Improve myself on Vue.js and Ionic
-* Get familiar with GitHub
-
-## Inspirations
-
-Interface and features inspired by [Transmission Remote](https://github.com/y-polek/TransmissionRemote) and [Transmission Remote GUI](https://github.com/transmission-remote-gui/transgui).
 
 # Installation
 
-You must first [enable remote access](https://github.com/transmission/transmission/blob/main/docs/Web-Interface.md#enabling-the-web-interface) in Transmission settings.
-
-## Web UI
+You must first [enable remote access](https://github.com/transmission/transmission/blob/main/docs/Web-Interface.md#enabling-the-web-interface) in Transmission's settings.
 
 Download `Transmissionic-webui-[version].zip` from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page and unzip it.
 
-### Method 1
+### Option 1: environment variable
 
 Set an [environment variable](https://github.com/transmission/transmission/blob/main/docs/Environment-Variables.md) named `TRANSMISSION_WEB_HOME` with the path of the extracted folder as value.
 
@@ -151,7 +64,7 @@ Example:
 export TRANSMISSION_WEB_HOME=/path/to/transmissionic/folder
 ```
 
-### Method 2
+### Option 2: replace Transmission's web folder
 
 > Note: On older versions of Transmission, the `public_html` folder is named `web`
 
@@ -177,14 +90,14 @@ macOS
 
 Don't forget to save your current `public_html` folder if you want to switch back.
 
-> **Debian / systemd:** setting `TRANSMISSION_WEB_HOME` in `/etc/profile` has no effect on the `transmission-daemon` service ([#1375](https://github.com/6c65726f79/Transmissionic/issues/1375)). Add it to the service instead with `sudo systemctl edit transmission-daemon`:
+> **Debian / systemd:** setting `TRANSMISSION_WEB_HOME` in `/etc/profile` has no effect on the `transmission-daemon` service. Add it to the service instead with `sudo systemctl edit transmission-daemon`:
 > ```ini
 > [Service]
 > Environment=TRANSMISSION_WEB_HOME=/path/to/transmissionic/folder
 > ```
 > then `sudo systemctl restart transmission-daemon`.
 
-### Synology NAS
+## Synology NAS
 
 The updater script below installs the Web UI into the Transmission package's web folder and keeps it up to date, so you don't need to copy files by hand.
 
@@ -205,7 +118,7 @@ curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main
 
 For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
 
-### Automatic updates
+## Automatic updates
 
 `scripts/webui-updater.sh` checks this repository's latest release and installs it if it's newer. It never asks questions, so it's safe for cron or Synology's Task Scheduler.
 
@@ -218,7 +131,7 @@ The Web UI itself checks GitHub for new releases (at most every 6 hours, can be 
 
 New releases are published automatically by GitHub Actions whenever a push to `main` changes the version in `package.json`.
 
-### Routing torrent traffic through a VPN (e.g. NordVPN)
+## Routing torrent traffic through a VPN (e.g. NordVPN)
 
 The Web UI only controls Transmission; the VPN has to be set up on the machine Transmission runs on. On a Synology NAS:
 
@@ -228,35 +141,11 @@ The Web UI only controls Transmission; the VPN has to be set up on the machine T
 
 Note that this sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
-## Linux
-
-Download the [AppImage](https://appimage.org/) from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
-
-It's recommended to use [AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) to take advantage of the torrent file assosiation and magnet link handling.
-
-## macOS
-
-Download the DMG from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
-
-When you try to install it, you will get an error. After getting the error, go to `System Preferences > Security & Privacy` and click on `Open Anyway`.
-
-## iOS
-
-Download the IPA from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
-
-Use a tool like [AltStore](https://altstore.io/) to sideload the app on your device.
-
-## Other
-
-Simply download the installer for the desired platform from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page and install it.
-
 # Configuration
-
-## Web UI
 
 You don't need to specify the server details as they will be automatically detected from the URL of the Web UI.
 
-### Default settings
+## Default settings
 
 The settings are stored on the client side, but you can overwrite the default settings by creating a file named `default.json` in the root folder of the Web UI.
 
@@ -266,7 +155,7 @@ The file can contain the following key/value pairs:
 | ---------------------- | ------------- | ------------------------------------- | ------------------------ |
 | colorScheme            | `string`      | Possible values: `light` or `dark`    | System default |
 | language               | `string`      | An ISO 639-1 language code, example: `en-US` | System default |
-| orderBy                | `string`      | Possible values: `name`, `addedDate`, `sizeWhenDone`, `uploadRatio`, `uploadedEver`, `rateUpload`, `activityDate`, `queuePosition` | `addedDate` |
+| orderBy                | `string`      | Possible values: `name`, `addedDate`, `sizeWhenDone`, `uploadRatio`, `uploadedEver`, `rateUpload`, `activityDate`, `queuePosition`, `percentDone`, `status`, `rateDownload`, `downloadDir` | `addedDate` |
 | reverse                | `boolean`     | Reversed ordering                     | `true` |
 | useBits                | `boolean`     | Display speed in bit/s                | `true` |
 | expandMenu             | `boolean`     | Expand side menu on large screen      | `true` |
@@ -276,6 +165,8 @@ The file can contain the following key/value pairs:
 | openMagnetLinks        | `boolean`     | Open magnet links with Transmissionic | `false` |
 | rememberSelectedPreset | `boolean`     | Remember selected preset when adding torrents | `false` |
 | compactMode            | `boolean`     | Compact torrent list                  | `false` |
+| rememberDownloadDir    | `boolean`     | Remember download directories and pre-fill the last one used | `true` |
+| checkForUpdates        | `boolean`     | Check GitHub for new releases         | `true` |
 | showTrackerList        | `boolean`     | Always show the list of trackers in the side menu | `false` |
 | refreshInterval        | `number`      | Refresh interval in seconds           | `5` |
 | timeout                | `number`      | Connection timeout in seconds         | `10` |
@@ -290,7 +181,6 @@ Server object:
 | path     | `string`      | Path of Transmission RPC                   |
 | port     | `number`      | Port of Transmission RPC                   |
 | https    | `boolean`     | Use HTTPS                                  |
-
 
 Configuration file example:
 
@@ -314,7 +204,7 @@ Configuration file example:
 }
 ```
 
-### Magnet protocol
+## Magnet protocol
 
 You can handle magnet links directly with the Web UI, but this feature is only available in secure contexts (HTTPS) or from localhost.
 
@@ -322,7 +212,7 @@ To use the Web UI in HTTPS, you must set up a reverse proxy: [[GUIDE] Transmissi
 
 List of supported browsers: [Browser compatibility](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/registerProtocolHandler#browser_compatibility)
 
-### Bookmarklet
+## Bookmarklet
 
 When using the Web UI, you can import magnet and torrent links using a [bookmarklet](https://en.wikipedia.org/wiki/Bookmarklet). To set up the bookmarklet, open the Web UI settings and simply drag and drop the corresponding button into your bookmarks bar.
 
@@ -334,28 +224,6 @@ For mobile users:
 3. Replace the address with the one you previously copied and change the name to "Download with Transmissionic".
 4. Go on a torrent page.
 5. Tap on the address bar, search for "Download with Transmissionic" and select the bookmark. ([Screenshot](https://i.imgur.com/xcFA4Ez.png))
-
-## Electron
-
-### Magnet protocol
-
-To handle magnet links in Windows, you need to set Transmissionic as the default program.
-
-To do so, go to "Choose default apps by protocol" in the Windows settings, scroll down to "MAGNET" then select Transmissionic.
-
-### Path mapping
-
-You can configure path mapping on computer, this allow you to match remote paths with local paths to open the file explorer. This parameter works exactly the same way as [Transmission Remote GUI](https://github.com/transmission-remote-gui/transgui).
-
-Example:
-```
-/mnt/ssd = \\192.168.1.1\ssd
-```
-`/mnt/ssd` = Remote path on the server where Transmission daemon is running.
-
-`\\192.168.1.1\ssd` = Local path to access the shared folder.
-
-In this case, the remote server IP is `192.168.1.1`, and the folder `/mnt/ssd` must be shared on the network as `ssd`.
 
 # Keyboard shortcuts
 
@@ -378,121 +246,23 @@ In this case, the remote server IP is `192.168.1.1`, and the folder `/mnt/ssd` m
 | `Ctrl` `A`              | Select all           |
 | `Esc`                   | Cancel selection     |
 
+# Translations
+
+Available in Czech, German, Austrian German, Greek, English, Chilean and Costa Rican Spanish, French, Swiss French, Hungarian, Italian, Korean, Dutch, Polish, Portuguese, Brazilian Portuguese, Russian, Slovak, Ukrainian, and simplified and traditional Chinese, thanks to their translators. The translation files are in `public/locales`.
+
 # Build
 
-## Requirements
-
-You must have [Node.js](https://nodejs.org/) installed, then you can clone this repo and install dependencies by running this in the root folder of the project:
+You need [Node.js](https://nodejs.org/) 22 or later. Install the dependencies and build the Web UI into the `dist` folder:
 
 ```
 npm install
-```
-
-If you want to build the APK, you must install [Android Studio](https://developer.android.com/studio) or [JDK](https://www.oracle.com/java/technologies/javase/javase-jdk8-downloads.html).
-
-If you want to build the IPA, you must install [Xcode](https://apps.apple.com/app/xcode/id497799835).
-
-## Web UI
-
-Simply run the following command:
-
-```
 npm run build:webui
 ```
 
-This will build the Web UI inside the `dist` folder.
+To work on it, start a development server with `npm run serve`. Your browser needs same-origin checks disabled to reach Transmission's RPC from another host, for example Chrome started with `--disable-web-security --user-data-dir=~/chromeTemp`.
 
-## Electron
+Releases are published automatically by GitHub Actions whenever a push to `main` changes the version in `package.json`.
 
-First, synchronize Electron content by running this in the root folder of the project:
+# Credits
 
-```
-npm run sync:electron
-```
-
-Then place your terminal in the `electron` folder and run this:
-
-```
-npm install
-```
-
-### Windows
-
-```
-npm run electron:build-windows
-```
-
-### Linux
-
-```
-npm run electron:build-linux
-```
-
-### macOS
-
-```
-npm run electron:build-mac
-```
-
-The installer will be located in the `electron/dist` folder.
-
-## Android
-
-Start by running this in the root folder of the project:
-
-```
-npm run sync:android
-```
-
-### With Android Studio
-
-Open Android Studio by running:
-
-```
-npx cap open android
-```
-
-Once Android Studio has loaded the project, build the app from `Build > Make Project`
-
-### Without Android Studio
-
-Place your terminal in the `android` folder and run this:
-
-```
-./gradlew build
-```
-
-The APK will be located in the `android/app/build/outputs/apk` folder.
-
-## iOS
-
-Start by running this in the root folder of the project:
-
-```
-npm run sync:ios
-```
-
-Then open Xcode by running:
-
-```
-npx cap open ios
-```
-
-# Development
-
-You can start a local dev server using Ionic, but you need to disable same origin policy in your browser to connect to Transmission RPC from a different host. For example, run a new instance of chrome with these flags : `--disable-web-security --disable-gpu --user-data-dir=~/chromeTemp`
-
-Then start the dev server by running this in the root folder of the project: 
-
-```
-npm run serve
-```
-
-If you want to contribute and pull your changes to this project, please work on the `dev` branch as it contains all the latest changes.
-
-# TODO
-
-- [x] Add iOS/macOS support
-- [x] Add server configurations modal
-- [x] Add magnet url handling on Windows
-- [ ] ~~Use ion-virtual-scroll when availaible for Vue.js~~
+Based on [Transmissionic](https://github.com/6c65726f79/Transmissionic) by 6c65726f79, released under the MIT License. Country flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Font: [Inter](https://rsms.me/inter/) (SIL Open Font License).

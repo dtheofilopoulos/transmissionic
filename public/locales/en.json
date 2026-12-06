@@ -259,7 +259,6 @@
     "autoUpdateOn": "Automatic updates are on. Installed version: {0}. Last check: {1}.",
     "autoUpdateOff": "Updates aren't installed automatically on this server yet.",
     "howToSetUp": "How to set it up",
-    "forkOf": "Maintained fork of",
     "seedQueue": "Seeding queue",
     "seedQueueSize": "Number of torrents seeding at once",
     "defaultTrackers": "Default trackers",
@@ -274,5 +273,6 @@
     "emptyHint": "Drop a .torrent file anywhere on this page, or add a magnet link.",
     "noMatchFor": "Nothing matches “{0}”.",
     "nothingHere": "Nothing here",
-    "nothingInFilter": "No torrents in “{0}” right now."
+    "nothingInFilter": "No torrents in “{0}” right now.",
+    "basedOn": "Based on"
 }

@@ -3,6 +3,21 @@
  * Loaded after style.css; the dark palette lives in variables.css.
  */
 
+/* ---- Design tokens ------------------------------------------------------- */
+:root {
+  --ion-font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Corner radii: controls, panels; pills for bars and counters */
+  --r: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+  /* Spacing on a 4px grid */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+}
+
 /* ---- Light palette ------------------------------------------------------ */
 body:not(.dark) {
   --ion-color-primary: #4a6cf7;
@@ -89,7 +104,8 @@ body.dark {
 
 /* ---- Typography & controls ---------------------------------------------- */
 body {
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: "cv11", "ss01", "tnum" 0;
+  letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -97,7 +113,7 @@ ion-button {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 600;
-  --border-radius: 8px;
+  --border-radius: var(--r);
   --box-shadow: none;
 }
 
@@ -127,7 +143,7 @@ ion-popover {
 }
 
 ion-popover::part(content) {
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   border: 1px solid var(--app-hairline);
 }
 
@@ -168,7 +184,7 @@ ion-menu .brand {
 }
 
 ion-menu .brand img {
-  border-radius: 8px;
+  border-radius: 8px; /* 28px logo: same curve ratio as the app icon */
 }
 
 ion-menu .brand .accent {
@@ -213,8 +229,8 @@ ion-menu.ios ion-item {
   --background: transparent;
   --background-hover: var(--ion-text-color);
   --background-hover-opacity: .05;
-  --border-radius: 8px;
-  border-radius: 8px;
+  --border-radius: var(--r);
+  border-radius: var(--r);
   margin: 1px 0;
   font-size: 14px;
 }
@@ -301,7 +317,7 @@ ion-menu ion-item .edit {
 
 ion-menu #tracker-dropdown {
   --background: var(--app-field);
-  --border-radius: 8px;
+  --border-radius: var(--r);
   margin-top: 2px;
 }
 
@@ -358,7 +374,7 @@ ion-header .add-button {
     min-height: 0;
     --background: var(--app-field);
     --box-shadow: none;
-    --border-radius: 8px;
+    --border-radius: var(--r);
     --icon-color: var(--ion-color-medium);
     --placeholder-color: var(--ion-color-medium);
     --placeholder-opacity: 1;
@@ -435,7 +451,7 @@ ion-header .add-button {
   color: inherit;
   font: inherit;
   padding: 5px 8px;
-  border-radius: 6px;
+  border-radius: var(--r);
   cursor: pointer;
 }
 
@@ -457,7 +473,7 @@ ion-header .add-button {
   width: 64px;
   height: 64px;
   margin: 0 auto 18px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,7 +483,7 @@ ion-header .add-button {
 .empty-state .empty-icon img {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: var(--r);
 }
 
 .empty-state .empty-icon ion-icon {
@@ -544,7 +560,7 @@ ion-header .add-button {
 
 .add-popover ion-item {
   --min-height: 40px;
-  --border-radius: 8px;
+  --border-radius: var(--r);
   --padding-start: 10px;
   font-size: 14px;
   font-weight: 500;
@@ -666,4 +682,109 @@ ion-header ion-buttons ion-button.search-toggle {
 
 #footer .speeds {
   margin-right: 2px;
+}
+
+/* ---- Consistent corners -------------------------------------------------- */
+ion-modal {
+  --border-radius: var(--r-lg);
+}
+
+ion-popover::part(content),
+ion-toast,
+ion-alert .alert-wrapper,
+ion-action-sheet .action-sheet-group {
+  border-radius: var(--r-lg);
+}
+
+ion-toast {
+  --border-radius: var(--r-lg);
+}
+
+ion-alert .alert-wrapper {
+  --border-radius: var(--r-lg);
+}
+
+ion-alert .alert-input,
+ion-item ion-input,
+ion-searchbar,
+ion-select {
+  --border-radius: var(--r);
+}
+
+ion-alert .alert-button {
+  border-radius: var(--r);
+  text-transform: none;
+  font-weight: 600;
+}
+
+ion-fab-button {
+  --border-radius: var(--r-lg);
+}
+
+ion-segment-button {
+  --border-radius: var(--r);
+}
+
+ion-chip {
+  border-radius: var(--r-pill);
+}
+
+/* ---- Spacing --------------------------------------------------------------- */
+ion-menu.md ion-content,
+ion-menu.ios ion-content {
+  --padding-start: var(--s3);
+  --padding-end: var(--s3);
+}
+
+ion-menu.md ion-list,
+ion-menu.ios ion-list {
+  padding: var(--s4) 0 0;
+}
+
+ion-menu.md ion-list ion-list-header,
+ion-menu.ios ion-list ion-list-header {
+  padding-left: var(--s3);
+  margin-bottom: var(--s1);
+}
+
+ion-menu.md ion-item,
+ion-menu.ios ion-item {
+  --padding-start: var(--s3);
+  --padding-end: var(--s3);
+  margin: 2px 0;
+}
+
+ion-menu .server-status {
+  margin: 0 19px 0 5px;
+}
+
+ion-menu .brand {
+  padding: 0 var(--s5);
+  gap: var(--s3);
+}
+
+ion-menu.md ion-list#other-list,
+ion-menu.ios ion-list#other-list,
+.dark ion-menu.md ion-list#other-list {
+  padding: 0 var(--s3);
+}
+
+.empty-state .empty-icon {
+  margin-bottom: var(--s5);
+}
+
+.empty-state h2 {
+  margin-bottom: var(--s2);
+}
+
+.empty-state p {
+  margin-bottom: var(--s5);
+}
+
+.add-popover ion-list {
+  padding: var(--s2);
+}
+
+.add-popover ion-item {
+  --padding-start: var(--s3);
 }
