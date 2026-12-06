@@ -12,10 +12,14 @@
       <template v-slot:before>
         <slot name="start"></slot>
 
-        <div class="placeholder" v-if="items.length==0">
-          <strong class="capitalize">{{ Locale.empty }}</strong>
-          <p><slot name="search"></slot></p>
-        </div>
+        <template v-if="items.length==0">
+          <slot name="empty">
+            <div class="placeholder">
+              <strong class="capitalize">{{ Locale.empty }}</strong>
+              <p><slot name="search"></slot></p>
+            </div>
+          </slot>
+        </template>
       </template>
 
       <template v-slot:default="{item}">

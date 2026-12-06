@@ -7,12 +7,28 @@
           <ion-buttons slot="start">
             <ion-menu-button></ion-menu-button>
           </ion-buttons>
-          <ion-title id="logo">
-            Transmiss<span>ionic</span>
+          <ion-title id="page-title">
+            <span class="title-text">{{ filterLabel }}</span>
+            <span v-if="connectionStatus.connected" class="title-meta">
+              {{ torrentSelectedList.length }}
+              {{ LocaleController.getPlural("torrent",torrentSelectedList.length) }}
+              · {{ Utils.formatBytes(totalSize) }}
+            </span>
           </ion-title>
           <ion-buttons slot="end">
-            <ion-button @click="toggleSearch()" fill="clear" :aria-label="Locale.search">
+            <ion-searchbar
+              class="inline-search"
+              v-model="privateState.search"
+              :placeholder="Locale.search"
+              :debounce="150"
+              show-clear-button="focus">
+            </ion-searchbar>
+            <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search">
               <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
+            </ion-button>
+            <ion-button v-if="connectionStatus.connected" class="add-button" fill="solid" color="primary" @click="openAddMenu($event)">
+              <ion-icon slot="start" :icon="add"></ion-icon>
+              {{ Locale.add }}
             </ion-button>
           </ion-buttons>
         </template>
@@ -22,6 +38,30 @@
       </ion-toolbar>
     </ion-header>
 
+    <ion-popover
+      class="add-popover"
+      :is-open="privateState.addMenu.open"
+      :event="privateState.addMenu.event"
+      :dismiss-on-select="true"
+      side="bottom"
+      alignment="end"
+      @didDismiss="privateState.addMenu.open=false">
+      <ion-list lines="none">
+        <ion-item button :detail="false" @click="inputFile()">
+          <ion-icon slot="start" :ios="documentOutline" :md="documentSharp"></ion-icon>
+          <ion-label>{{ Locale.torrentFile }}</ion-label>
+        </ion-item>
+        <ion-item button :detail="false" @click="inputMagnet()">
+          <ion-icon slot="start" :ios="magnetOutline" :md="magnetSharp"></ion-icon>
+          <ion-label>{{ Locale.magnetLink }}</ion-label>
+        </ion-item>
+        <ion-item button :detail="false" @click="inputURL()">
+          <ion-icon slot="start" :ios="linkOutline" :md="linkSharp"></ion-icon>
+          <ion-label>URL</ion-label>
+        </ion-item>
+      </ion-list>
+    </ion-popover>
+
     <ConnectionStatus
       v-if="!connectionStatus.connected"
       v-on:retry="retry()">
@@ -29,17 +69,17 @@
 
     <VirtualScroll v-else id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id">
       <template v-slot:start>
-        <ion-list-header id="top">
-          <ion-label>
+        <div id="top" v-if="torrentOrderedList.length>0 || privateState.search!=''">
+          <span class="summary">
             {{ torrentSelectedList.length }}
             {{ LocaleController.getPlural("torrent",torrentSelectedList.length) }} ·
-            {{ Utils.formatBytes(totalSize) }} ·
-            <span @click="openOrderPopover" tabindex="0" :aria-label="Locale.sort">
-              <ion-icon :ios="filterOutline" :md="filterSharp"></ion-icon>
-              {{ Locale.sort }}
-            </span>
-          </ion-label>
-        </ion-list-header>
+            {{ Utils.formatBytes(totalSize) }}
+          </span>
+          <button type="button" class="sort" @click="openOrderPopover" :aria-label="Locale.sort">
+            <ion-icon :ios="swapVerticalOutline" :md="swapVerticalSharp"></ion-icon>
+            {{ Locale.sort }}
+          </button>
+        </div>
       </template>
 
       <template v-slot:default="{item}">
@@ -57,13 +97,34 @@
         </Torrent>
       </template>
 
-      <!-- Text to display if the list is empty -->
-      <template v-slot:search v-if="privateState.search!=''">
-        {{ Locale.noResult }}
+      <!-- Shown when the list is empty -->
+      <template v-slot:empty>
+        <div class="empty-state">
+          <div class="empty-icon">
+            <img v-if="privateState.search=='' && torrentList.length==0" :src="logoSrc" alt="">
+            <ion-icon v-else :ios="searchOutline" :md="searchSharp"></ion-icon>
+          </div>
+          <template v-if="privateState.search!=''">
+            <h2>{{ Locale.noResult }}</h2>
+            <p>{{ Locale.formatString(Locale.noMatchFor, privateState.search) }}</p>
+          </template>
+          <template v-else-if="torrentList.length==0">
+            <h2>{{ Locale.noTorrentsYet }}</h2>
+            <p>{{ Locale.emptyHint }}</p>
+            <ion-button @click="openAddMenu($event)">
+              <ion-icon slot="start" :icon="add"></ion-icon>
+              {{ Locale.addTorrent }}
+            </ion-button>
+          </template>
+          <template v-else>
+            <h2>{{ Locale.nothingHere }}</h2>
+            <p>{{ Locale.formatString(Locale.nothingInFilter, filterLabel) }}</p>
+          </template>
+        </div>
       </template>
 
       <template v-slot:fab>
-        <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+        <ion-fab class="mobile-only" vertical="bottom" horizontal="end" slot="fixed">
           <ion-fab-button>
             <ion-icon :icon="add"></ion-icon>
           </ion-fab-button>
@@ -102,10 +163,10 @@
 
       <ion-toolbar v-else id="footer">
         <ion-buttons slot="start">
-          <ion-button fill="clear" @click="serverConfiguration()" :aria-label="Locale.serverConfig">
+          <ion-button fill="clear" @click="serverConfiguration()" :aria-label="Locale.serverConfig" :title="Locale.serverConfig">
             <ion-icon slot="icon-only" :ios="constructOutline" :md="constructSharp"></ion-icon>
           </ion-button>
-          <ion-button fill="clear" id="alt-speed" @click="switchAltSpeed()" aria-label="Alternative speed" :aria-checked="altSpeedEnabled()">
+          <ion-button fill="clear" id="alt-speed" :class="{ active: altSpeedEnabled() }" @click="switchAltSpeed()" :aria-label="Locale.altSpeed" :title="Locale.altSpeed" :aria-pressed="altSpeedEnabled()">
             <ion-icon 
               slot="icon-only"
               :color="altSpeedEnabled() ? 'primary' : undefined"
@@ -113,20 +174,20 @@
               :md="speedometerSharp">
             </ion-icon>
           </ion-button>
-          <ion-button fill="clear" @click="serverInformations()" :aria-label="Locale.serverInformation">
+          <ion-button fill="clear" @click="serverInformations()" :aria-label="Locale.serverInformation" :title="Locale.serverInformation">
             <ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon>
           </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
-          <div>
-            <span class="bloc" aria-label="Download speed">
-              <ion-icon :icon="arrowDownOutline" color="success"></ion-icon> {{ Utils.formatBytes(downloadSpeed(),1,true) }}
+          <div class="speeds">
+            <span class="speed down" :title="Locale.downloadSpeed">
+              <ion-icon :icon="arrowDownOutline"></ion-icon> {{ Utils.formatBytes(downloadSpeed(),1,true) }}
             </span>
-            <span class="bloc" aria-label="Upload speed">
-              <ion-icon :icon="arrowUpOutline" color="primary"></ion-icon> {{ Utils.formatBytes(uploadSpeed(),1,true) }}
+            <span class="speed up" :title="Locale.uploadSpeed">
+              <ion-icon :icon="arrowUpOutline"></ion-icon> {{ Utils.formatBytes(uploadSpeed(),1,true) }}
             </span>
           </div>
-          <ion-button fill="clear" @click="openStatsPopover" :aria-label="Locale.statistics">
+          <ion-button fill="clear" @click="openStatsPopover" :aria-label="Locale.statistics" :title="Locale.statistics">
             <ion-icon slot="icon-only" :ios="analyticsOutline" :md="analyticsSharp"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -158,14 +219,18 @@ import {
   IonFab, 
   IonFabButton, 
   IonFabList,
-  IonLabel,
-  IonListHeader
+  IonPopover,
+  IonList,
+  IonItem,
+  IonLabel
 } from '@ionic/vue';
 import {
   searchOutline,
   searchSharp,
   filterOutline,
   filterSharp,
+  swapVerticalOutline,
+  swapVerticalSharp,
   add,
   documentOutline,
   documentSharp,
@@ -219,10 +284,12 @@ export default defineComponent({
     return {
       torrentList:[] as Array<any>,
       filter:0,
+      filterLabel:"",
       filterIds:[] as number[],
       connectionStatus: {} as Record<string,any>,
       sharedState: UserSettings.state,
       privateState: {
+        addMenu: { open: false, event: null as Event|null },
         viewSearch:false,
         search:"",
         viewPopover:false,
@@ -250,8 +317,10 @@ export default defineComponent({
     IonFab, 
     IonFabButton,
     IonFabList,
-    IonLabel,
-    IonListHeader
+    IonPopover,
+    IonList,
+    IonItem,
+    IonLabel
   },
   computed: {
     torrentSelectedList: function(): Array<any> {
@@ -315,6 +384,8 @@ export default defineComponent({
   },
   setup() {
     return { 
+      // Bound so webpack doesn't bundle it (served next to index.html)
+      logoSrc: "./assets/icon/favicon.svg",
       Locale,
       LocaleController,
       Utils,
@@ -322,6 +393,8 @@ export default defineComponent({
       searchSharp,
       filterOutline,
       filterSharp,
+      swapVerticalOutline,
+      swapVerticalSharp,
       add,
       documentOutline,
       documentSharp,
@@ -349,6 +422,7 @@ export default defineComponent({
   async created() {
     this.torrentList = inject('torrentList') as any;
     this.filter = inject('filter') as number;
+    this.filterLabel = inject('filterLabel') as string;
     this.filterIds = inject('filterIds') as Array<number>;
     this.connectionStatus = inject('connectionStatus') as Record<string,any>;
   },
@@ -702,6 +776,10 @@ export default defineComponent({
       else if(this.privateState.needFallback) {
         this.torrentActions(id)
       }
+    },
+    openAddMenu(e: Event) {
+      this.privateState.addMenu.event = e;
+      this.privateState.addMenu.open = true;
     },
     inputFile() {
       FileHandler.inputFile();

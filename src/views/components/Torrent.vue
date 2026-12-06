@@ -188,7 +188,6 @@ img.icon {
   padding:5px;
   display: flex;
   border-radius: 10px;
-  transition: background-color .15s ease;
 }
 
 .torrent.state-downloading { --state-color: var(--ion-color-success); --state-rgb: var(--ion-color-success-rgb); }
@@ -230,7 +229,7 @@ img.icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color .15s ease, transform .1s ease;
+  transition: transform .1s ease;
 }
 
 .torrent .control svg {
@@ -372,7 +371,6 @@ img.icon {
   height: 100%;
   border-radius: 3px;
   background: var(--state-color);
-  transition: width .4s ease;
 }
 
 .torrent.condensed .progress {

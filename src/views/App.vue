@@ -4,15 +4,20 @@
       <ion-menu contentId="main-content" type="overlay" menu-id="left" :swipeGesture="privateState.swipeEnabled" v-on:ionDidClose="closeTrackerList()" v-on:ionDidOpen="Utils.pushState()">
 
         <!-- Main menu -->
+        <div class="brand">
+          <img :src="logoSrc" alt="" width="28" height="28">
+          <span>Transmiss<span class="accent">ionic</span></span>
+        </div>
+
         <ion-content v-show="!privateState.trackerListOpened || sharedState.showTrackerList" id="navigation" ref="navigation" scrollbar :class="{separator: sharedState.showTrackerList}">
           <ion-list id="servers-list">
             <ion-list-header>{{ Locale.servers }}</ion-list-header>
   
             <ion-menu-toggle class="ion-activatable" :auto-hide="false" v-for="(s, i) in privateState.serverList" :key="i">
               <ion-item @click="selectServer(i)" class="hydrated" lines="none" :detail="false" :class="{ selected: privateState.selectedServer === i }" button>
-                <ion-icon slot="start" :ios="serverOutline" :md="serverSharp"></ion-icon>
+                <span slot="start" class="server-status" :class="serverStatus(i)" :title="serverStatusLabel(i)"></span>
                 <ion-label>{{ s.name }}</ion-label>
-                <ion-icon slot="end" :ios="pencilOutline" :md="pencilSharp" @click="openServerDetailsModal(i,$event)" tabindex="0" :aria-label="Locale.serverDetails"></ion-icon>
+                <ion-icon slot="end" class="edit" :ios="pencilOutline" :md="pencilSharp" @click="openServerDetailsModal(i,$event)" tabindex="0" :aria-label="Locale.serverDetails" :title="Locale.serverDetails"></ion-icon>
               </ion-item>
             </ion-menu-toggle>
 
@@ -44,9 +49,7 @@
               <ion-item @click="privateState.selectedFilter = index" lines="none" :class="{ selected: privateState.selectedFilter === index }" button>
                 <ion-icon slot="start" :ios="f.iosIcon" :md="f.mdIcon"></ion-icon>
                 <ion-label class="text-transform">{{ f.label() }}</ion-label>
-                <div slot="end">
-                  <ion-badge>{{ privateState.torrentFilters[f.id] }}</ion-badge>
-                </div>
+                <span slot="end" class="count">{{ privateState.torrentFilters[f.id] || "" }}</span>
               </ion-item>
             </ion-menu-toggle>
           </ion-list>
@@ -64,9 +67,7 @@
             <ion-menu-toggle :auto-hide="false" v-for="tracker in trackerList" :key="tracker.id">
               <ion-item @click="selectTracker(tracker)" lines="none" :class="{selected:privateState.selectedTracker==tracker.announce}" button>
                 <ion-label :title="tracker.announce">{{tracker.announce}}</ion-label>
-                <div slot="end">
-                  <ion-badge>{{ tracker.ids.length }}</ion-badge>
-                </div>
+                <span slot="end" class="count">{{ tracker.ids.length }}</span>
               </ion-item>
             </ion-menu-toggle>
             <ion-infinite-scroll
@@ -123,7 +124,6 @@ import {
   IonMenuToggle, 
   IonSplitPane,
   IonFooter,
-  IonBadge,
   IonInfiniteScroll, 
   IonInfiniteScrollContent
 } from '@ionic/vue';
@@ -191,7 +191,6 @@ export default defineComponent({
     IonMenuToggle, 
     IonSplitPane,
     IonFooter,
-    IonBadge,
     IonInfiniteScroll, 
     IonInfiniteScrollContent
   },
@@ -298,11 +297,14 @@ export default defineComponent({
       serverCount: computed(() => this.privateState.serverList.length),
       torrentList: computed(() => this.privateState.torrentList),
       filter: computed(() => this.privateState.filters[this.privateState.selectedFilter].id),
+      filterLabel: computed(() => this.privateState.filters[this.privateState.selectedFilter].label()),
       filterIds: computed(() => this.privateState.selectedIds)
     } 
   },
   setup() {
     return { 
+      // Bound so webpack doesn't bundle it (served next to index.html)
+      logoSrc: "./assets/icon/favicon.svg",
       Locale,
       LocaleController,
       Utils,
@@ -401,6 +403,19 @@ export default defineComponent({
     }
   },
   methods: {
+    serverStatus(i: number): string {
+      if (this.privateState.selectedServer !== i) return "idle";
+      const c = this.privateState.connectionStatus;
+      if (c.loading) return "connecting";
+      return c.error ? "error" : "online";
+    },
+    serverStatusLabel(i: number): string {
+      const status = this.serverStatus(i);
+      const c = this.privateState.connectionStatus;
+      if (status == "error") return c.error;
+      if (status == "online") return Locale.connection;
+      return "";
+    },
 
     addServer(e: any=null) {
       this.openServerDetailsModal(this.privateState.serverList.length,e,true);

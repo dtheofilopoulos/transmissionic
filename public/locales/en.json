@@ -269,5 +269,10 @@
     "antiBruteForceThreshold": "Failed logins allowed",
     "progress": "Progress",
     "downloadSpeed": "Download speed",
-    "updateCheckLimited": "GitHub is limiting update checks from your network right now. Try again later."
+    "updateCheckLimited": "GitHub is limiting update checks from your network right now. Try again later.",
+    "noTorrentsYet": "No torrents yet",
+    "emptyHint": "Drop a .torrent file anywhere on this page, or add a magnet link.",
+    "noMatchFor": "Nothing matches “{0}”.",
+    "nothingHere": "Nothing here",
+    "nothingInFilter": "No torrents in “{0}” right now."
 }
