@@ -1,9 +1,10 @@
 name: Release Web UI
 
-# Builds the Web UI and publishes a GitHub release for the version in
-# package.json. Runs automatically when a push to main changes package.json
-# and that version has no release yet. Can also be run by hand from the
-# Actions tab, or by pushing a version tag (e.g. v1.9.0).
+# Builds the Web UI and publishes the GitHub release for the version in
+# package.json. Runs on every push to main that changes the app: a new
+# version gets a new release; the same version gets its release rebuilt
+# (new files and build ID, which the updater script picks up). Can also be
+# run by hand from the Actions tab, or by pushing a version tag.
 # The release assets are what scripts/webui-updater.sh downloads.
 
 on:
@@ -12,6 +13,12 @@ on:
       - main
     paths:
       - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'vue.config.js'
+      - 'docs/releases/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -52,24 +59,12 @@ jobs:
           fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
-      - name: Skip if this version is already released
-        if: github.event_name == 'push' && github.ref_type == 'branch'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "$TAG is already released; nothing to do."
-            echo "SKIP=1" >> "$GITHUB_ENV"
-          fi
-
       - name: Build Web UI
-        if: env.SKIP != '1'
         env:
           GITHUB_REPO: ${{ github.repository }}
         run: npm run build:webui
 
       - name: Package
-        if: env.SKIP != '1'
         run: |
           mkdir release
           (cd dist && zip -qr "../release/Transmissionic-webui-${TAG}.zip" . && tar -czf "../release/Transmissionic-webui-${TAG}.tar.gz" .)
@@ -77,7 +72,6 @@ jobs:
           ls -la release
 
       - name: Release notes
-        if: env.SKIP != '1'
         run: |
           # Use docs/releases/<tag>.md if present, otherwise a short default
           if [ -f "docs/releases/${TAG}.md" ]; then
@@ -87,7 +81,6 @@ jobs:
           fi
 
       - name: Publish release
-        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

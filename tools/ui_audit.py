@@ -48,7 +48,7 @@ with sync_playwright() as p:
         def go(): page.goto(URL); page.wait_for_timeout(2800)
         def esc(): page.keyboard.press("Escape"); page.wait_for_timeout(600)
         go(); grab(page,tag+":list")
-        page.locator("#top .sort").click(); page.wait_for_timeout(600); grab(page,tag+":sort"); esc()
+        page.locator(".sort-toggle").click(); page.wait_for_timeout(600); grab(page,tag+":sort"); esc()
         page.locator("#footer ion-button").last.click(); page.wait_for_timeout(900); grab(page,tag+":stats"); esc()
         page.locator("ion-fab > ion-fab-button").click(); page.wait_for_timeout(600); grab(page,tag+":fab")
         page.locator("ion-fab-list ion-fab-button").nth(1).click(); page.wait_for_timeout(800); grab(page,tag+":magnet"); esc(); go()
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     b.close()
 json.dump(results, open('ui-audit.json','w'))
 # ---- Report -------------------------------------------------------------------
-ALLOWED_RADII = {'0px', '5px', '10px', '14px', '999px', '9999px', '50%', '8px'}  # 8px: 28px logo only
+ALLOWED_RADII = {'0px', '5px', '10px', '14px', '999px', '9999px', '50%'}
 ALLOWED_SIZES = {'12px', '13px', '14px', '15px', '18px'}
 FONT = 'Manrope Variable'
 problems = []

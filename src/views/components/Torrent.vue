@@ -222,7 +222,7 @@ img.icon {
   flex: 0 0 auto;
   width:36px;
   height:36px;
-  margin: 0 var(--s4, 16px) 0 4px;
+  margin: 0 var(--s4, 16px) 0 9px;
   padding: 0;
   border: none;
   border-radius: var(--r, 10px);

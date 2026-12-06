@@ -191,7 +191,7 @@ ion-menu .brand {
 }
 
 ion-menu .brand img {
-  border-radius: 8px; /* 28px logo: same curve ratio as the app icon */
+  border-radius: 0; /* the logo carries its own corners */
 }
 
 ion-menu .brand .accent {
@@ -369,7 +369,6 @@ ion-header .inline-search {
   display: none;
 }
 
-
 @media (min-width: 768px) {
   ion-header .inline-search {
     display: block;
@@ -408,9 +407,6 @@ ion-header .inline-search {
   ion-header .search-toggle {
     display: none;
   }
-  #top .summary {
-    visibility: hidden;
-  }
 }
 
 @media (max-width: 575px) {
@@ -423,34 +419,6 @@ ion-header .inline-search {
 #torrentList .vue-recycle-scroller__item-view {
   padding: 0 8px;
   box-sizing: border-box;
-}
-
-#top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 16px 2px;
-  font-size: var(--t-meta);
-  font-weight: 500;
-  color: var(--ion-color-medium);
-}
-
-#top .sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  padding: 5px 8px;
-  border-radius: var(--r);
-  cursor: pointer;
-}
-
-#top .sort:hover {
-  background: var(--app-hover);
-  color: var(--ion-text-color);
 }
 
 .empty-state {
@@ -476,7 +444,7 @@ ion-header .inline-search {
 .empty-state .empty-icon img {
   width: 40px;
   height: 40px;
-  border-radius: var(--r);
+  border-radius: 0;
 }
 
 .empty-state .empty-icon ion-icon {
@@ -627,9 +595,6 @@ ion-header ion-toolbar {
   padding-inline-start: 20px;
 }
 
-
-
-
 @media (min-width: 768px) {
   ion-header .inline-search {
     padding: 0 !important;
@@ -649,14 +614,6 @@ ion-header ion-toolbar {
     width: 30px;
     height: 30px;
   }
-}
-
-#top {
-  padding: 6px 20px 2px 24px;
-}
-
-#top .sort {
-  margin-right: -8px;
 }
 
 #torrentList .vue-recycle-scroller__item-view {
@@ -704,7 +661,6 @@ ion-alert .alert-button {
   text-transform: none;
   font-weight: 600;
 }
-
 
 ion-segment-button {
   --border-radius: var(--r);
@@ -849,6 +805,7 @@ ion-fab-list ion-fab-button[data-desc]::after {
 
 /* Light/dark switch in the header: 36x36, same corners as the search field */
 ion-header ion-buttons ion-button.theme-toggle,
+ion-header ion-buttons ion-button.sort-toggle,
 ion-header ion-buttons ion-button.search-toggle {
   width: 36px !important;
   height: 36px !important;
@@ -862,10 +819,12 @@ ion-header ion-buttons ion-button.search-toggle {
 }
 
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   font-size: 20px !important;
 }
 
+ion-header ion-buttons ion-button.sort-toggle,
 ion-header ion-buttons ion-button.theme-toggle {
   margin-inline-start: 8px !important;
 }
@@ -873,7 +832,6 @@ ion-header ion-buttons ion-button.theme-toggle {
 /* ---- Popovers: compact rows, edges aligned with the page margin ----------- */
 ion-popover.sort-popover {
   --width: 232px;
-  --offset-x: -8px;
   --offset-y: 4px;
 }
 
@@ -1056,12 +1014,14 @@ ion-action-sheet .action-sheet-cancel {
 
 /* ---- Header icon buttons ------------------------------------------------------ */
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   width: 20px !important;
   height: 20px !important;
 }
 
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   flex: 0 0 20px;
   min-width: 20px;
@@ -1083,8 +1043,6 @@ ion-alert .alert-input {
   padding-bottom: 0 !important;
   line-height: 40px;
 }
-
-
 
 ion-action-sheet .action-sheet-group {
   border-radius: var(--r-lg) !important;
@@ -1381,4 +1339,127 @@ ion-modal .updates p {
 
 ion-modal .updates p.small {
   font-size: var(--t-meta) !important;
+}
+
+/* ---- Control heights: two sizes only -------------------------------------
+ * 36px: buttons, inputs, icon buttons, sidebar rows
+ * 40px: rows inside menus (sort, right-click, + options and their labels)
+ */
+:root {
+  --h-control: 36px;
+  --h-row: 40px;
+}
+
+/* + options: labels match their buttons and each other */
+ion-fab-list ion-fab-button {
+  width: var(--h-row);
+  height: var(--h-row);
+}
+
+ion-fab-list ion-fab-button[data-desc]::after {
+  height: var(--h-row);
+  line-height: var(--h-row);
+  width: 140px;
+  box-sizing: border-box;
+  padding: 0 var(--s3);
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Sidebar rows */
+ion-menu.md ion-item,
+ion-menu.ios ion-item {
+  --min-height: var(--h-control) !important;
+  min-height: var(--h-control);
+  height: var(--h-control);
+}
+
+/* Menus */
+ion-popover.sort-popover ion-item {
+  --min-height: var(--h-row);
+  height: var(--h-row);
+}
+
+ion-action-sheet .action-sheet-button {
+  height: var(--h-row) !important;
+  min-height: var(--h-row) !important;
+}
+
+/* Inputs and buttons in dialogs */
+ion-alert .alert-input,
+ion-modal.location-alert input,
+ion-modal.location-alert .autocomplete-wrapper input {
+  height: var(--h-control) !important;
+  line-height: var(--h-control) !important;
+}
+
+ion-alert .alert-button,
+ion-modal.location-alert .alert-button {
+  height: var(--h-control) !important;
+}
+
+/* Icon buttons in every toolbar: 36x36 */
+#footer ion-button,
+ion-modal ion-header ion-button {
+  width: var(--h-control) !important;
+  height: var(--h-control) !important;
+  min-height: var(--h-control) !important;
+  --padding-start: 0 !important;
+  --padding-end: 0 !important;
+  margin: 0 2px !important;
+}
+
+#footer ion-button ion-icon,
+ion-modal ion-header ion-button ion-icon {
+  font-size: 20px !important;
+}
+
+ion-alert .alert-input,
+ion-modal.location-alert input {
+  box-sizing: border-box !important;
+}
+
+/* Status bar: first icon on the 24px content margin, last on the right edge */
+#footer {
+  --padding-start: 14px;
+  --padding-end: 10px;
+}
+
+/* Logo text follows the theme */
+ion-menu .brand {
+  color: var(--ion-text-color);
+}
+
+ion-alert .alert-input,
+ion-modal.location-alert input {
+  min-height: 0 !important;
+}
+
+/* Edges: play buttons and status bar icons on the 24px / 20px margins */
+#footer {
+  --padding-start: 10px;
+  --padding-end: 6px;
+}
+
+/* The list starts right under the header now that Sort lives there */
+#torrentList .vue-recycle-scroller {
+  padding-top: var(--s2);
+}
+
+/* Phone: the title keeps its torrent count, shortened if needed */
+@media (max-width: 575px) {
+  #page-title .title-meta {
+    display: inline;
+    font-size: var(--t-meta);
+  }
+  #page-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  ion-header ion-buttons ion-button.sort-toggle,
+  ion-header ion-buttons ion-button.theme-toggle {
+    margin-inline-start: 4px !important;
+  }
 }

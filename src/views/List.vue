@@ -26,6 +26,9 @@
             <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search">
               <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
             </ion-button>
+            <ion-button class="sort-toggle" @click="openOrderPopover($event)" fill="clear" :aria-label="Locale.sort" :title="Locale.sort">
+              <ion-icon slot="icon-only" :ios="swapVerticalOutline" :md="swapVerticalSharp"></ion-icon>
+            </ion-button>
             <ion-button class="theme-toggle" @click="toggleTheme()" fill="clear"
               :aria-label="privateState.isDark ? Locale.lightMode : Locale.darkMode"
               :title="privateState.isDark ? Locale.lightMode : Locale.darkMode">
@@ -70,17 +73,6 @@
 
     <VirtualScroll v-else id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id">
       <template v-slot:start>
-        <div id="top" v-if="torrentOrderedList.length>0 || privateState.search!=''">
-          <span class="summary">
-            {{ torrentSelectedList.length }}
-            {{ LocaleController.getPlural("torrent",torrentSelectedList.length) }} ·
-            {{ Utils.formatBytes(totalSize) }}
-          </span>
-          <button type="button" class="sort" @click="openOrderPopover" :aria-label="Locale.sort">
-            <ion-icon :ios="swapVerticalOutline" :md="swapVerticalSharp"></ion-icon>
-            {{ Locale.sort }}
-          </button>
-        </div>
       </template>
 
       <template v-slot:default="{item}">
@@ -888,14 +880,7 @@ export default defineComponent({
   color:var(--ion-color-primary);
 }
 
-#top {
-  text-align: left;
-  color:var(--ion-color-medium);
-}
 
-#top ion-icon {
-  vertical-align: top;
-}
 
 #torrentList .removed {
   display:none;

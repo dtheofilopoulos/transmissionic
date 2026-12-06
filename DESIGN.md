@@ -20,8 +20,12 @@ One family: **Manrope** (variable, bundled, includes Greek). Five sizes only:
 | ---------- | ------ | ------------------------------------------------------ |
 | `--r-sm`   | 5px    | Small controls (checkboxes)                            |
 | `--r`      | 10px   | Controls: buttons, inputs, menu items, rows, toggles' knob area |
-| `--r-lg`   | 14px   | Panels: dialogs, popovers, menus, toasts, the + button  |
+| `--r-lg`   | 14px   | Panels: dialogs, popovers, menus, toasts, the + button, the logo |
 | `--r-pill` | 999px  | Progress bars, toggles, counters                       |
+
+## Heights
+
+Two control heights only: **36px** (`--h-control`) for buttons, inputs, icon buttons and sidebar rows; **40px** (`--h-row`) for rows inside menus: sort, right-click, the + options and their labels (all labels share one width).
 
 ## Spacing
 
@@ -34,6 +38,14 @@ Dark theme: a 12-step blue scale generated in OKLCH (hue 265), evenly spaced in 
 Light theme: white surfaces, sidebar `#f6f7fb`, slate text `#0f172a`, secondary `#64748b`, accent `#4a6cf7`.
 
 Torrent state colours: downloading green, seeding blue, checking amber, error red, stopped grey.
+
+## Logo
+
+A monoline **T** whose stem becomes a download arrow landing on a baseline, white on a blue-to-violet gradient (`#5f86ff` → `#7a4ff0`) with a soft top sheen, on a 64-unit grid with 16-unit corners. `public/assets/icon/favicon.svg` is the source; the PNGs are rendered from it (the iOS icon is full-bleed, iOS rounds it).
+
+## Layout
+
+Header: page title with the torrent count, then search, sort and the light/dark switch. Sidebar: servers, trackers, filters (situational ones appear only when needed), Settings and About side by side at the bottom, aligned with the status bar. Status bar: server settings, alternative speed, server information, live speeds and statistics.
 
 ## Components
 

@@ -37,6 +37,7 @@
 
 **1.9.0**
 
+* New logo, and Sort moved into the header
 * Redesigned interface on a lean design system: Manrope font, five text sizes, consistent corners and spacing ([DESIGN.md](DESIGN.md))
 * Modern dark theme on an OKLCH blue scale, matching light theme, and a light/dark switch with a smooth crossfade
 * Blurred background behind dialogs and menus; new toggles, menus, sort list and floating + button; SVG icons
