@@ -20,6 +20,10 @@
 
 # What's new in this fork
 
+**1.11.0**
+
+* Dark mode in shades of dark blue instead of black and grey
+
 **1.10.1**
 
 * Updater works on VPNs and shared connections (no longer uses GitHub's rate-limited API)

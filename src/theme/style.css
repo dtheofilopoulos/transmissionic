@@ -254,3 +254,26 @@ ion-fab {
 .no-fab ion-fab {
   transform: scale(0);
 }
+/* Navy dark theme: menu and secondary text in blue-grey */
+body.dark ion-menu ion-content {
+  --background: #0e1930;
+}
+
+body.dark ion-menu.md ion-list ion-list-header,
+body.dark ion-menu ion-note {
+  color: var(--ion-color-medium);
+}
+
+body.dark ion-menu.md ion-item ion-icon,
+body.dark ion-menu.ios ion-item ion-icon {
+  color: #7f92b3;
+}
+
+body.dark ion-menu.md ion-item.selected ion-icon,
+body.dark ion-menu.ios ion-item.selected ion-icon {
+  color: var(--ion-color-primary);
+}
+
+body.dark {
+  scrollbar-color: rgba(139,155,184,.35) transparent;
+}
