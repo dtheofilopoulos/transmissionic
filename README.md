@@ -20,8 +20,10 @@
 
 # What's new in this fork
 
-**1.9.1**
+**1.10.0**
 
+* More server settings: seeding queue, default trackers, login protection
+* Sort by progress, status, download speed and download directory
 * Updated Greek translation
 
 **1.9.0**
@@ -193,6 +195,8 @@ For Transmission in Docker, use a folder on a mounted volume and point the conta
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
 The Web UI itself checks GitHub for new releases (at most every 6 hours, can be turned off in Settings) and shows a notification. A web page can't write files on the server, so installing is always done by the script.
+
+New releases are published automatically by GitHub Actions whenever a push to `main` changes the version in `package.json`.
 
 ### Routing torrent traffic through a VPN (e.g. NordVPN)
 

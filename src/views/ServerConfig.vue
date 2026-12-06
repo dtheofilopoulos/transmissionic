@@ -87,6 +87,39 @@
                 <ion-toggle v-model="config['queue-stalled-enabled']"></ion-toggle>
               </span>
             </ion-item>
+
+            <template v-if="config['seed-queue-enabled']!==undefined">
+              <ion-item>
+                <ion-label>{{ Locale.seedQueue }}</ion-label>
+                <span class="swiper-no-swiping" slot="end">
+                  <ion-toggle v-model="config['seed-queue-enabled']"></ion-toggle>
+                </span>
+              </ion-item>
+
+              <ion-item :disabled="!config['seed-queue-enabled']">
+                <ion-label position="floating">{{ Locale.seedQueueSize }}</ion-label>
+                <ion-input v-model.number="config['seed-queue-size']" type="number" min="1"></ion-input>
+              </ion-item>
+            </template>
+          </ion-list>
+
+          <ion-list v-if="config['default-trackers']!==undefined">
+            <ion-list-header>
+              <ion-label>
+                {{ Locale.defaultTrackers }}
+              </ion-label>
+            </ion-list-header>
+
+            <ion-item>
+              <ion-textarea
+                v-model="config['default-trackers']"
+                :auto-grow="true"
+                rows="4"
+                placeholder="udp://tracker.example.org:1337/announce"
+                :aria-label="Locale.defaultTrackers">
+              </ion-textarea>
+            </ion-item>
+            <p class="ion-padding-horizontal small">{{ Locale.defaultTrackersHelp }}</p>
           </ion-list>
 
           <ion-list>
@@ -292,6 +325,26 @@
             </ion-item>
           </ion-list>
 
+          <ion-list v-if="config['anti-brute-force-enabled']!==undefined">
+            <ion-list-header>
+              <ion-label>
+                {{ Locale.antiBruteForce }}
+              </ion-label>
+            </ion-list-header>
+
+            <ion-item>
+              <ion-label class="ion-text-wrap">{{ Locale.antiBruteForceDetail }}</ion-label>
+              <span class="swiper-no-swiping" slot="end">
+                <ion-toggle v-model="config['anti-brute-force-enabled']"></ion-toggle>
+              </span>
+            </ion-item>
+
+            <ion-item :disabled="!config['anti-brute-force-enabled']">
+              <ion-label position="floating">{{ Locale.antiBruteForceThreshold }}</ion-label>
+              <ion-input v-model.number="config['anti-brute-force-threshold']" type="number" min="1"></ion-input>
+            </ion-item>
+          </ion-list>
+
           <ion-list>
             <ion-list-header>
               <ion-label>
@@ -412,7 +465,8 @@ import {
   IonInput,
   IonToggle,
   IonSelect,
-  IonSelectOption
+  IonSelectOption,
+  IonTextarea
 } from '@ionic/vue';
 import {
   saveOutline,
@@ -446,7 +500,8 @@ export default defineComponent({
     IonInput,
     IonToggle,
     IonSelect,
-    IonSelectOption
+    IonSelectOption,
+    IonTextarea
   },
   data() {
     return {
@@ -615,6 +670,11 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.small {
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
 ion-content {
   text-align: initial;
 }

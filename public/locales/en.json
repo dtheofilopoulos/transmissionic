@@ -259,5 +259,14 @@
     "autoUpdateOn": "Automatic updates are on. Installed version: {0}. Last check: {1}.",
     "autoUpdateOff": "Updates aren't installed automatically on this server yet.",
     "howToSetUp": "How to set it up",
-    "forkOf": "Maintained fork of"
+    "forkOf": "Maintained fork of",
+    "seedQueue": "Seeding queue",
+    "seedQueueSize": "Number of torrents seeding at once",
+    "defaultTrackers": "Default trackers",
+    "defaultTrackersHelp": "Added to every public torrent. One tracker URL per line; leave an empty line between tiers.",
+    "antiBruteForce": "Login protection",
+    "antiBruteForceDetail": "Block access to the web interface after too many failed logins",
+    "antiBruteForceThreshold": "Failed logins allowed",
+    "progress": "Progress",
+    "downloadSpeed": "Download speed"
 }

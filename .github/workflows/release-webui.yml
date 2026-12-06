@@ -1,12 +1,17 @@
 name: Release Web UI
 
-# Builds the Web UI and publishes a GitHub release. Run it from the Actions
-# tab ("Run workflow"): it releases the version in package.json from main
-# and creates the tag. Pushing a version tag (e.g. v1.9.0) also works.
+# Builds the Web UI and publishes a GitHub release for the version in
+# package.json. Runs automatically when a push to main changes package.json
+# and that version has no release yet. Can also be run by hand from the
+# Actions tab, or by pushing a version tag (e.g. v1.9.0).
 # The release assets are what scripts/webui-updater.sh downloads.
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - 'package.json'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -39,7 +44,7 @@ jobs:
       - name: Check tag matches package.json version
         run: |
           VERSION="v$(node -p "require('./package.json').version")"
-          if [ "${{ github.event_name }}" = "push" ]; then TAG="${{ github.ref_name }}"; else TAG="${{ github.event.inputs.tag }}"; fi
+          if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="${{ github.event.inputs.tag }}"; fi
           TAG="${TAG:-$VERSION}"
           if [ "$TAG" != "$VERSION" ]; then
             echo "Tag $TAG doesn't match package.json version $VERSION" >&2
@@ -47,18 +52,31 @@ jobs:
           fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
 
+      - name: Skip if this version is already released
+        if: github.event_name == 'push' && github.ref_type == 'branch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG is already released; nothing to do."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Web UI
+        if: env.SKIP != '1'
         env:
           GITHUB_REPO: ${{ github.repository }}
         run: npm run build:webui
 
       - name: Package
+        if: env.SKIP != '1'
         run: |
           mkdir release
           (cd dist && zip -qr "../release/Transmissionic-webui-${TAG}.zip" . && tar -czf "../release/Transmissionic-webui-${TAG}.tar.gz" .)
           ls -la release
 
       - name: Release notes
+        if: env.SKIP != '1'
         run: |
           # Use docs/releases/<tag>.md if present, otherwise a short default
           if [ -f "docs/releases/${TAG}.md" ]; then
@@ -68,6 +86,7 @@ jobs:
           fi
 
       - name: Publish release
+        if: env.SKIP != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

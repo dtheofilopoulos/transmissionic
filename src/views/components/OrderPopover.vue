@@ -72,6 +72,22 @@ export default defineComponent({
             value:"queuePosition",
             label:Locale.queuePosition
           },
+          {
+            value:"percentDone",
+            label:Locale.progress
+          },
+          {
+            value:"status",
+            label:Locale.status
+          },
+          {
+            value:"rateDownload",
+            label:Locale.downloadSpeed
+          },
+          {
+            value:"downloadDir",
+            label:Locale.downloadDir
+          },
         ]
       }
     }
