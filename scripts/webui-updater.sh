@@ -21,7 +21,7 @@
 set -eu
 
 REPO="${REPO:-dtheofilopoulos/Transmissionic}"
-API="https://api.github.com/repos/${REPO}/releases/latest"
+API="${API:-https://api.github.com/repos/${REPO}/releases/latest}"
 MODE="${1:-}"
 
 log() { echo "[transmissionic-updater] $*"; }

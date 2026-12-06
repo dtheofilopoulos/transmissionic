@@ -70,6 +70,12 @@ export const Updates = {
         headers: { Accept: "application/vnd.github+json" },
         cache: "no-store",
       });
+      if (response.status === 404) {
+        // No release published yet
+        this.state.available = false;
+        this.state.checked = true;
+        return false;
+      }
       if (!response.ok) throw new Error(`GitHub: HTTP ${response.status}`);
       const result = await response.json();
       const tag = result.tag_name || result.name || "";
