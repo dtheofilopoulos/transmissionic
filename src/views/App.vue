@@ -45,8 +45,10 @@
           <ion-list id="filters-list">
             <ion-list-header>{{ Locale.filters.filters }}</ion-list-header>
 
-            <ion-menu-toggle :auto-hide="false" v-for="(f, index) in privateState.filters" :key="index">
-              <ion-item @click="privateState.selectedFilter = index" lines="none" :class="{ selected: privateState.selectedFilter === index }" button>
+            <!-- 5S: situational filters (error, queued, verifying, selected) only show when they hold torrents -->
+            <ion-menu-toggle :auto-hide="false" v-for="(f, index) in privateState.filters" :key="index"
+              v-show="f.id <= 5 || privateState.torrentFilters[f.id] > 0 || privateState.selectedFilter === index">
+              <ion-item @click="privateState.selectedFilter = index" lines="none" :class="{ selected: privateState.selectedFilter === index, alert: f.id === 6 && privateState.torrentFilters[f.id] > 0 }" button>
                 <ion-icon slot="start" :ios="f.iosIcon" :md="f.mdIcon"></ion-icon>
                 <ion-label class="text-transform">{{ f.label() }}</ion-label>
                 <span slot="end" class="count">{{ privateState.torrentFilters[f.id] || "" }}</span>

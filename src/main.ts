@@ -32,7 +32,7 @@ import '@ionic/vue/css/display.css';
 /* Theme variables */
 import './theme/variables.css';
 import './theme/style.css';
-import '@fontsource-variable/inter';
+import '@fontsource-variable/manrope';
 import './theme/modern.css';
 
 defineCustomElements(window);

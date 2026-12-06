@@ -5,11 +5,18 @@
 
 /* ---- Design tokens ------------------------------------------------------- */
 :root {
-  --ion-font-family: "Inter Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ion-font-family: "Manrope Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Corner radii: controls, panels; pills for bars and counters */
+  --r-sm: 5px;
   --r: 10px;
   --r-lg: 14px;
   --r-pill: 999px;
+  /* Type scale: five sizes only */
+  --t-label: 12px;   /* section headings, capitals */
+  --t-meta: 13px;    /* secondary text, field labels, counts */
+  --t-control: 14px; /* buttons, menus, inputs */
+  --t-body: 15px;    /* list rows, dialog fields */
+  --t-title: 18px;   /* page, dialog and alert titles */
   /* Spacing on a 4px grid */
   --s1: 4px;
   --s2: 8px;
@@ -96,15 +103,15 @@ body:not(.dark) {
 }
 
 body.dark {
-  --app-sidebar: #0c1121;
-  --app-hairline: #1a2238;
-  --app-hover: rgba(231, 236, 245, 0.05);
-  --app-field: rgba(231, 236, 245, 0.06);
+  --app-sidebar: #0d162b;
+  --app-hairline: #222d45;
+  --app-hover: rgba(239, 244, 252, 0.05);
+  --app-field: rgba(239, 244, 252, 0.06);
 }
 
 /* ---- Typography & controls ---------------------------------------------- */
 body {
-  font-feature-settings: "cv11", "ss01", "tnum" 0;
+  font-feature-settings: normal;
   letter-spacing: -0.005em;
   -webkit-font-smoothing: antialiased;
 }
@@ -127,7 +134,7 @@ ion-segment-button {
 
 ion-modal ion-list-header,
 ion-popover ion-list-header {
-  font-size: 12px;
+  font-size: var(--t-label);
   font-weight: 600;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -178,7 +185,7 @@ ion-menu .brand {
   align-items: center;
   gap: 10px;
   padding: 16px 18px 4px;
-  font-size: 17px;
+  font-size: var(--t-title);
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -210,7 +217,7 @@ ion-menu.md ion-list#trackers-list {
 
 ion-menu.md ion-list ion-list-header,
 ion-menu.ios ion-list ion-list-header {
-  font-size: 11.5px;
+  font-size: var(--t-label);
   font-weight: 600;
   letter-spacing: .07em;
   text-transform: uppercase;
@@ -232,7 +239,7 @@ ion-menu.ios ion-item {
   --border-radius: var(--r);
   border-radius: var(--r);
   margin: 1px 0;
-  font-size: 14px;
+  font-size: var(--t-control);
 }
 
 ion-menu.md ion-item ion-label,
@@ -243,7 +250,7 @@ ion-menu.ios ion-item ion-label {
 
 ion-menu.md ion-item ion-icon,
 ion-menu.ios ion-item ion-icon {
-  font-size: 18px;
+  font-size: var(--t-title);
   margin-inline-end: 14px;
   color: var(--ion-color-medium);
 }
@@ -260,7 +267,7 @@ ion-menu ion-item.selected .count {
 }
 
 ion-menu .count {
-  font-size: 12.5px;
+  font-size: var(--t-meta);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--ion-color-medium);
@@ -311,7 +318,7 @@ ion-menu .server-status.error {
 }
 
 ion-menu ion-item .edit {
-  font-size: 15px !important;
+  font-size: var(--t-body) !important;
   margin: 0 !important;
 }
 
@@ -327,7 +334,7 @@ ion-menu #tracker-dropdown ion-label {
 
 ion-menu #tracker-dropdown ion-icon {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--t-control);
 }
 
 ion-menu ion-footer {
@@ -346,13 +353,13 @@ ion-menu.md ion-list#other-list,
 }
 
 #page-title .title-text {
-  font-size: 18px;
+  font-size: var(--t-title);
   font-weight: 650;
   letter-spacing: -0.01em;
 }
 
 #page-title .title-meta {
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 500;
   color: var(--ion-color-medium);
   margin-left: 10px;
@@ -385,7 +392,7 @@ ion-header .inline-search {
     height: 36px;
   }
   ion-header .inline-search .searchbar-input {
-    font-size: 14px !important;
+    font-size: var(--t-control) !important;
     font-weight: 500;
     padding-inline-start: 38px !important;
     line-height: 36px;
@@ -423,7 +430,7 @@ ion-header .inline-search {
   align-items: center;
   justify-content: space-between;
   padding: 6px 16px 2px;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 500;
   color: var(--ion-color-medium);
 }
@@ -478,13 +485,13 @@ ion-header .inline-search {
 }
 
 .empty-state h2 {
-  font-size: 18px;
+  font-size: var(--t-title);
   font-weight: 650;
   margin: 0 0 6px;
 }
 
 .empty-state p {
-  font-size: 14px;
+  font-size: var(--t-control);
   line-height: 1.5;
   color: var(--ion-color-medium);
   margin: 0 0 18px;
@@ -516,7 +523,7 @@ ion-header .inline-search {
   display: flex;
   gap: 14px;
   margin-right: 6px;
-  font-size: 13px;
+  font-size: var(--t-meta);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -529,7 +536,7 @@ ion-header .inline-search {
 }
 
 #footer .speed ion-icon {
-  font-size: 14px;
+  font-size: var(--t-control);
 }
 
 #footer .speed.down ion-icon { color: var(--ion-color-success); }
@@ -548,12 +555,12 @@ ion-header .inline-search {
   --min-height: 40px;
   --border-radius: var(--r);
   --padding-start: 10px;
-  font-size: 14px;
+  font-size: var(--t-control);
   font-weight: 500;
 }
 
 .add-popover ion-item ion-icon {
-  font-size: 18px;
+  font-size: var(--t-title);
   margin-inline-end: 12px;
   color: var(--ion-color-medium);
 }
@@ -621,9 +628,7 @@ ion-header ion-toolbar {
 }
 
 
-ion-header ion-buttons ion-button.search-toggle {
-  margin-inline-end: -12px !important;
-}
+
 
 @media (min-width: 768px) {
   ion-header .inline-search {
@@ -700,9 +705,6 @@ ion-alert .alert-button {
   font-weight: 600;
 }
 
-ion-fab-button {
-  --border-radius: var(--r-lg);
-}
 
 ion-segment-button {
   --border-radius: var(--r);
@@ -779,13 +781,604 @@ ion-toolbar ion-button {
   --border-radius: var(--r) !important;
 }
 
-/* Floating add button: on every screen size, same corners as dialogs */
+/* ---- Floating add button --------------------------------------------------
+ * Main button 56x56, options 40x40 centred on the same axis with 8px gaps,
+ * labels 28px tall, 8px to the left, vertically centred on their button.
+ * Neutral shadows only.
+ */
 ion-fab {
   margin: 0 10px 10px 0;
 }
 
-ion-fab-button {
-  --border-radius: var(--r-lg);
+ion-fab > ion-fab-button {
   width: 56px;
   height: 56px;
+  --border-radius: var(--r-lg);
+  --box-shadow: 0 1px 2px rgba(0, 0, 0, .16), 0 4px 12px rgba(0, 0, 0, .18);
+}
+
+ion-fab > ion-fab-button ion-icon {
+  font-size: 24px;
+}
+
+ion-fab-list.fab-list-side-top {
+  /* Ionic leaves 10px above the main button; 8px matches the gaps between options */
+  margin: 0 0 64px !important;
+  width: 56px;
+  min-width: 56px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+ion-fab-list ion-fab-button {
+  width: 40px;
+  height: 40px;
+  margin: 8px 0 0;
+  --border-radius: var(--r);
+  --background: var(--ion-card-background);
+  --background-hover: var(--ion-text-color);
+  --background-hover-opacity: .06;
+  --color: var(--ion-text-color);
+  --box-shadow: 0 0 0 1px var(--app-hairline), 0 2px 8px rgba(0, 0, 0, .14);
+  position: relative;
+  overflow: visible;
+}
+
+ion-fab-list ion-fab-button ion-icon {
+  font-size: var(--t-title);
+}
+
+ion-fab-list ion-fab-button[data-desc]::after {
+  content: attr(data-desc);
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  height: 28px;
+  line-height: 28px;
+  padding: 0 10px;
+  border-radius: var(--r);
+  white-space: nowrap;
+  font-size: var(--t-meta);
+  font-weight: 500;
+  color: var(--ion-text-color);
+  background: var(--ion-card-background);
+  box-shadow: 0 0 0 1px var(--app-hairline), 0 2px 8px rgba(0, 0, 0, .14);
+  pointer-events: none;
+}
+
+/* Light/dark switch in the header: 36x36, same corners as the search field */
+ion-header ion-buttons ion-button.theme-toggle,
+ion-header ion-buttons ion-button.search-toggle {
+  width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --color: var(--ion-color-medium);
+  --background-hover: var(--ion-text-color);
+  --background-hover-opacity: .06;
+}
+
+ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.search-toggle ion-icon {
+  font-size: 20px !important;
+}
+
+ion-header ion-buttons ion-button.theme-toggle {
+  margin-inline-start: 8px !important;
+}
+
+/* ---- Popovers: compact rows, edges aligned with the page margin ----------- */
+ion-popover.sort-popover {
+  --width: 232px;
+  --offset-x: -8px;
+  --offset-y: 4px;
+}
+
+ion-popover.stats-popover {
+  --offset-x: -14px;
+  --offset-y: -4px;
+}
+
+ion-popover.sort-popover ion-list {
+  padding: var(--s2);
+}
+
+ion-popover.sort-popover ion-item {
+  --min-height: 40px;
+  --padding-start: var(--s3);
+  --inner-padding-end: var(--s2);
+  --border-radius: var(--r);
+  font-size: var(--t-control);
+  font-weight: 500;
+}
+
+ion-popover.sort-popover ion-item ion-label {
+  margin: 0;
+}
+
+ion-popover.sort-popover ion-item.selected {
+  --background: rgba(var(--ion-color-primary-rgb), .12);
+  --color: var(--ion-color-primary);
+}
+
+ion-popover.sort-popover ion-item ion-icon {
+  font-size: 16px;
+  margin: 0;
+  color: var(--ion-color-primary);
+}
+
+/* ---- Dialog fields: one type scale ------------------------------------------ */
+ion-modal ion-item {
+  --min-height: 52px;
+  font-size: var(--t-body);
+}
+
+ion-modal ion-item ion-label {
+  font-size: var(--t-body) !important;
+}
+
+ion-modal ion-item ion-label[position="stacked"],
+ion-modal ion-item ion-label[position="floating"],
+ion-modal ion-item ion-label.label-stacked,
+ion-modal ion-item ion-label.label-floating {
+  font-size: var(--t-meta) !important;
+  font-weight: 500;
+  color: var(--ion-color-medium) !important;
+  transform: none !important;
+  margin-bottom: 2px;
+}
+
+ion-modal ion-item ion-input,
+ion-modal ion-item ion-select {
+  font-size: var(--t-body);
+}
+
+ion-modal ion-list-header {
+  margin-top: var(--s2);
+}
+
+/* ---- Alerts (magnet link, URL, rename, confirmations) ---------------------- */
+ion-alert {
+  --width: 400px;
+  --max-width: calc(100vw - 32px);
+  --background: var(--ion-card-background);
+}
+
+ion-alert .alert-wrapper {
+  padding: var(--s2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 12px 32px rgba(0, 0, 0, .24) !important;
+  border: 1px solid var(--app-hairline);
+}
+
+ion-alert .alert-head {
+  padding: var(--s4) var(--s4) var(--s2) !important;
+}
+
+ion-alert .alert-title {
+  font-size: var(--t-title) !important;
+  font-weight: 650 !important;
+}
+
+ion-alert .alert-sub-title,
+ion-alert .alert-message {
+  font-size: var(--t-control) !important;
+  color: var(--ion-color-medium) !important;
+}
+
+ion-alert .alert-message {
+  padding: 0 var(--s4) var(--s2) !important;
+}
+
+ion-alert .alert-input-group {
+  padding: var(--s2) var(--s4) !important;
+}
+
+ion-alert .alert-input {
+  margin: 0 !important;
+  padding: 0 var(--s3) !important;
+  height: 40px;
+  border: 1px solid var(--app-hairline) !important;
+  border-radius: var(--r);
+  background: var(--app-field);
+  font-size: var(--t-control);
+  color: var(--ion-text-color);
+}
+
+ion-alert .alert-input:focus {
+  border-color: var(--ion-color-primary) !important;
+  outline: none;
+}
+
+ion-alert .alert-button-group {
+  padding: var(--s2) var(--s4) var(--s4) !important;
+  gap: var(--s2);
+}
+
+ion-alert .alert-button {
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 var(--s4) !important;
+  font-size: var(--t-control);
+  letter-spacing: 0;
+}
+
+ion-alert .alert-button:last-child {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast) !important;
+}
+
+ion-alert .alert-button:not(:last-child) {
+  color: var(--ion-text-color) !important;
+}
+
+/* ---- Action sheets (right-click / long-press menu) ------------------------ */
+ion-action-sheet {
+  --width: min(380px, calc(100vw - 16px)) !important;
+  --max-width: min(380px, calc(100vw - 16px)) !important;
+  --background: var(--ion-card-background);
+  --button-background-hover: var(--ion-text-color);
+  --button-background-hover-opacity: .06;
+}
+
+ion-action-sheet .action-sheet-container {
+  padding: 0 0 var(--s2);
+}
+
+ion-action-sheet .action-sheet-group {
+  padding: var(--s2) !important;
+  margin-bottom: var(--s2);
+  border: 1px solid var(--app-hairline);
+}
+
+ion-action-sheet .action-sheet-title {
+  font-size: var(--t-meta);
+  font-weight: 600;
+  color: var(--ion-color-medium);
+  padding: var(--s2) var(--s3) var(--s1);
+  height: auto;
+}
+
+ion-action-sheet .action-sheet-button {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border-radius: var(--r);
+  font-size: var(--t-body);
+  font-weight: 500;
+}
+
+ion-action-sheet .action-sheet-cancel {
+  font-weight: 600;
+}
+
+/* ---- Header icon buttons ------------------------------------------------------ */
+ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.search-toggle ion-icon {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.search-toggle ion-icon {
+  flex: 0 0 20px;
+  min-width: 20px;
+}
+
+/* Ionic's Material styles win on these without !important */
+ion-alert .alert-wrapper {
+  border-radius: var(--r-lg) !important;
+}
+
+ion-alert .alert-button {
+  text-transform: none !important;
+  border-radius: var(--r) !important;
+  font-weight: 600 !important;
+}
+
+ion-alert .alert-input {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 40px;
+}
+
+
+
+ion-action-sheet .action-sheet-group {
+  border-radius: var(--r-lg) !important;
+}
+
+ion-action-sheet .action-sheet-button {
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 var(--s3) !important;
+}
+
+ion-action-sheet .action-sheet-title {
+  padding: var(--s2) var(--s3) var(--s1) !important;
+  min-height: 0 !important;
+  height: auto !important;
+  font-size: var(--t-meta) !important;
+}
+
+/* ---- Toggles: 40x22 pill, 18px knob with 2px inset, accent when on -------- */
+ion-toggle {
+  --background: rgba(var(--ion-text-color-rgb), .18);
+  --background-checked: var(--ion-color-primary);
+  --handle-background: #ffffff;
+  --handle-background-checked: #ffffff;
+  --handle-width: 18px;
+  --handle-height: 18px;
+  --handle-max-height: 18px;
+  --handle-spacing: 2px;
+  --handle-border-radius: 999px;
+  --border-radius: 999px;
+  --handle-box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 1px 1px rgba(0, 0, 0, .12);
+  --handle-transition: transform 200ms cubic-bezier(.3, .7, .4, 1), background 200ms ease;
+  box-sizing: content-box;
+  width: 40px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  contain: none;
+}
+
+ion-toggle.toggle-disabled {
+  opacity: .45;
+}
+
+/* ---- Overlays: dimmed, blurred background ---------------------------------- */
+:root {
+  --app-scrim: rgba(15, 23, 42, .28);
+}
+
+body.dark {
+  --app-scrim: rgba(3, 7, 18, .55);
+}
+
+ion-alert,
+ion-action-sheet,
+ion-modal,
+ion-loading {
+  --backdrop-opacity: 1;
+}
+
+ion-alert ion-backdrop,
+ion-action-sheet ion-backdrop,
+ion-loading ion-backdrop,
+ion-modal::part(backdrop) {
+  background: var(--app-scrim);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+
+/* Small menus stay light: no blur, no dimming */
+ion-popover {
+  --backdrop-opacity: 0;
+}
+
+/* ---- Light/dark crossfade ------------------------------------------------------ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+  animation-timing-function: ease;
+}
+
+/* ---- Focus: visible ring for keyboard users only ------------------------------- */
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid rgba(var(--ion-color-primary-rgb), .6);
+  outline-offset: 2px;
+  border-radius: var(--r);
+}
+
+ion-item,
+ion-button {
+  --background-focused: var(--ion-color-primary);
+  --background-focused-opacity: .12;
+}
+
+/* ---- Toasts ------------------------------------------------------------------------ */
+ion-toast {
+  --background: var(--ion-card-background);
+  --color: var(--ion-text-color);
+  --button-color: var(--ion-color-primary);
+  --box-shadow: 0 0 0 1px var(--app-hairline), 0 12px 32px rgba(0, 0, 0, .24);
+  --max-width: 420px;
+  font-size: var(--t-control);
+  font-weight: 500;
+}
+
+/* ---- Scrollbars ---------------------------------------------------------------------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--ion-text-color-rgb), .22) transparent;
+}
+
+/* ---- Sidebar: problems stand out --------------------------------------------------- */
+ion-menu ion-item.alert ion-icon,
+ion-menu ion-item.alert .count {
+  color: var(--ion-color-danger) !important;
+}
+
+ion-menu ion-item.alert .count {
+  font-weight: 650;
+}
+
+/* ---- Motion --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* Ionic's Material host rules are more specific than ours: force them */
+ion-alert {
+  --width: 480px !important;
+  --min-width: min(480px, calc(100vw - 32px)) !important;
+  --max-width: calc(100vw - 32px) !important;
+}
+
+ion-alert,
+ion-action-sheet,
+ion-modal,
+ion-loading {
+  --backdrop-opacity: 1 !important;
+}
+
+ion-alert .alert-input {
+  line-height: 40px !important;
+}
+
+/* ---- Standardize: remaining framework defaults onto the scale ----------------- */
+ion-modal ion-toolbar ion-title,
+ion-modal ion-title {
+  font-size: var(--t-title) !important;
+}
+
+ion-action-sheet .action-sheet-button,
+ion-action-sheet .action-sheet-button-inner {
+  font-size: var(--t-body) !important;
+}
+
+ion-modal .name,
+ion-modal .file .name {
+  font-size: var(--t-body);
+}
+
+ion-modal ion-list-header ion-label,
+ion-popover ion-list-header ion-label {
+  font-size: var(--t-label) !important;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+}
+
+.small,
+ion-modal p.small {
+  font-size: var(--t-meta) !important;
+}
+
+/* Checkboxes: small control corner */
+ion-checkbox {
+  --border-radius: var(--r-sm);
+}
+
+ion-alert .alert-checkbox-icon {
+  border-radius: var(--r-sm) !important;
+}
+
+/* Set-location dialog uses its own modal class */
+ion-modal.location-alert {
+  --border-radius: var(--r-lg) !important;
+}
+
+/* ---- Set-location dialog: same look as every other dialog ----------------- */
+ion-modal.location-alert::part(content) {
+  border-radius: var(--r-lg);
+  border: 1px solid var(--app-hairline);
+  background: var(--ion-card-background);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 12px 32px rgba(0, 0, 0, .24);
+}
+
+ion-modal.location-alert .alert-head {
+  padding: var(--s4) var(--s4) var(--s2) !important;
+}
+
+ion-modal.location-alert .alert-title {
+  font-size: var(--t-title) !important;
+  font-weight: 650 !important;
+  margin: 0;
+}
+
+ion-modal.location-alert .alert-input-group {
+  padding: var(--s2) var(--s4) !important;
+}
+
+ion-modal.location-alert input,
+ion-modal.location-alert .autocomplete-wrapper input {
+  height: 40px;
+  padding: 0 var(--s3) !important;
+  border: 1px solid var(--app-hairline) !important;
+  border-radius: var(--r);
+  background: var(--app-field);
+  font-size: var(--t-control);
+  color: var(--ion-text-color);
+}
+
+ion-modal.location-alert .alert-checkbox-group {
+  padding: 0 var(--s4);
+  border: none !important;
+}
+
+ion-modal.location-alert .alert-button-group {
+  padding: var(--s2) var(--s4) var(--s4) !important;
+  gap: var(--s2);
+}
+
+ion-modal.location-alert .alert-button {
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 var(--s4) !important;
+  border-radius: var(--r) !important;
+  font-size: var(--t-control) !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0;
+}
+
+ion-modal.location-alert .alert-button:last-child {
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast) !important;
+}
+
+ion-modal.location-alert .alert-button:not(:last-child) {
+  color: var(--ion-text-color) !important;
+}
+
+/* Checkbox rows inside dialogs */
+ion-alert .alert-checkbox-label,
+ion-alert .alert-radio-label,
+ion-modal.location-alert .alert-checkbox-label {
+  font-size: var(--t-body) !important;
+}
+
+ion-modal.location-alert .alert-checkbox-icon {
+  border-radius: var(--r-sm) !important;
+}
+
+/* About page and small notes */
+ion-modal .app-details,
+ion-modal .app-details ~ p,
+ion-modal ion-content > p {
+  font-size: var(--t-body);
+  line-height: 1.55;
+}
+
+ion-modal .app-details h4 {
+  font-size: var(--t-title) !important;
+  font-weight: 650;
+}
+
+ion-modal .annotation {
+  font-size: var(--t-meta) !important;
+  color: var(--ion-color-medium);
+}
+
+ion-popover #title,
+ion-popover #title ion-label {
+  font-size: var(--t-body) !important;
+  font-weight: 650;
+}
+
+ion-modal .updates p {
+  font-size: var(--t-body);
+}
+
+ion-modal .updates p.small {
+  font-size: var(--t-meta) !important;
 }

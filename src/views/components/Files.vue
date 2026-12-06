@@ -499,7 +499,7 @@ export default defineComponent({
 }
 
 .name {
-  font-size:1rem;
+  font-size: var(--t-body, 15px);
   line-height: 1.2rem;
   height: 38px;
   overflow: hidden;
@@ -508,7 +508,7 @@ export default defineComponent({
   -webkit-box-orient: vertical;
 }
 .details {
-  font-size: 14px;
+  font-size: var(--t-meta, 13px);
   color:var(--ion-color-medium);
   white-space: nowrap;
   overflow: hidden;

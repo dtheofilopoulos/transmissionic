@@ -4,8 +4,8 @@
 <h3 align="center">Transmissionic</h3>
 
 <p align="center">
-  A modern web interface for the <a href="https://transmissionbt.com/">Transmission</a> BitTorrent daemon.<br>
-  Drop it into Transmission's web folder and manage your torrents from any browser, on desktop or phone.
+  A modern web interface for the <a href="https://transmissionbt.com/">Transmission</a> BitTorrent daemon, made for Synology NAS.<br>
+  It installs and updates itself on your NAS, and you manage your torrents from any browser, on desktop or phone.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 # Features
 
-* Clean, modern interface with a midnight-blue dark theme and a light theme, on desktop and phone
+* Clean, modern interface with dark and light themes and a one-click switch, on desktop and phone
 * Manage several Transmission servers, with a connection status at a glance
 * Add torrents from files (drag & drop anywhere), magnet links or URLs
 * Remembers your download directories and pre-fills the last one used
@@ -31,27 +31,21 @@
 * Server settings, including seeding queue, default trackers and login protection
 * Search, filter by state or tracker, and sort by name, progress, status, speed, size and more
 * Update notifications, and a script that keeps the Web UI up to date on your server
-* Tested with Transmission 4.0 and 4.1
+* Made for Synology NAS on DSM 7 (for example the DS720+); works with any Transmission 4.0 or 4.1 server
 
 # Changelog
 
-**1.9.1**
-
-* The floating + button is back on every screen size
-* Buttons have the same rounded corners as everything else
-* General bug fixes
-
 **1.9.0**
 
-* New interface: modern sidebar with server status, page title with search, helpful empty screens, SVG icons, Inter font and consistent rounded corners
-* Midnight-blue dark theme and a refreshed light theme
+* Redesigned interface on a lean design system: Manrope font, five text sizes, consistent corners and spacing ([DESIGN.md](DESIGN.md))
+* Modern dark theme on an OKLCH blue scale, matching light theme, and a light/dark switch with a smooth crossfade
+* Blurred background behind dialogs and menus; new toggles, menus, sort list and floating + button; SVG icons
+* Progress bars coloured by state, with a moving highlight while downloading
+* The sidebar shows only the filters you need; errors stand out in red
 * Download directories are remembered per server, and the last one used is pre-filled
-* Update notifications in the Web UI and an [updater script](#automatic-updates) that installs new releases on your server
-* More server settings: seeding queue, default trackers, login protection
-* More sorting options: progress, status, download speed, download directory
-* Adding `.torrent` files works over plain HTTP on a LAN address
-* Magnet links with a base32 hash work
-* Sizes use the same units as Transmission
+* Update notifications and a Synology-ready [updater script](#automatic-updates)
+* More server settings and sorting options
+* Adding `.torrent` files works over plain HTTP; base32 magnet links work; sizes match Transmission
 * Updated Greek translation
 * General bug fixes
 
@@ -269,6 +263,13 @@ To work on it, start a development server with `npm run serve`. Your browser nee
 
 Releases are published automatically by GitHub Actions whenever a push to `main` changes the version in `package.json`.
 
+Before a release, check the interface against the design system in [DESIGN.md](DESIGN.md):
+
+```
+pip install playwright && playwright install chromium
+TRANSMISSIONIC_URL=http://<host>:9091/transmission/web/ python3 tools/ui_audit.py
+```
+
 # Credits
 
-Based on [Transmissionic](https://github.com/6c65726f79/Transmissionic) by 6c65726f79, released under the MIT License. Country flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Font: [Inter](https://rsms.me/inter/) (SIL Open Font License).
+Based on [Transmissionic](https://github.com/6c65726f79/Transmissionic) by 6c65726f79, released under the MIT License. Country flags from [flag-icons](https://github.com/lipis/flag-icons) (MIT). Font: [Manrope](https://github.com/sharanda/manrope) (SIL Open Font License).

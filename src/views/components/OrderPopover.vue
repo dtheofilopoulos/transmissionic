@@ -1,11 +1,11 @@
 <template>
   <ion-list lines="none">
-    <ion-item button v-for="order in privateState.orders" :key="order.value" @click="setOrder(order.value)" detail="false">
-      {{ order.label }}
+    <ion-item button v-for="order in privateState.orders" :key="order.value" @click="setOrder(order.value)" detail="false"
+      :class="{ selected: sharedState.orderBy==order.value }">
+      <ion-label>{{ order.label }}</ion-label>
       <ion-icon
         v-if="sharedState.orderBy==order.value"
-        :ios="sharedState.reverse ? caretDownOutline : caretUpOutline"
-        :md="sharedState.reverse ? caretDownSharp : caretUpSharp" slot="end"></ion-icon>
+        :icon="sharedState.reverse ? arrowDownOutline : arrowUpOutline" slot="end"></ion-icon>
     </ion-item>
   </ion-list>
 </template>
@@ -16,10 +16,13 @@ import {
   popoverController,
   IonList,
   IonItem,
+  IonLabel,
   IonIcon
 } from '@ionic/vue';
 import {
   caretDownOutline,
+  arrowDownOutline,
+  arrowUpOutline,
   caretUpOutline,
   caretDownSharp,
   caretUpSharp
@@ -33,6 +36,7 @@ export default defineComponent({
   components: { 
     IonList,
     IonItem,
+    IonLabel,
     IonIcon
   },
   data() {
@@ -98,6 +102,8 @@ export default defineComponent({
     return {
       Locale,
       caretDownOutline,
+      arrowDownOutline,
+      arrowUpOutline,
       caretUpOutline,
       caretDownSharp,
       caretUpSharp

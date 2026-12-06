@@ -256,11 +256,11 @@ ion-fab {
 }
 /* Midnight dark theme: menu and secondary text */
 body.dark ion-menu ion-content {
-  --background: #0c1121;
+  --background: var(--app-sidebar);
 }
 
 body.dark ion-menu::part(container) {
-  border-right: 1px solid #1a2238;
+  border-right: 1px solid var(--app-hairline);
 }
 
 body.dark ion-menu.md ion-list ion-list-header,
@@ -270,7 +270,7 @@ body.dark ion-menu ion-note {
 
 body.dark ion-menu.md ion-item ion-icon,
 body.dark ion-menu.ios ion-item ion-icon {
-  color: #7c88a3;
+  color: var(--ion-color-medium);
 }
 
 body.dark ion-menu.md ion-item.selected ion-icon,
@@ -279,7 +279,7 @@ body.dark ion-menu.ios ion-item.selected ion-icon {
 }
 
 body.dark {
-  scrollbar-color: rgba(138,150,176,.3) transparent;
+  scrollbar-color: rgba(157,168,190,.3) transparent;
 }
 
 /* ---- 2026 polish -------------------------------------------------------- */
@@ -304,7 +304,7 @@ ion-footer ion-toolbar:first-of-type {
 
 body.dark ion-header ion-toolbar:last-of-type,
 body.dark ion-footer ion-toolbar:first-of-type {
-  border-color: #1a2238;
+  border-color: var(--app-hairline);
 }
 
 /* Rounded dialogs on larger screens */
@@ -331,10 +331,6 @@ ion-menu.md ion-item {
   border-radius: var(--r);
 }
 
-/* Floating add button */
-ion-fab-button {
-  --box-shadow: 0 6px 18px rgba(var(--ion-color-primary-rgb), 0.38);
-}
 
 /* Toasts */
 ion-toast {

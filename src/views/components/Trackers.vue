@@ -357,8 +357,16 @@ ion-badge {
   margin-left: 4px;
 }
 
-body:not(.dark) ion-card, body:not(.dark) ion-card ion-item {
-  --background:var(--ion-color-light);
+ion-card, ion-card ion-item {
+  --background: transparent;
+}
+
+ion-card {
+  background: transparent;
+  box-shadow: none;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--r-lg);
+  margin: var(--s3) var(--s4);
 }
 
 ion-card-content {

@@ -1,5 +1,5 @@
 <template>
-  <div :class="['torrent', stateClass, { condensed }]" tabindex="0">
+  <div :class="['torrent', stateClass, { condensed, transferring: torrent.rateDownload > 0 && torrent.percentDone < 1 }]" tabindex="0">
     <div v-if="orderByPosition" class="order">
       <ion-icon :md="caretUpSharp" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
       <ion-icon :md="caretDownSharp" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
@@ -287,7 +287,7 @@ img.icon {
 
 .torrent .title {
   width: 100%;
-  font-size: 15px;
+  font-size: var(--t-body, 15px);
   font-weight: 550;
   overflow: hidden;
   line-height: 20px;
@@ -300,7 +300,7 @@ img.icon {
   flex-flow: wrap;
   flex-direction: row;
   width:100%;
-  font-size: 13px;
+  font-size: var(--t-meta, 13px);
   font-variant-numeric: tabular-nums;
   color:var(--ion-color-medium);
   padding-bottom: 0;
@@ -451,5 +451,28 @@ img.icon {
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
   }
+}
+</style><style scoped>
+/* Moving highlight on the bar while data is arriving */
+.torrent .progress .fill {
+  position: relative;
+  overflow: hidden;
+}
+
+.torrent.transferring .progress .fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent);
+  transform: translateX(-100%);
+  animation: progress-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes progress-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .torrent.transferring .progress .fill::after { animation: none; }
 }
 </style>

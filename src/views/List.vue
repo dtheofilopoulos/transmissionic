@@ -26,6 +26,11 @@
             <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search">
               <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
             </ion-button>
+            <ion-button class="theme-toggle" @click="toggleTheme()" fill="clear"
+              :aria-label="privateState.isDark ? Locale.lightMode : Locale.darkMode"
+              :title="privateState.isDark ? Locale.lightMode : Locale.darkMode">
+              <ion-icon slot="icon-only" :icon="privateState.isDark ? sunnyOutline : moonOutline"></ion-icon>
+            </ion-button>
           </ion-buttons>
         </template>
         <template v-if="privateState.viewSearch">
@@ -227,6 +232,8 @@ import {
   filterSharp,
   swapVerticalOutline,
   swapVerticalSharp,
+  sunnyOutline,
+  moonOutline,
   add,
   documentOutline,
   documentSharp,
@@ -284,8 +291,10 @@ export default defineComponent({
       filterIds:[] as number[],
       connectionStatus: {} as Record<string,any>,
       sharedState: UserSettings.state,
+      themeObserver: null as MutationObserver|null,
       privateState: {
         addMenu: { open: false, event: null as Event|null },
+        isDark: false,
         viewSearch:false,
         search:"",
         viewPopover:false,
@@ -391,6 +400,8 @@ export default defineComponent({
       filterSharp,
       swapVerticalOutline,
       swapVerticalSharp,
+      sunnyOutline,
+      moonOutline,
       add,
       documentOutline,
       documentSharp,
@@ -422,7 +433,17 @@ export default defineComponent({
     this.filterIds = inject('filterIds') as Array<number>;
     this.connectionStatus = inject('connectionStatus') as Record<string,any>;
   },
+  unmounted() {
+    this.themeObserver?.disconnect();
+  },
   mounted() {
+    // Keep the sun/moon icon in sync with the theme, however it changes
+    // (this button, Settings, or the system following "default")
+    const syncTheme = () => { this.privateState.isDark = document.body.classList.contains('dark') };
+    syncTheme();
+    this.themeObserver = new MutationObserver(syncTheme);
+    this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
     Emitter.on('switch', (id: any) => this.switchTorrentState(id) )
     Emitter.on('clear-selection', this.cancelSelection)
     Emitter.on('torrent-position', (data: any) => this.changeTorrentPosition(data.id,data.up));
@@ -457,7 +478,9 @@ export default defineComponent({
         .create({
           component: OrderPopover,
           event: ev,
-          translucent: true,
+          side: "bottom",
+          alignment: "end",
+          cssClass: 'sort-popover',
           showBackdrop: isPlatform("ios")
         })
       popover.onDidDismiss().then(() => Emitter.emit("swipe-enabled",true));
@@ -469,7 +492,8 @@ export default defineComponent({
         .create({
           component: StatsPopover,
           event: ev,
-          translucent: true,
+          side: "top",
+          alignment: "end",
           cssClass: 'stats-popover',
           showBackdrop: isPlatform("ios")
         })
@@ -773,6 +797,23 @@ export default defineComponent({
         this.torrentActions(id)
       }
     },
+    // Light/dark switch: saved like the setting in Settings
+    toggleTheme() {
+      const next = document.body.classList.contains('dark') ? "light" : "dark";
+      const apply = () => {
+        Utils.setTheme(next);
+        UserSettings.state.colorScheme = next;
+      };
+      // Crossfade the whole page where the View Transitions API exists
+      const doc = document as any;
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (doc.startViewTransition && !reduce) {
+        doc.startViewTransition(apply);
+      } else {
+        apply();
+      }
+      UserSettings.saveSettings();
+    },
     openAddMenu(e: Event) {
       this.privateState.addMenu.event = e;
       this.privateState.addMenu.open = true;
@@ -876,23 +917,6 @@ export default defineComponent({
 #alt-speed {
   -webkit-transform: scaleX(-1);
   transform: scaleX(-1);
-}
-
-ion-fab-button[data-desc] {
-  position: relative;
-}
-
-ion-fab-button[data-desc]::after {
-  position: absolute;
-  content: attr(data-desc);
-  z-index: 1;
-  right: 55px;
-  bottom: 4px;
-  background: var(--background);
-  padding: 9px;
-  border-radius: 4px;
-  color: var(--color);
-  box-shadow: var(--box-shadow);
 }
 
 </style>

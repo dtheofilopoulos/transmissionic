@@ -93,7 +93,15 @@ export default defineComponent({
 }
 
 .placeholder strong {
-  font-size: 20px;
-  line-height: 26px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--ion-color-medium);
+}
+
+.placeholder p {
+  font-size: 13px;
+  color: var(--ion-color-medium);
+  margin: 4px 0 0;
 }
 </style>

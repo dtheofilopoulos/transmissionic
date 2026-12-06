@@ -671,7 +671,7 @@ export default defineComponent({
 
 <style scoped>
 .small {
-  font-size: 0.85em;
+  font-size: var(--t-meta);
   opacity: 0.8;
 }
 

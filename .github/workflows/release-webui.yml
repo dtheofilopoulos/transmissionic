@@ -73,6 +73,7 @@ jobs:
         run: |
           mkdir release
           (cd dist && zip -qr "../release/Transmissionic-webui-${TAG}.zip" . && tar -czf "../release/Transmissionic-webui-${TAG}.tar.gz" .)
+          cp dist/build.txt release/build.txt
           ls -la release
 
       - name: Release notes

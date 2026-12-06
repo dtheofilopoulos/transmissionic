@@ -25,6 +25,7 @@ REPO="${REPO:-dtheofilopoulos/Transmissionic}"
 # page, which (unlike api.github.com) has no 60-requests-per-hour limit.
 LATEST_URL="${LATEST_URL:-https://github.com/${REPO}/releases/latest}"
 API="${API:-https://api.github.com/repos/${REPO}/releases/latest}"
+DOWNLOAD_BASE="${DOWNLOAD_BASE:-https://github.com/${REPO}/releases/download}"
 MODE="${1:-}"
 
 log() { echo "[transmissionic-updater] $*"; }
@@ -75,6 +76,10 @@ json_string() { # json_string KEY  (reads JSON on stdin, prints first value)
     sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -n 1
 }
 
+installed_build() {
+    if [ -f "$WEBUI_DIR/build.txt" ]; then tr -d ' \r\n' < "$WEBUI_DIR/build.txt"; fi
+}
+
 installed_version() {
     if [ -f "$WEBUI_DIR/version.txt" ] && grep -qi transmissionic "$WEBUI_DIR/index.html" 2>/dev/null; then
         tr -d ' \r\n' < "$WEBUI_DIR/version.txt"
@@ -112,7 +117,7 @@ log "Web folder: $WEBUI_DIR"
 LATEST="$(latest_from_redirect || true)"
 ASSET_URL=""
 if [ -n "$LATEST" ]; then
-    ASSET_URL="https://github.com/${REPO}/releases/download/${LATEST}/Transmissionic-webui-${LATEST}.tar.gz"
+    ASSET_URL="${DOWNLOAD_BASE}/${LATEST}/Transmissionic-webui-${LATEST}.tar.gz"
 else
     # Fallback: GitHub API (limited to 60 requests per hour per address)
     RELEASE_JSON="$(fetch "$API")" || fail "Couldn't reach GitHub ($LATEST_URL)"
@@ -121,14 +126,19 @@ else
 fi
 [ -n "$LATEST" ] || fail "Couldn't read the latest release from GitHub"
 CURRENT="$(installed_version || true)"
-log "Installed: ${CURRENT:-none}, latest: $LATEST"
+# Build ID of the release (same version can be rebuilt); optional
+LATEST_BUILD="$(fetch "${DOWNLOAD_BASE}/${LATEST}/build.txt" 2>/dev/null | tr -d ' \r\n' || true)"
+CURRENT_BUILD="$(installed_build || true)"
+UP_TO_DATE=0
+if [ "$CURRENT" = "$LATEST" ] && { [ -z "$LATEST_BUILD" ] || [ "$LATEST_BUILD" = "$CURRENT_BUILD" ]; }; then UP_TO_DATE=1; fi
+log "Installed: ${CURRENT:-none}${CURRENT_BUILD:+ ($CURRENT_BUILD)}, latest: $LATEST${LATEST_BUILD:+ ($LATEST_BUILD)}"
 
 if [ "$MODE" = "--check" ]; then
-    if [ "$CURRENT" = "$LATEST" ]; then log "Up to date"; exit 0; fi
+    if [ "$UP_TO_DATE" = 1 ]; then log "Up to date"; exit 0; fi
     log "Update available"; exit 2
 fi
 
-if [ "$CURRENT" = "$LATEST" ] && [ "$MODE" != "--force" ]; then
+if [ "$UP_TO_DATE" = 1 ] && [ "$MODE" != "--force" ]; then
     write_status "$CURRENT" 2>/dev/null || true
     log "Up to date"
     exit 0

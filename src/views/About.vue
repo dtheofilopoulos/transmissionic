@@ -141,7 +141,7 @@ h4 {
   margin-top:0px;
 }
 .small {
-  font-size: 0.85em;
+  font-size: var(--t-meta);
   opacity: 0.8;
 }
 .app-details {

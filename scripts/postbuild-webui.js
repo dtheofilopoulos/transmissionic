@@ -29,3 +29,10 @@ updateHTML('./dist/index.html');
 // Version marker used by scripts/webui-updater.sh
 const version = JSON.parse(fs.readFileSync('./package.json', 'utf8')).version;
 fs.writeFileSync('./dist/version.txt', `v${version}\n`);
+
+// Build ID: lets the updater reinstall a rebuilt release with the same version
+let build = process.env.GITHUB_SHA || '';
+if (!build) {
+  try { build = require('child_process').execSync('git rev-parse HEAD').toString().trim(); } catch (e) { build = String(Date.now()); }
+}
+fs.writeFileSync('./dist/build.txt', `${build.substring(0, 12)}\n`);

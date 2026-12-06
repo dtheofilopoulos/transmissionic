@@ -274,5 +274,7 @@
     "noMatchFor": "Nothing matches “{0}”.",
     "nothingHere": "Nothing here",
     "nothingInFilter": "No torrents in “{0}” right now.",
-    "basedOn": "Based on"
+    "basedOn": "Based on",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode"
 }
