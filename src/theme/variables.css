@@ -82,68 +82,68 @@ http://ionicframework.com/docs/theming/ */
   */
 
 body.dark {
-  --ion-color-primary: #428cff;
-  --ion-color-primary-rgb: 66,140,255;
+  --ion-color-primary: #6c8cff;
+  --ion-color-primary-rgb: 108,140,255;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255,255,255;
-  --ion-color-primary-shade: #3a7be0;
-  --ion-color-primary-tint: #5598ff;
+  --ion-color-primary-shade: #5f7be0;
+  --ion-color-primary-tint: #7b98ff;
 
-  --ion-color-secondary: #50c8ff;
-  --ion-color-secondary-rgb: 80,200,255;
-  --ion-color-secondary-contrast: #ffffff;
-  --ion-color-secondary-contrast-rgb: 255,255,255;
-  --ion-color-secondary-shade: #46b0e0;
-  --ion-color-secondary-tint: #62ceff;
+  --ion-color-secondary: #5cc8f5;
+  --ion-color-secondary-rgb: 92,200,245;
+  --ion-color-secondary-contrast: #0a0e1a;
+  --ion-color-secondary-contrast-rgb: 10,14,26;
+  --ion-color-secondary-shade: #51b0d8;
+  --ion-color-secondary-tint: #6ccef6;
 
-  --ion-color-tertiary: #6a64ff;
-  --ion-color-tertiary-rgb: 106,100,255;
-  --ion-color-tertiary-contrast: #ffffff;
-  --ion-color-tertiary-contrast-rgb: 255,255,255;
-  --ion-color-tertiary-shade: #5d58e0;
-  --ion-color-tertiary-tint: #7974ff;
+  --ion-color-tertiary: #a78bfa;
+  --ion-color-tertiary-rgb: 167,139,250;
+  --ion-color-tertiary-contrast: #0a0e1a;
+  --ion-color-tertiary-contrast-rgb: 10,14,26;
+  --ion-color-tertiary-shade: #937adc;
+  --ion-color-tertiary-tint: #b097fb;
 
-  --ion-color-success: #2fdf75;
-  --ion-color-success-rgb: 47,223,117;
-  --ion-color-success-contrast: #000000;
-  --ion-color-success-contrast-rgb: 0,0,0;
-  --ion-color-success-shade: #29c467;
-  --ion-color-success-tint: #44e283;
+  --ion-color-success: #34d399;
+  --ion-color-success-rgb: 52,211,153;
+  --ion-color-success-contrast: #0a0e1a;
+  --ion-color-success-contrast-rgb: 10,14,26;
+  --ion-color-success-shade: #2eba87;
+  --ion-color-success-tint: #48d7a3;
 
-  --ion-color-warning: #ffd534;
-  --ion-color-warning-rgb: 255,213,52;
-  --ion-color-warning-contrast: #000000;
-  --ion-color-warning-contrast-rgb: 0,0,0;
-  --ion-color-warning-shade: #e0bb2e;
-  --ion-color-warning-tint: #ffd948;
+  --ion-color-warning: #fbbf24;
+  --ion-color-warning-rgb: 251,191,36;
+  --ion-color-warning-contrast: #0a0e1a;
+  --ion-color-warning-contrast-rgb: 10,14,26;
+  --ion-color-warning-shade: #dda820;
+  --ion-color-warning-tint: #fbc53a;
 
-  --ion-color-danger: #ff4961;
-  --ion-color-danger-rgb: 255,73,97;
-  --ion-color-danger-contrast: #ffffff;
-  --ion-color-danger-contrast-rgb: 255,255,255;
-  --ion-color-danger-shade: #e04055;
-  --ion-color-danger-tint: #ff5b71;
+  --ion-color-danger: #f87171;
+  --ion-color-danger-rgb: 248,113,113;
+  --ion-color-danger-contrast: #0a0e1a;
+  --ion-color-danger-contrast-rgb: 10,14,26;
+  --ion-color-danger-shade: #da6363;
+  --ion-color-danger-tint: #f97f7f;
 
-  --ion-color-dark: #f4f5f8;
-  --ion-color-dark-rgb: 244,245,248;
-  --ion-color-dark-contrast: #000000;
-  --ion-color-dark-contrast-rgb: 0,0,0;
-  --ion-color-dark-shade: #d7d8da;
-  --ion-color-dark-tint: #f5f6f9;
+  --ion-color-dark: #e7ecf5;
+  --ion-color-dark-rgb: 231,236,245;
+  --ion-color-dark-contrast: #0a0e1a;
+  --ion-color-dark-contrast-rgb: 10,14,26;
+  --ion-color-dark-shade: #cbd0d8;
+  --ion-color-dark-tint: #e9eef6;
 
-  --ion-color-medium: #8b9bb8;
-  --ion-color-medium-rgb: 139,155,184;
-  --ion-color-medium-contrast: #000000;
-  --ion-color-medium-contrast-rgb: 0,0,0;
-  --ion-color-medium-shade: #7a88a2;
-  --ion-color-medium-tint: #97a5bf;
+  --ion-color-medium: #8a96b0;
+  --ion-color-medium-rgb: 138,150,176;
+  --ion-color-medium-contrast: #0a0e1a;
+  --ion-color-medium-contrast-rgb: 10,14,26;
+  --ion-color-medium-shade: #79849b;
+  --ion-color-medium-tint: #96a1b8;
 
-  --ion-color-light: #16243e;
-  --ion-color-light-rgb: 22,36,62;
+  --ion-color-light: #141c33;
+  --ion-color-light-rgb: 20,28,51;
   --ion-color-light-contrast: #ffffff;
   --ion-color-light-contrast-rgb: 255,255,255;
-  --ion-color-light-shade: #132037;
-  --ion-color-light-tint: #2d3a51;
+  --ion-color-light-shade: #11192d;
+  --ion-color-light-tint: #2c3347;
 }
 
 /*
@@ -152,42 +152,42 @@ body.dark {
   */
 
 .ios body.dark {
-  /* Navy dark theme: shades of dark blue instead of black and grey */
-  --ion-background-color: #0b1426;
-  --ion-background-color-rgb: 11,20,38;
+  /* Midnight dark theme: deep ink-blue layers */
+  --ion-background-color: #0a0e1a;
+  --ion-background-color-rgb: 10,14,26;
 
-  --ion-text-color: #e3eaf5;
-  --ion-text-color-rgb: 227,234,245;
+  --ion-text-color: #e7ecf5;
+  --ion-text-color-rgb: 231,236,245;
 
-  --ion-border-color: #1e2d4a;
+  --ion-border-color: #1d2640;
 
-  --ion-color-step-50: #161f30;
-  --ion-color-step-100: #21293b;
-  --ion-color-step-150: #2b3445;
-  --ion-color-step-200: #363f4f;
-  --ion-color-step-250: #414a5a;
-  --ion-color-step-300: #4c5464;
-  --ion-color-step-350: #575f6e;
-  --ion-color-step-400: #616a79;
-  --ion-color-step-450: #6c7483;
-  --ion-color-step-500: #777f8e;
-  --ion-color-step-550: #828a98;
-  --ion-color-step-600: #8d94a2;
-  --ion-color-step-650: #979fad;
-  --ion-color-step-700: #a2aab7;
-  --ion-color-step-750: #adb4c1;
-  --ion-color-step-800: #b8bfcc;
-  --ion-color-step-850: #c3cad6;
-  --ion-color-step-900: #cdd5e0;
-  --ion-color-step-950: #d8dfeb;
+  --ion-color-step-50: #151925;
+  --ion-color-step-100: #202430;
+  --ion-color-step-150: #2b2f3b;
+  --ion-color-step-200: #363a46;
+  --ion-color-step-250: #414651;
+  --ion-color-step-300: #4c515c;
+  --ion-color-step-350: #575c67;
+  --ion-color-step-400: #626772;
+  --ion-color-step-450: #6d727d;
+  --ion-color-step-500: #787d88;
+  --ion-color-step-550: #848892;
+  --ion-color-step-600: #8f939d;
+  --ion-color-step-650: #9a9ea8;
+  --ion-color-step-700: #a5a9b3;
+  --ion-color-step-750: #b0b4be;
+  --ion-color-step-800: #bbc0c9;
+  --ion-color-step-850: #c6cbd4;
+  --ion-color-step-900: #d1d6df;
+  --ion-color-step-950: #dce1ea;
 
-  --ion-item-background: #101c33;
+  --ion-item-background: #0f1527;
 
-  --ion-toolbar-background: #13213b;
+  --ion-toolbar-background: #11182c;
 
-  --ion-tab-bar-background: #13213b;
+  --ion-tab-bar-background: #11182c;
 
-  --ion-card-background: #13213b;
+  --ion-card-background: #141c33;
 }
 
 
@@ -201,40 +201,40 @@ body.dark {
 }
 
 .md body.dark {
-  /* Navy dark theme: shades of dark blue instead of black and grey */
-  --ion-background-color: #0b1426;
-  --ion-background-color-rgb: 11,20,38;
+  /* Midnight dark theme: deep ink-blue layers */
+  --ion-background-color: #0a0e1a;
+  --ion-background-color-rgb: 10,14,26;
 
-  --ion-text-color: #e3eaf5;
-  --ion-text-color-rgb: 227,234,245;
+  --ion-text-color: #e7ecf5;
+  --ion-text-color-rgb: 231,236,245;
 
-  --ion-border-color: #1e2d4a;
+  --ion-border-color: #1d2640;
 
-  --ion-color-step-50: #161f30;
-  --ion-color-step-100: #21293b;
-  --ion-color-step-150: #2b3445;
-  --ion-color-step-200: #363f4f;
-  --ion-color-step-250: #414a5a;
-  --ion-color-step-300: #4c5464;
-  --ion-color-step-350: #575f6e;
-  --ion-color-step-400: #616a79;
-  --ion-color-step-450: #6c7483;
-  --ion-color-step-500: #777f8e;
-  --ion-color-step-550: #828a98;
-  --ion-color-step-600: #8d94a2;
-  --ion-color-step-650: #979fad;
-  --ion-color-step-700: #a2aab7;
-  --ion-color-step-750: #adb4c1;
-  --ion-color-step-800: #b8bfcc;
-  --ion-color-step-850: #c3cad6;
-  --ion-color-step-900: #cdd5e0;
-  --ion-color-step-950: #d8dfeb;
+  --ion-color-step-50: #151925;
+  --ion-color-step-100: #202430;
+  --ion-color-step-150: #2b2f3b;
+  --ion-color-step-200: #363a46;
+  --ion-color-step-250: #414651;
+  --ion-color-step-300: #4c515c;
+  --ion-color-step-350: #575c67;
+  --ion-color-step-400: #626772;
+  --ion-color-step-450: #6d727d;
+  --ion-color-step-500: #787d88;
+  --ion-color-step-550: #848892;
+  --ion-color-step-600: #8f939d;
+  --ion-color-step-650: #9a9ea8;
+  --ion-color-step-700: #a5a9b3;
+  --ion-color-step-750: #b0b4be;
+  --ion-color-step-800: #bbc0c9;
+  --ion-color-step-850: #c6cbd4;
+  --ion-color-step-900: #d1d6df;
+  --ion-color-step-950: #dce1ea;
 
-  --ion-item-background: #101c33;
+  --ion-item-background: #0f1527;
 
-  --ion-toolbar-background: #13213b;
+  --ion-toolbar-background: #11182c;
 
-  --ion-tab-bar-background: #13213b;
+  --ion-tab-bar-background: #11182c;
 
-  --ion-card-background: #13213b;
+  --ion-card-background: #141c33;
 }

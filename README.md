@@ -20,9 +20,13 @@
 
 # What's new in this fork
 
+**1.12.0**
+
+* Midnight dark theme and a refreshed look: SVG icons and flags, state-coloured play/pause buttons and progress bars, rounded dialogs, pill counters
+
 **1.11.0**
 
-* Dark mode in shades of dark blue instead of black and grey
+* Dark mode in shades of dark blue instead of black and grey (refined in 1.12.0)
 
 **1.10.1**
 

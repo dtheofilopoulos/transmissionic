@@ -70,8 +70,8 @@ export default defineComponent({
   },
   data() {
     return {
-      downIcon:"./assets/down.png",
-      upIcon:"./assets/up.png",
+      downIcon:"./assets/down.svg",
+      upIcon:"./assets/up.svg",
       details:{} as Record<string,any>,
       flags:{} as Record<string,any>
     }
@@ -119,7 +119,7 @@ export default defineComponent({
           name=regionNames.of(ipDetails.country);
         }
         this.flags[adress] = {
-          src:`./assets/flags/${ipDetails.country}.png`,
+          src:`./assets/flags/${ipDetails.country}.svg`,
           name
         }
       }

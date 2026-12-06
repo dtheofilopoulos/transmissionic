@@ -1,10 +1,18 @@
 <template>
-  <div :class="{ torrent:true, condensed }" tabindex="0">
+  <div :class="['torrent', stateClass, { condensed }]" tabindex="0">
     <div v-if="orderByPosition" class="order">
       <ion-icon :md="caretUpSharp" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
       <ion-icon :md="caretDownSharp" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
     </div>
-    <div v-else class="control" :class="{ paused: (torrent.status==0) }" @click="switchTorrentState($event)"></div>
+    <button v-else type="button" class="control" :class="{ paused: (torrent.status==0) }"
+      :aria-label="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
+      :title="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
+      @click="switchTorrentState($event)">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path v-if="torrent.status==0" d="M9 6.8v10.4c0 .8.9 1.3 1.6.8l8-5.2c.6-.4.6-1.2 0-1.6l-8-5.2C9.9 5.5 9 6 9 6.8z"/>
+        <g v-else><rect x="7" y="6" width="3.6" height="12" rx="1.2"/><rect x="13.4" y="6" width="3.6" height="12" rx="1.2"/></g>
+      </svg>
+    </button>
     <div class="right">
 
       <div class="title" :title="torrent.name">
@@ -70,7 +78,9 @@
         </div>
       </div>
 
-      <ion-progress-bar :value="torrent.percentDone" :color="ProgressBarColors[torrent.status]" aria-hidden="true"></ion-progress-bar>
+      <div class="progress" aria-hidden="true">
+        <div class="fill" :style="{ width: (Math.min(1, Math.max(0, torrent.percentDone || 0)) * 100) + '%' }"></div>
+      </div>
     
     </div>
   </div>
@@ -79,8 +89,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import { 
-  IonIcon,
-  IonProgressBar
+  IonIcon
 } from '@ionic/vue';
 import {
   timeSharp,
@@ -103,22 +112,19 @@ export default defineComponent({
   props: ['torrent'],
   components: {
     IonIcon,
-    IonProgressBar,
   },
   data() {
     return {
-      downIcon:"./assets/down.png",
-      upIcon:"./assets/up.png",
-      bothIcon:"./assets/both.png"
+      downIcon:"./assets/down.svg",
+      upIcon:"./assets/up.svg",
+      bothIcon:"./assets/both.svg"
     }
   },
   setup() {
-    const ProgressBarColors = ["medium","warning","warning","medium","success",null,"primary"];
 
     return { 
       Locale,
       Utils,
-      ProgressBarColors,
       timeSharp,
       timeOutline,
       hourglassSharp,
@@ -137,6 +143,17 @@ export default defineComponent({
     },
     condensed() {
       return UserSettings.state.compactMode
+    },
+    // Colour of the play/pause button and progress bar
+    stateClass(): string {
+      if (this.torrent.errorString) return "state-error";
+      switch (this.torrent.status) {
+        case 1: case 2: return "state-checking";
+        case 3: return "state-queued";
+        case 4: return "state-downloading";
+        case 5: case 6: return "state-seeding";
+        default: return "state-stopped";
+      }
     }
   },
   methods: {
@@ -158,14 +175,36 @@ export default defineComponent({
 <style scoped>
 
 img.icon {
-  height:10px;
+  height:12px;
+  width:12px;
+  vertical-align:-1px;
 }
 
 .torrent {
+  --state-color: var(--ion-color-medium);
+  --state-rgb: var(--ion-color-medium-rgb);
   text-align:left;
   height:72px;
   padding:5px;
   display: flex;
+  border-radius: 10px;
+  transition: background-color .15s ease;
+}
+
+.torrent.state-downloading { --state-color: var(--ion-color-success); --state-rgb: var(--ion-color-success-rgb); }
+.torrent.state-seeding { --state-color: var(--ion-color-primary); --state-rgb: var(--ion-color-primary-rgb); }
+.torrent.state-checking { --state-color: var(--ion-color-warning); --state-rgb: var(--ion-color-warning-rgb); }
+.torrent.state-error { --state-color: var(--ion-color-danger); --state-rgb: var(--ion-color-danger-rgb); }
+
+@media (hover: hover) {
+  .torrent:hover {
+    background: rgba(var(--ion-text-color-rgb, 0,0,0), 0.04);
+  }
+}
+
+.torrent:focus-visible {
+  outline: 2px solid rgba(var(--ion-color-primary-rgb), .5);
+  outline-offset: -2px;
 }
 
 .torrent.condensed {
@@ -178,25 +217,45 @@ img.icon {
 }
 
 .torrent .control {
-  width:32px;
-  height:32px;
-  margin: 14px;
-  color:var(--ion-color-medium);
-  background:url(../../../public/assets/activity.png) no-repeat left center;
-  background-size:64px;
+  flex: 0 0 auto;
+  width:36px;
+  height:36px;
+  margin: 12px 14px 12px 10px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(var(--state-rgb), 0.14);
+  color: var(--state-color);
   cursor:pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color .15s ease, transform .1s ease;
+}
+
+.torrent .control svg {
+  width: 20px;
+  height: 20px;
+  fill: currentColor;
+}
+
+.torrent .control:hover {
+  background: rgba(var(--state-rgb), 0.26);
+}
+
+.torrent .control:active {
+  transform: scale(.92);
 }
 
 .torrent.condensed .control {
-  width: 24px;
-  height: 24px;
-  margin: 7px;
-  margin-right: 15px;
-  background-size: 48px;
+  width: 28px;
+  height: 28px;
+  margin: 4px 14px 4px 6px;
 }
 
-.torrent .control.paused {
-  background-position:right center;
+.torrent.condensed .control svg {
+  width: 16px;
+  height: 16px;
 }
 
 .torrent .order {
@@ -219,13 +278,14 @@ img.icon {
 
 .torrent .right {
   position: relative;
-  width: calc(100% - 62px);
+  width: calc(100% - 60px);
   flex:1;
 }
 
 .torrent .title {
   width: 100%;
   font-size:1rem;
+  font-weight: 500;
   overflow: hidden;
   line-height: 1.2rem;
 }
@@ -297,20 +357,37 @@ img.icon {
   max-width: inherit;
 }
 
-.torrent ion-progress-bar {
+.torrent .progress {
   position:absolute;
-  bottom:0;
+  bottom:1px;
   left:0;
   width:100%;
+  height:5px;
+  border-radius: 3px;
+  background: rgba(var(--state-rgb), 0.18);
+  overflow: hidden;
 }
 
-.torrent.condensed ion-progress-bar {
+.torrent .progress .fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--state-color);
+  transition: width .4s ease;
+}
+
+.torrent.condensed .progress {
   bottom: -4px;
   left: -5px;
   width: calc(100% + 10px);
   height: calc(100% + 8px);
   z-index: -1;
   opacity: .2;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.torrent.condensed .progress .fill {
+  border-radius: 0;
 }
 
 .torrent .details ion-icon {
