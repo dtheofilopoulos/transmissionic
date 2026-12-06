@@ -382,7 +382,7 @@ export default defineComponent({
   setup() {
     return { 
       // Bound so webpack doesn't bundle it (served next to index.html)
-      logoSrc: "./assets/icon/favicon.svg",
+      logoSrc: "./assets/icon/logo.svg",
       Locale,
       LocaleController,
       Utils,

@@ -41,7 +41,11 @@ Torrent state colours: downloading green, seeding blue, checking amber, error re
 
 ## Logo
 
-A monoline **T** whose stem becomes a download arrow landing on a baseline, white on a blue-to-violet gradient (`#5f86ff` → `#7a4ff0`) with a soft top sheen, on a 64-unit grid with 16-unit corners. `public/assets/icon/favicon.svg` is the source; the PNGs are rendered from it (the iOS icon is full-bleed, iOS rounds it).
+The **swarm ring**: twelve torrent pieces around a 2×2 cluster of pieces. Downloaded pieces are solid and shift from deep to light blue around the ring (`#4c69ee` → `#86a1ff`); missing pieces are outlines; the piece arriving now is orange (`#ff8a4c`), linked by three dots to the orange peer sending it. A hairline orbit carries three peers. Flat colour, one corner radius, no gloss.
+
+* `logo.svg` is the full mark (About, empty list, README, and the source of `favicon.png`).
+* `favicon.svg` is the small cut for 16–40px (browser tab, sidebar): eight solid pieces around one square.
+* `apple-touch-icon.png` is the full mark on a dark navy tile (`#0d162b`), full-bleed; iOS rounds it.
 
 ## Layout
 

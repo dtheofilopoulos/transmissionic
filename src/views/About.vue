@@ -92,7 +92,7 @@ export default defineComponent({
     return { 
       Locale,
       updates: Updates.state,
-      iconSrc:"./assets/icon/favicon.svg" // Force Vue.js to load relative path without transformAssetUrls
+      iconSrc:"./assets/icon/logo.svg" // Force Vue.js to load relative path without transformAssetUrls
     }
   },
   mounted() {

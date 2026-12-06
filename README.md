@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/assets/icon/favicon.svg" width="88">
+  <img src="public/assets/icon/logo.svg" width="88">
 </p>
 <h3 align="center">Transmissionic</h3>
 
