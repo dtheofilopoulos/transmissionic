@@ -39,13 +39,15 @@ export const Utils = {
   formatBytes(bytes: number, decimals = 2, speed = false): string|void{
     if(bytes===undefined||bytes<0) return;
     const useSpeed = speed && UserSettings.state.useBits;
-    const k = useSpeed ? 1000 : 1024;
+    // SI units (1 kB = 1000 B), like Transmission's own interfaces.
+    // Previously sizes were divided by 1024 but labelled MB/GB.
+    const k = 1000;
     let unit = useSpeed ? Locale.units.bit : Locale.units.byte;
     if(speed){
       unit += Locale.units.perSecond
     }
     const dm = decimals < 0 ? 0 : decimals;
-    const sizes = ['', 'K', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
+    const sizes = ['', 'k', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
     
     if (bytes === 0) return '0 ' + unit;
 
@@ -468,7 +470,7 @@ export const Utils = {
     }
   },
   pushState(): void {
-    if (!window.history.state.modal) {
+    if (!window.history.state?.modal) {
       const modalState = { modal: true };
       history.pushState(modalState, "");
     }

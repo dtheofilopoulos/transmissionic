@@ -18,24 +18,38 @@
       </p>
       <p>
         {{formatText(Locale.about.github).before}}
-        <a href="https://github.com/6c65726f79/Transmissionic" target="_blank" rel="noopener">https://github.com/6c65726f79/Transmissionic</a>
+        <a :href="repoUrl" target="_blank" rel="noopener">{{repoUrl}}</a>
         {{formatText(Locale.about.github).after}}
+      </p>
+      <p class="small">
+        {{ Locale.forkOf }}
+        <a href="https://github.com/6c65726f79/Transmissionic" target="_blank" rel="noopener">6c65726f79/Transmissionic</a>
       </p>
       <p>
         {{formatText(Locale.about.poeditor).before}}
         <a href="https://poeditor.com/join/project?hash=sbVnI9eo3d" target="_blank" rel="noopener">https://poeditor.com/join/project?hash=sbVnI9eo3d</a>
         {{formatText(Locale.about.poeditor).after}}
       </p>
-      
-      <p v-if="isWebUI">
-        <ion-button size="default" @click="checkForUpdates()">{{ Locale.checkUpdates }}</ion-button>
-      </p>
 
-      <p v-if="updateAvailable && downloadUrl">
-        <strong>{{formatText(Locale.updateAvailable).before}}</strong>
-        <a :href="downloadUrl" target="_blank" rel="noopener">{{newVersion}}</a>
-        <strong>{{formatText(Locale.updateAvailable).after}}</strong>
-      </p>
+      <div v-if="isWebUI" class="updates">
+        <ion-button size="default" @click="checkForUpdates()" :disabled="updates.checking">{{ Locale.checkUpdates }}</ion-button>
+
+        <p v-if="updates.error">{{ updates.error }}</p>
+        <p v-else-if="updates.available">
+          <strong>{{formatText(Locale.updateAvailable).before}}</strong>
+          <a :href="updates.url" target="_blank" rel="noopener">{{updates.latest}}</a>
+          <strong>{{formatText(Locale.updateAvailable).after}}</strong>
+        </p>
+        <p v-else-if="updates.checked">{{ Locale.upToDate }}</p>
+
+        <p v-if="updates.autoUpdate" class="small">
+          {{ Locale.formatString(Locale.autoUpdateOn, updates.autoUpdate.installed || appVersion, lastRun) }}
+        </p>
+        <p v-else class="small">
+          {{ Locale.autoUpdateOff }}
+          <a :href="setupUrl" target="_blank" rel="noopener">{{ Locale.howToSetUp }}</a>
+        </p>
+      </div>
     </ion-content>
   </ion-page>
 </template>
@@ -56,6 +70,7 @@ import {
 import { defineComponent } from 'vue';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
+import { Updates, currentVersion, GITHUB_REPO } from "../services/Updates";
 
 declare global {
   interface Window {
@@ -75,27 +90,32 @@ export default defineComponent({
     IonPage,
     IonBackButton
   },
-  data() {
-    return {
-      updateAvailable:false,
-      newVersion:"",
-      downloadUrl:""
-    }
-  },
   setup() {
     Utils.pushState();
 
     return { 
       Locale,
+      updates: Updates.state,
       iconSrc:"./assets/icon/favicon.png" // Force Vue.js to load relative path without transformAssetUrls
     }
   },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
+    Updates.loadUpdaterInfo();
   },
   computed: {
     appVersion: function(): string {
-      return `v${process.env.PACKAGE_VERSION||"1.0.0"}`;
+      return currentVersion();
+    },
+    repoUrl: function(): string {
+      return `https://github.com/${GITHUB_REPO}`;
+    },
+    setupUrl: function(): string {
+      return `https://github.com/${GITHUB_REPO}#automatic-updates`;
+    },
+    lastRun: function(): string {
+      const t = this.updates.autoUpdate && this.updates.autoUpdate.lastRun;
+      return t ? Utils.secondsToDate(t) : "";
     },
     isWebUI: function() {
       return !isPlatform("electron") && !isPlatform("capacitor")
@@ -113,39 +133,8 @@ export default defineComponent({
         after:clean.substring(linkStart)
       }
     },
-    checkForUpdates() {
-      fetch('https://api.github.com/repos/6c65726f79/Transmissionic/releases/latest')
-        .then(async (response) => {
-          Utils.responseToast("success");
-          const result = await response.json()
-          if(!result.prerelease){
-            this.updateAvailable = this.isNewerVersion(this.appVersion,result.name)
-            this.newVersion = result.name;
-            this.downloadUrl = `https://github.com/6c65726f79/Transmissionic/releases/tag/${result.name}`;
-          }
-        })
-      
-    },
-    isNewerVersion(current: string, latest: string) {
-      if(current==latest) return false;
-      const currentNums = current.substring(1).split('.');
-      const latestNums = latest.substring(1).split('.');
-      for (let i = 0; i < latestNums.length; i++) {
-        const latestNum = parseInt(latestNums[i]);
-        const currentNum = parseInt(currentNums[i]);
-        if(!isNaN(latestNum) && !isNaN(currentNum)){
-          if(latestNum>currentNum){
-            return true;
-          }
-          else if(latestNum<currentNum){
-            return false;
-          }
-        }
-        else if(isNaN(currentNum)){
-          return false;
-        }
-      }
-      return false;
+    async checkForUpdates() {
+      await Updates.check();
     }
   },
 });
@@ -154,6 +143,10 @@ export default defineComponent({
 <style scoped>
 h4 {
   margin-top:0px;
+}
+.small {
+  font-size: 0.85em;
+  opacity: 0.8;
 }
 .app-details {
   text-align: center;

@@ -13,9 +13,22 @@ export default class TabController {
     segments:{} as Record<string,any>
   })
 
+  private nextTab = () => { this.setTab(this.state.selectedTab-0+1) };
+  private previousTab = () => { this.setTab(this.state.selectedTab-1) };
+
   constructor() {
-    Emitter.on("next-tab", () => { this.setTab(this.state.selectedTab-0+1) });
-    Emitter.on("previous-tab", () => { this.setTab(this.state.selectedTab-1) });
+    Emitter.on("next-tab", this.nextTab);
+    Emitter.on("previous-tab", this.previousTab);
+  }
+
+  // Remove listeners and the Swiper instance when the owning view closes,
+  // otherwise closed views keep reacting to keyboard tab shortcuts.
+  destroy(): void {
+    Emitter.off("next-tab", this.nextTab);
+    Emitter.off("previous-tab", this.previousTab);
+    if(this.state.swiper && typeof this.state.swiper.destroy === "function"){
+      this.state.swiper.destroy(true, false);
+    }
   }
 
   init(swiper: unknown, segments: unknown): void {
@@ -36,8 +49,8 @@ export default class TabController {
 
   setTab(index: number|string|undefined, smooth=true): void {
     index = parseInt((index||0).toString());
-    if(index >= 0 && index <= this.state.segments.$el.childNodes.length){
-      if(this.state.swiper){
+    if(this.state.segments?.$el && index >= 0 && index < this.state.segments.$el.childNodes.length){
+      if(this.state.swiper && typeof this.state.swiper.slideTo === "function"){
         this.state.swiper.slideTo(index);
       }
       else {
@@ -46,7 +59,7 @@ export default class TabController {
       }
       
       const segment = this.state.segments.$el.childNodes[index];
-      segment.scrollIntoView({
+      segment?.scrollIntoView?.({
         behavior: smooth ? 'smooth' : 'instant',
         block: 'center',
         inline: 'center'

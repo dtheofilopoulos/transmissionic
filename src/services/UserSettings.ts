@@ -19,6 +19,8 @@ const defaultSettings: Record<string,any> = {
   searchByDirectory:true,
   selectedPreset:"",
   rememberSelectedPreset:false,
+  rememberDownloadDir:true,
+  checkForUpdates:true,
   compactMode: false,
   showTrackerList: false
 }

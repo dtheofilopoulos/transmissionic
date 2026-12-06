@@ -133,6 +133,16 @@
           <ion-label>{{ Locale.rememberSelectedPreset }}</ion-label>
           <ion-toggle v-model="sharedState.rememberSelectedPreset"></ion-toggle>
         </ion-item>
+
+        <ion-item>
+          <ion-label class="ion-text-wrap">{{ Locale.rememberDownloadDir }}</ion-label>
+          <ion-toggle v-model="sharedState.rememberDownloadDir"></ion-toggle>
+        </ion-item>
+
+        <ion-item v-if="bookmarkletEnabled">
+          <ion-label class="ion-text-wrap">{{ Locale.checkForUpdatesAuto }}</ion-label>
+          <ion-toggle v-model="sharedState.checkForUpdates"></ion-toggle>
+        </ion-item>
         
         <div class="ion-padding small">
           <ion-button size="default" @click="exportPreset">{{ Locale.export }}</ion-button>

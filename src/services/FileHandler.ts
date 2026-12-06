@@ -130,6 +130,7 @@ export const FileHandler = {
     for(const torrentFile of torrentFiles){
       const buffer = Buffer.from(torrentFile);
       const data = await this.parseBuffer(buffer);
+      if(!data) continue;
       const torrent = this.arrayBufferToBase64(torrentFile);
       files.push({
         data,
@@ -137,11 +138,11 @@ export const FileHandler = {
       });
     }
     torrentFiles = [];
-    this.newTorrentModal(files,"file");
+    if(files.length>0) this.newTorrentModal(files,"file");
   },
   async parseBuffer(buffer: ArrayBuffer): Promise<Record<string,any>|void> {
     try {
-      return parseTorrent(buffer);
+      return await parseTorrent(buffer);
     } catch (error: any) {
       Utils.responseToast(error.message);
     }
@@ -216,7 +217,12 @@ export const FileHandler = {
         })
       modal.onDidDismiss()
         .then(() => {
-          window.location.hash="";
+          // Clear the hash without adding a history entry: assigning
+          // location.hash leaves history.state empty in Firefox, which broke
+          // the next modal (blank torrent details page).
+          if(window.location.hash){
+            history.replaceState(history.state, "", window.location.pathname + window.location.search);
+          }
           currentFile?.remove();
           currentFile=null;
           Emitter.emit("refresh", false);

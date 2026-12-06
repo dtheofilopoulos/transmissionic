@@ -13,14 +13,25 @@
 
 ----
 
-![Version](https://img.shields.io/github/v/release/6c65726f79/Transmissionic?label=Release)
-![Dev](https://img.shields.io/github/package-json/v/6c65726f79/Transmissionic/dev?color=orange&label=Dev)
-![GitHub all releases](https://img.shields.io/github/downloads/6c65726f79/Transmissionic/total?label=Downloads)
-![Build](https://img.shields.io/github/actions/workflow/status/6c65726f79/Transmissionic/build.yml?label=Build&branch=main)
-[![Sonar Quality Gate](https://img.shields.io/sonar/quality_gate/6c65726f79_Transmissionic?label=Quality%20gate&logo=sonarcloud&server=https%3A%2F%2Fsonarcloud.io)](https://sonarcloud.io/dashboard?id=6c65726f79_Transmissionic)
-[![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=6c65726f79_Transmissionic&metric=sqale_rating)](https://sonarcloud.io/dashboard?id=6c65726f79_Transmissionic)
+> **This is a maintained fork** of [6c65726f79/Transmissionic](https://github.com/6c65726f79/Transmissionic), which has had no release since March 2023. It focuses on the **Web UI** and is tested with Transmission 4.0 and 4.1. See [What's new in this fork](#whats-new-in-this-fork).
 
-<a href='https://play.google.com/store/apps/details?id=com.sleroy.transmissionic&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img alt='Get it on Google Play' width="240" src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+![Version](https://img.shields.io/github/v/release/dtheofilopoulos/Transmissionic?label=Release)
+![GitHub all releases](https://img.shields.io/github/downloads/dtheofilopoulos/Transmissionic/total?label=Downloads)
+
+# What's new in this fork
+
+**1.9.0**
+
+* **Download directories are remembered** per server (most recent first) and the last one used is pre-filled when adding a torrent. Old ones can be removed from the list with ×. Can be turned off in Settings.
+* **Update notifications** in the Web UI, plus an [updater script](#automatic-updates) that installs new releases on the server (e.g. a Synology NAS) automatically.
+* Fixed adding `.torrent` files when the Web UI is opened over plain HTTP on a LAN address ("no web crypto support") — [#1340](https://github.com/6c65726f79/Transmissionic/issues/1340)
+* Fixed magnet links with a 32-character (base32) hash ("t.charCodeAt is not a function") — [#1384](https://github.com/6c65726f79/Transmissionic/issues/1384)
+* Fixed the blank torrent details page in Firefox after adding a torrent — [#1404](https://github.com/6c65726f79/Transmissionic/issues/1404)
+* Fixed picking a suggested directory with the keyboard (it was shown but not used)
+* Sizes now use the same units as Transmission (1 GB = 1000 MB); they were divided by 1024 but labelled GB — [#1376](https://github.com/6c65726f79/Transmissionic/issues/1376), [#1329](https://github.com/6c65726f79/Transmissionic/issues/1329)
+* No more "Couldn't read default.json" errors in Transmission's log — [#1369](https://github.com/6c65726f79/Transmissionic/issues/1369), [#1352](https://github.com/6c65726f79/Transmissionic/issues/1352)
+* Updated dependencies (Vue 3.5, Ionic 6.7, Swiper 14, parse-torrent 11.0.24) and removed known-vulnerable packages from the Web UI bundle
+* General bug fixes
 
 # About
 
@@ -103,7 +114,7 @@ You must first [enable remote access](https://github.com/transmission/transmissi
 
 ## Web UI
 
-Download `Transmissionic-webui-[version].zip` from the [latest release](https://github.com/6c65726f79/Transmissionic/releases/latest) page and unzip it.
+Download `Transmissionic-webui-[version].zip` from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page and unzip it.
 
 ### Method 1
 
@@ -140,27 +151,70 @@ macOS
 
 Don't forget to save your current `public_html` folder if you want to switch back.
 
+> **Debian / systemd:** setting `TRANSMISSION_WEB_HOME` in `/etc/profile` has no effect on the `transmission-daemon` service ([#1375](https://github.com/6c65726f79/Transmissionic/issues/1375)). Add it to the service instead with `sudo systemctl edit transmission-daemon`:
+> ```ini
+> [Service]
+> Environment=TRANSMISSION_WEB_HOME=/path/to/transmissionic/folder
+> ```
+> then `sudo systemctl restart transmission-daemon`.
+
+### Synology NAS
+
+The updater script below installs the Web UI into the Transmission package's web folder and keeps it up to date, so you don't need to copy files by hand.
+
+1. In DSM, open **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**.
+2. **General:** name it `Transmissionic updater`, user **root**.
+3. **Schedule:** run daily (or every hour).
+4. **Task Settings → User-defined script:**
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | sh
+   ```
+5. Select the task and click **Run** once to install now, then open `http://<nas-ip>:9091/transmission/web/` and reload the page.
+
+The script finds the web folder of the Transmission package by itself. If it can't (for example Transmission in Docker), add the folder in front of the command: `WEBUI_DIR=/volume1/docker/transmission/webui curl ... | sh` and point Transmission's `TRANSMISSION_WEB_HOME` at that folder.
+
+### Automatic updates
+
+`scripts/webui-updater.sh` checks this repository's latest release and installs it if it's newer. It never asks questions, so it's safe for cron or Synology's Task Scheduler.
+
+* The first time, it keeps a copy of Transmission's own web UI in `<web folder>.original`. Run it with `--restore` to switch back.
+* `--check` only reports whether an update is available, `--force` reinstalls.
+* A customised `default.json` is kept across updates.
+* It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
+
+The Web UI itself checks GitHub for new releases (at most every 6 hours, can be turned off in Settings) and shows a notification. A web page can't write files on the server, so installing is always done by the script.
+
+### Routing torrent traffic through a VPN (e.g. NordVPN)
+
+The Web UI only controls Transmission; the VPN has to be set up on the machine Transmission runs on. On a Synology NAS:
+
+1. In your Nord Account, open **NordVPN → Manual setup → Service credentials** and note the service username and password (they are *not* your Nord login), then download an OpenVPN (UDP) `.ovpn` file for a server.
+2. In DSM, open **Control Panel → Network → Network Interface → Create → Create VPN profile → OpenVPN (via importing a .ovpn file)**, enter the service credentials and import the `.ovpn` file.
+3. Enable **Use default gateway on remote network** and **Reconnect when the VPN connection is lost**, then **Connect**.
+
+Note that this sends all of the NAS's internet traffic through the VPN, not just Transmission's.
+
 ## Linux
 
-Download the [AppImage](https://appimage.org/) from the [latest release](https://github.com/6c65726f79/Transmissionic/releases/latest) page.
+Download the [AppImage](https://appimage.org/) from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
 
 It's recommended to use [AppImageLauncher](https://github.com/TheAssassin/AppImageLauncher) to take advantage of the torrent file assosiation and magnet link handling.
 
 ## macOS
 
-Download the DMG from the [latest release](https://github.com/6c65726f79/Transmissionic/releases/latest) page.
+Download the DMG from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
 
 When you try to install it, you will get an error. After getting the error, go to `System Preferences > Security & Privacy` and click on `Open Anyway`.
 
 ## iOS
 
-Download the IPA from the [latest release](https://github.com/6c65726f79/Transmissionic/releases/latest) page.
+Download the IPA from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page.
 
 Use a tool like [AltStore](https://altstore.io/) to sideload the app on your device.
 
 ## Other
 
-Simply download the installer for the desired platform from the [latest release](https://github.com/6c65726f79/Transmissionic/releases/latest) page and install it.
+Simply download the installer for the desired platform from the [latest release](https://github.com/dtheofilopoulos/Transmissionic/releases/latest) page and install it.
 
 # Configuration
 

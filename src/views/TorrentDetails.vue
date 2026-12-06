@@ -233,6 +233,10 @@ export default defineComponent({
       }
     },this.sharedState.refreshInterval*1000);
   },
+  unmounted() {
+    clearInterval(this.privateState.refreshInterval);
+    this.tabController.destroy();
+  },
   mounted() {
     // Custom scrollbar for Web Browser and Electron
     Utils.customScrollbar(this.$refs.tabs, false, false);
@@ -240,9 +244,6 @@ export default defineComponent({
 
     this.tabController.init(this.$refs.swiper, this.$refs.tabs);
 
-    Emitter.on("unmount-torrent-details", () => {
-      clearInterval(this.privateState.refreshInterval);
-    })
   },
   methods: {
     addTracker() {

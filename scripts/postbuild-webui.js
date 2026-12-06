@@ -25,3 +25,7 @@ function updateHTML(filename) {
 }
 
 updateHTML('./dist/index.html');
+
+// Version marker used by scripts/webui-updater.sh
+const version = JSON.parse(fs.readFileSync('./package.json', 'utf8')).version;
+fs.writeFileSync('./dist/version.txt', `v${version}\n`);

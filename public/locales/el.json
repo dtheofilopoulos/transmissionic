@@ -251,5 +251,13 @@
     "altSpeedEnd": "End time",
     "altSpeedDays": "Ημέρες",
     "showTrackerList": "Always show tracker list",
-    "testPort": "Test if the port is open"
+    "testPort": "Test if the port is open",
+    "rememberDownloadDir": "Απομνημόνευση φακέλων λήψης",
+    "forgetDirectory": "Διαγραφή φακέλου από τη λίστα",
+    "checkForUpdatesAuto": "Αυτόματος έλεγχος ενημερώσεων",
+    "upToDate": "Έχετε την πιο πρόσφατη έκδοση.",
+    "autoUpdateOn": "Οι αυτόματες ενημερώσεις είναι ενεργές. Εγκατεστημένη έκδοση: {0}. Τελευταίος έλεγχος: {1}.",
+    "autoUpdateOff": "Οι ενημερώσεις δεν εγκαθίστανται ακόμη αυτόματα σε αυτόν τον διακομιστή.",
+    "howToSetUp": "Οδηγίες ρύθμισης",
+    "forkOf": "Συντηρούμενη έκδοση (fork) του"
 }

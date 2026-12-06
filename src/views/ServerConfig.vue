@@ -476,6 +476,9 @@ export default defineComponent({
       this.config['speed-limit-down'] = this.config['speed-limit-down']*8;
     }
   },
+  unmounted() {
+    this.tabController.destroy();
+  },
   async mounted() {
     Utils.customScrollbar(this.$refs.tab1)
     Utils.customScrollbar(this.$refs.tab2)

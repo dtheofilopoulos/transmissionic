@@ -251,5 +251,13 @@
     "altSpeedEnd": "End time",
     "altSpeedDays": "Days",
     "showTrackerList": "Always show tracker list",
-    "testPort": "Test if the port is open"
+    "testPort": "Test if the port is open",
+    "rememberDownloadDir": "Remember download directories",
+    "forgetDirectory": "Forget this directory",
+    "checkForUpdatesAuto": "Check for updates automatically",
+    "upToDate": "You're running the latest version.",
+    "autoUpdateOn": "Automatic updates are on. Installed version: {0}. Last check: {1}.",
+    "autoUpdateOff": "Updates aren't installed automatically on this server yet.",
+    "howToSetUp": "How to set it up",
+    "forkOf": "Maintained fork of"
 }

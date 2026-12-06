@@ -1,3 +1,5 @@
+// Must stay first: installs a SHA-1 fallback before parse-torrent loads
+import './polyfills/webcrypto';
 import { IonicVue, isPlatform } from '@ionic/vue';
 import { createApp } from 'vue'
 import App from './views/App.vue'
@@ -44,9 +46,6 @@ const app = createApp(App)
   })
   .use(router)
   .use(VueVirtualScroller)
-
-// Temporary fix injected property warn
-app.config.unwrapInjectedRef = true;
 
 Utils.customDirectives(app);
 

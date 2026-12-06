@@ -1,0 +1,151 @@
+#!/bin/sh
+#
+# Transmissionic WebUI updater
+#
+# Installs the latest Transmissionic WebUI release from GitHub into
+# Transmission's web folder, and keeps it up to date. Made for running
+# unattended (Synology Task Scheduler, cron): it never prompts.
+#
+# Usage:
+#   webui-updater.sh            install or update if a newer release exists
+#   webui-updater.sh --force    reinstall the latest release
+#   webui-updater.sh --check    only report whether an update is available
+#   webui-updater.sh --restore  put back Transmission's original web UI
+#
+# Settings (environment variables, all optional):
+#   WEBUI_DIR   Transmission's web folder. Detected automatically if unset.
+#   REPO        GitHub repository (default: dtheofilopoulos/Transmissionic)
+#
+# Exit codes: 0 ok / up to date, 1 error, 2 (--check only) update available
+
+set -eu
+
+REPO="${REPO:-dtheofilopoulos/Transmissionic}"
+API="https://api.github.com/repos/${REPO}/releases/latest"
+MODE="${1:-}"
+
+log() { echo "[transmissionic-updater] $*"; }
+fail() { log "ERROR: $*"; exit 1; }
+
+# --- Find Transmission's web folder ------------------------------------------
+detect_webui_dir() {
+    if [ -n "${WEBUI_DIR:-}" ]; then echo "$WEBUI_DIR"; return; fi
+    if [ -n "${TRANSMISSION_WEB_HOME:-}" ]; then echo "$TRANSMISSION_WEB_HOME"; return; fi
+    for d in \
+        /var/packages/transmission/target/share/transmission/public_html \
+        /var/packages/transmission/target/share/transmission/web \
+        /usr/local/transmission/share/transmission/public_html \
+        /usr/local/transmission/share/transmission/web \
+        /usr/share/transmission/public_html \
+        /usr/share/transmission/web \
+        /usr/local/share/transmission/public_html \
+        /usr/local/share/transmission/web
+    do
+        if [ -f "$d/index.html" ]; then echo "$d"; return; fi
+    done
+}
+
+WEBUI_DIR="$(detect_webui_dir)"
+[ -n "$WEBUI_DIR" ] || fail "Transmission's web folder wasn't found. Set WEBUI_DIR to it, e.g. WEBUI_DIR=/var/packages/transmission/target/share/transmission/public_html"
+WEBUI_DIR="${WEBUI_DIR%/}"
+BACKUP_DIR="${WEBUI_DIR}.original"
+
+# --- Helpers -------------------------------------------------------------------
+fetch() { # fetch URL [OUTFILE]
+    if command -v curl >/dev/null 2>&1; then
+        if [ -n "${2:-}" ]; then curl -fsSL --retry 3 -o "$2" "$1"; else curl -fsSL --retry 3 "$1"; fi
+    elif command -v wget >/dev/null 2>&1; then
+        if [ -n "${2:-}" ]; then wget -q -O "$2" "$1"; else wget -q -O - "$1"; fi
+    else
+        fail "Neither curl nor wget is installed"
+    fi
+}
+
+json_string() { # json_string KEY  (reads JSON on stdin, prints first value)
+    sed -n "s/.*\"$1\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
+installed_version() {
+    if [ -f "$WEBUI_DIR/version.txt" ] && grep -qi transmissionic "$WEBUI_DIR/index.html" 2>/dev/null; then
+        tr -d ' \r\n' < "$WEBUI_DIR/version.txt"
+    fi
+}
+
+write_status() { # write_status VERSION
+    cat > "$WEBUI_DIR/updater.json" <<EOF
+{"installed":"$1","lastRun":$(date +%s),"repo":"$REPO"}
+EOF
+    chmod 644 "$WEBUI_DIR/updater.json"
+}
+
+# --- Restore -----------------------------------------------------------------
+if [ "$MODE" = "--restore" ]; then
+    [ -d "$BACKUP_DIR" ] || fail "No backup of the original web UI at $BACKUP_DIR"
+    rm -rf "${WEBUI_DIR}.transmissionic"
+    mv "$WEBUI_DIR" "${WEBUI_DIR}.transmissionic"
+    mv "$BACKUP_DIR" "$WEBUI_DIR"
+    log "Original web UI restored in $WEBUI_DIR (Transmissionic kept in ${WEBUI_DIR}.transmissionic)"
+    exit 0
+fi
+
+# --- Check GitHub --------------------------------------------------------------
+log "Web folder: $WEBUI_DIR"
+RELEASE_JSON="$(fetch "$API")" || fail "Couldn't reach GitHub ($API)"
+LATEST="$(printf '%s' "$RELEASE_JSON" | json_string tag_name)"
+[ -n "$LATEST" ] || fail "Couldn't read the latest release from GitHub"
+ASSET_URL="$(printf '%s' "$RELEASE_JSON" | tr ',' '\n' | sed -n 's/.*"browser_download_url"[[:space:]]*:[[:space:]]*"\([^"]*webui[^"]*\.tar\.gz\)".*/\1/p' | head -n 1)"
+CURRENT="$(installed_version || true)"
+log "Installed: ${CURRENT:-none}, latest: $LATEST"
+
+if [ "$MODE" = "--check" ]; then
+    if [ "$CURRENT" = "$LATEST" ]; then log "Up to date"; exit 0; fi
+    log "Update available"; exit 2
+fi
+
+if [ "$CURRENT" = "$LATEST" ] && [ "$MODE" != "--force" ]; then
+    write_status "$CURRENT"
+    log "Up to date"
+    exit 0
+fi
+
+[ -n "$ASSET_URL" ] || fail "Release $LATEST has no webui .tar.gz asset"
+
+# --- Download and install ------------------------------------------------------
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/transmissionic.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT INT TERM
+
+log "Downloading $ASSET_URL"
+fetch "$ASSET_URL" "$TMP/webui.tar.gz" || fail "Download failed"
+mkdir "$TMP/new"
+tar -xzf "$TMP/webui.tar.gz" -C "$TMP/new" || fail "Couldn't unpack the download"
+[ -f "$TMP/new/index.html" ] || fail "The download doesn't contain index.html"
+
+# Keep a copy of Transmission's own web UI the first time
+if [ ! -d "$BACKUP_DIR" ] && ! grep -qi transmissionic "$WEBUI_DIR/index.html" 2>/dev/null; then
+    cp -a "$WEBUI_DIR" "$BACKUP_DIR"
+    log "Original web UI backed up to $BACKUP_DIR"
+fi
+
+# Keep a customised default.json (server list / default settings)
+if [ -f "$WEBUI_DIR/default.json" ] && [ "$(tr -d ' \r\n' < "$WEBUI_DIR/default.json")" != "{}" ]; then
+    cp "$WEBUI_DIR/default.json" "$TMP/new/default.json"
+fi
+
+# Same owner and permissions as the current folder
+OWNER="$(stat -c '%u:%g' "$WEBUI_DIR" 2>/dev/null || echo '')"
+if [ -n "$OWNER" ]; then chown -R "$OWNER" "$TMP/new" 2>/dev/null || true; fi
+find "$TMP/new" -type d -exec chmod 755 {} + 2>/dev/null || true
+find "$TMP/new" -type f -exec chmod 644 {} + 2>/dev/null || true
+
+# Swap folders (quick, so the UI is never half-installed)
+rm -rf "${WEBUI_DIR}.previous"
+mv "$WEBUI_DIR" "${WEBUI_DIR}.previous"
+if mv "$TMP/new" "$WEBUI_DIR"; then
+    rm -rf "${WEBUI_DIR}.previous"
+else
+    mv "${WEBUI_DIR}.previous" "$WEBUI_DIR"
+    fail "Couldn't install into $WEBUI_DIR; previous version kept"
+fi
+
+write_status "$LATEST"
+log "Installed Transmissionic $LATEST. Reload the web page to use it."

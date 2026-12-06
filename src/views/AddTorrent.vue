@@ -73,9 +73,12 @@
                 <ion-label position="floating">{{ Locale.downloadDir }}</ion-label>
                 <autocomplete 
                   :value="settings.downloadDir"
-                  :items="TransmissionRPC.persistentData.downloadDir"
+                  :items="downloadDirSuggestions"
+                  :removable="DownloadDirs.state.recent"
+                  :removeLabel="Locale.forgetDirectory"
                   :placeholder="defaultDownloadDir"
-                  v-on:update="setDownloadDir">
+                  v-on:update="setDownloadDir"
+                  v-on:remove="forgetDownloadDir">
                 </autocomplete>
               </ion-item>
 
@@ -257,6 +260,7 @@ import { LocaleController } from "../services/LocaleController";
 import { Emitter } from "../services/Emitter";
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from '../services/UserSettings';
+import { DownloadDirs } from '../services/DownloadDirs';
 import * as _ from 'lodash';
 
 export default defineComponent({
@@ -310,6 +314,10 @@ export default defineComponent({
     data(): Record<string,any> {
       return this.multiple ? {} : this.files[0].data;
     },
+    downloadDirSuggestions(): Array<string> {
+      const serverDirs = TransmissionRPC.persistentData ? TransmissionRPC.persistentData.downloadDir : [];
+      return DownloadDirs.suggestions(serverDirs, this.defaultDownloadDir);
+    },
     totalSize(): number|null {
       let result=0;
       this.files.forEach((file: Record<string,any>) => {
@@ -337,6 +345,7 @@ export default defineComponent({
       Utils,
       tabController,
       TransmissionRPC,
+      DownloadDirs,
       checkmarkOutline,
       checkmarkSharp,
       documentOutline,
@@ -363,9 +372,20 @@ export default defineComponent({
     this.presets = await UserSettings.loadPresets();
     this.defaultDownloadDir = await TransmissionRPC.getSessionArgument('download-dir');
 
+    await DownloadDirs.load();
+
     if(UserSettings.state.rememberSelectedPreset){
       this.selectPreset(UserSettings.state.selectedPreset);
     }
+
+    // Pre-fill the last directory used on this server, unless a preset
+    // already chose one
+    if(UserSettings.state.rememberDownloadDir && this.settings.downloadDir=="" && DownloadDirs.state.last){
+      this.settings.downloadDir = DownloadDirs.state.last;
+    }
+  },
+  unmounted() {
+    this.tabController.destroy();
   },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
@@ -384,6 +404,9 @@ export default defineComponent({
     },
     setDownloadDir(directory: string) {
       this.settings.downloadDir=directory;
+    },
+    forgetDownloadDir(directory: string) {
+      DownloadDirs.forget(directory);
     },
     fileTitle(title: string, e?: Event){
       if(e){
@@ -448,6 +471,11 @@ export default defineComponent({
       await loading.dismiss();
 
       if(!error){
+        if(UserSettings.state.rememberDownloadDir){
+          await DownloadDirs.remember(this.settings.downloadDir || this.defaultDownloadDir);
+        }
+        // Reload the server's directory list on next refresh
+        TransmissionRPC.invalidatePersitentData();
         Utils.responseToast("success");
         this.modalClose();
       }

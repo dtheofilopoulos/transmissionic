@@ -4,9 +4,12 @@
   </div>
   <div class="alert-input-group">
     <autocomplete 
-      :items="TransmissionRPC.persistentData.downloadDir"
+      :items="suggestions"
+      :removable="DownloadDirs.state.recent"
+      :removeLabel="Locale.forgetDirectory"
       :value="value"
-      v-on:update="setLocation">
+      v-on:update="setLocation"
+      v-on:remove="forget">
     </autocomplete>
   </div>
   <div class="alert-checkbox-group">
@@ -38,6 +41,8 @@ import {
 import Autocomplete from './Autocomplete.vue';
 import { TransmissionRPC } from "../../services/TransmissionRPC";
 import { Locale } from "../../services/Locale";
+import { DownloadDirs } from "../../services/DownloadDirs";
+import { UserSettings } from "../../services/UserSettings";
 
 export default defineComponent({
   name: 'About',
@@ -55,18 +60,32 @@ export default defineComponent({
   setup() {
     return { 
       Locale,
-      TransmissionRPC
+      TransmissionRPC,
+      DownloadDirs
+    }
+  },
+  computed: {
+    suggestions(): Array<string> {
+      const serverDirs = TransmissionRPC.persistentData ? TransmissionRPC.persistentData.downloadDir : [];
+      return DownloadDirs.suggestions(serverDirs);
     }
   },
   mounted() {
     this.location=this.value;
+    DownloadDirs.load();
   },
   methods: {
     cancel() {
       modalController.dismiss();
     },
     confirm() {
+      if(UserSettings.state.rememberDownloadDir && this.location){
+        DownloadDirs.remember(this.location);
+      }
       modalController.dismiss({location:this.location,move:this.move});
+    },
+    forget(directory: string) {
+      DownloadDirs.forget(directory);
     },
     switchMove() {
       this.move=!this.move;

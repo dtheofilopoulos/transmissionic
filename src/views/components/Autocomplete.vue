@@ -32,6 +32,14 @@
           <ion-label class="item text-wrap">
             {{ result }}
           </ion-label>
+          <button
+            v-if="removable.includes(result)"
+            slot="end"
+            type="button"
+            class="autocomplete-remove"
+            :title="removeLabel"
+            :aria-label="removeLabel + ': ' + result"
+            @click.stop="removeResult(result)">&times;</button>
         </ion-item>
       </ion-list>
     </div>
@@ -65,8 +73,20 @@ export default defineComponent({
       type: String,
       required: false,
       default: () => ""
+    },
+    // Items that can be removed from the list (shows a small x button)
+    removable: {
+      type: Array,
+      required: false,
+      default: () => [],
+    },
+    removeLabel: {
+      type: String,
+      required: false,
+      default: () => "Remove"
     }
   },
+  emits: ['update', 'remove'],
   components: { 
     IonInput,
     IonList,
@@ -78,7 +98,7 @@ export default defineComponent({
       isOpen: false,
       results: [] as Array<any>,
       search: '',
-      arrowCounter: 0,
+      arrowCounter: -1,
     };
   },
   methods: {
@@ -93,10 +113,11 @@ export default defineComponent({
     },
 
     filterResults() {
-      // first uncapitalize all the things
+      const search = (this.search || "").toLowerCase();
       this.results = (this.items as Array<string>).filter(item => {
-        return item.toLowerCase().indexOf(this.search.toLowerCase()) > -1;
+        return item.toLowerCase().indexOf(search) > -1;
       }).slice(0,20);
+      this.arrowCounter = -1;
     },
     setResult(result: string) {
       this.search = result;
@@ -104,7 +125,11 @@ export default defineComponent({
       this.$emit('update', this.search);
     },
     onArrowDown() {
-      if (this.arrowCounter < this.results.length) {
+      if (!this.isOpen) {
+        this.filterResults();
+        this.isOpen = true;
+      }
+      if (this.arrowCounter < this.results.length - 1) {
         this.arrowCounter = this.arrowCounter + 1;
       }
     },
@@ -114,8 +139,17 @@ export default defineComponent({
       }
     },
     onEnter() {
-      this.search = this.results[this.arrowCounter];
+      // Previously the chosen suggestion was shown but never sent to the
+      // parent, so the torrent was added to the default directory.
+      if (this.isOpen && this.arrowCounter >= 0 && this.arrowCounter < this.results.length) {
+        this.setResult(this.results[this.arrowCounter]);
+      }
       this.isOpen = false;
+      this.arrowCounter = -1;
+    },
+    removeResult(result: string) {
+      this.$emit('remove', result);
+      this.results = this.results.filter((r) => r !== result);
       this.arrowCounter = -1;
     },
     handleClickOutside(evt: MouseEvent) {
@@ -126,11 +160,8 @@ export default defineComponent({
     }
   },
   watch: {
-    items: function (val, oldValue) {
-      // actually compare them
-      if (val.length !== oldValue.length) {
-        this.results = val;
-      }
+    items: function () {
+      this.filterResults();
     },
     value: function (val) {
       this.search = val;
@@ -177,6 +208,20 @@ export default defineComponent({
 
   .autocomplete-result {
     --highlight-background:none;
+  }
+
+  .autocomplete-remove {
+    background: none;
+    border: none;
+    color: var(--ion-color-medium, #92949c);
+    font-size: 1.3em;
+    line-height: 1;
+    padding: 0 4px;
+    cursor: pointer;
+  }
+
+  .autocomplete-remove:hover {
+    color: var(--ion-color-danger, #eb445a);
   }
 
   .autocomplete-result ion-label {

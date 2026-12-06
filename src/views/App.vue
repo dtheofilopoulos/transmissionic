@@ -172,6 +172,8 @@ import { LocaleController } from "../services/LocaleController";
 import { Utils } from "../services/Utils";
 import { Emitter } from "../services/Emitter";
 import { SplashScreen } from '@capacitor/splash-screen';
+import { Toast } from '@capacitor/toast';
+import { Updates } from "../services/Updates";
 import * as _ from 'lodash';
 
 export default defineComponent({
@@ -350,6 +352,13 @@ export default defineComponent({
       })
     SplashScreen.hide();
     document.body.classList.toggle("loading",false);
+
+    Updates.checkInBackground((version: string) => {
+      Toast.show({
+        text: Locale.formatString(Locale.updateAvailable, version) as string,
+        duration: "long"
+      });
+    });
   },
   created() {
     Utils.setTheme(this.sharedState.colorScheme);
