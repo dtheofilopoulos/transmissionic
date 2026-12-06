@@ -103,7 +103,7 @@ The updater script below installs the Web UI into the Transmission package's web
 
 1. In DSM, open **Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script**.
 2. **General:** name it `Transmissionic updater`, user **root**.
-3. **Schedule:** run daily (or every hour).
+3. **Schedule:** run daily, repeat **every hour**, so new versions arrive within an hour.
 4. **Task Settings → User-defined script:**
    ```sh
    curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | sh
@@ -127,7 +127,7 @@ For Transmission in Docker, use a folder on a mounted volume and point the conta
 * A customised `default.json` is kept across updates.
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
-The Web UI itself checks GitHub for new releases (at most every 6 hours, can be turned off in Settings) and shows a notification. A web page can't write files on the server, so installing is always done by the script.
+The Web UI itself checks GitHub for new releases (at most every 6 hours, can be turned off in Settings) and shows a notification. A web page can't write files on the server, so installing is always done by the script; with an hourly schedule, updates arrive within an hour of a release.
 
 New releases are published automatically by GitHub Actions whenever a push to `main` changes the version in `package.json`.
 
