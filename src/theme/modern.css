@@ -571,3 +571,99 @@ ion-modal ion-content {
 ion-modal ion-content ion-list {
   background: transparent;
 }
+
+/* ---- Alignment ------------------------------------------------------------
+ * One 20px content margin; sidebar top and bottom bars line up with the
+ * header (56px + hairline) and the status bar (48px + hairline).
+ */
+ion-menu .brand {
+  height: 57px;
+  box-sizing: border-box;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--app-hairline);
+}
+
+ion-menu ion-footer {
+  height: 49px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+ion-menu.md ion-list#other-list,
+ion-menu.ios ion-list#other-list,
+.dark ion-menu.md ion-list#other-list {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  padding: 0 10px;
+  box-sizing: border-box;
+}
+
+ion-menu #other-list ion-menu-toggle {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+ion-menu #other-list ion-item {
+  margin: 0;
+}
+
+ion-header ion-toolbar {
+  --padding-start: 0;
+  --padding-end: 16px;
+}
+
+#page-title {
+  padding-inline-start: 20px;
+}
+
+ion-header .add-button {
+  margin-inline-end: 0 !important;
+}
+
+ion-header ion-buttons ion-button.search-toggle {
+  margin-inline-end: -12px !important;
+}
+
+@media (min-width: 768px) {
+  ion-header .inline-search {
+    padding: 0 !important;
+    margin-inline-end: 8px;
+  }
+  ion-header .inline-search .searchbar-input-container,
+  ion-header .inline-search .searchbar-input {
+    height: 36px !important;
+    min-height: 36px !important;
+    line-height: 36px;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  ion-header .inline-search .searchbar-clear-button {
+    top: 50% !important;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+  }
+}
+
+#top {
+  padding: 6px 20px 2px 24px;
+}
+
+#top .sort {
+  margin-right: -8px;
+}
+
+#torrentList .vue-recycle-scroller__item-view {
+  padding: 0 15px;
+}
+
+#footer {
+  --padding-start: 6px;
+  --padding-end: 2px;
+}
+
+#footer .speeds {
+  margin-right: 2px;
+}

@@ -219,7 +219,7 @@ img.icon {
   flex: 0 0 auto;
   width:36px;
   height:36px;
-  margin: 12px 14px 12px 10px;
+  margin: 12px 14px 12px 4px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -249,7 +249,7 @@ img.icon {
 .torrent.condensed .control {
   width: 28px;
   height: 28px;
-  margin: 4px 14px 4px 6px;
+  margin: 4px 14px 4px 4px;
 }
 
 .torrent.condensed .control svg {

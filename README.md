@@ -20,6 +20,10 @@
 
 # What's new in this fork
 
+**1.13.1**
+
+* Alignment fixes throughout the interface
+
 **1.13.0**
 
 * Redesigned interface: modern sidebar with server status, page title with inline search and an Add menu, helpful empty screens, cleaner status bar and dialogs, refreshed light theme
