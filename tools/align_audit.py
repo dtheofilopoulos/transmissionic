@@ -70,7 +70,8 @@ with sync_playwright() as p:
     n=tag
     go(); M(pg,n+':list')
     if tag=='m': step('menu',lambda:(menu(),M(pg,n+':menu'))); go()
-    step('fab',lambda:(pg.locator("ion-fab > ion-fab-button").click(),pg.wait_for_timeout(700),M(pg,n+':fab'))); go()
+    add=".add-toggle" if pg.locator(".add-toggle").is_visible() else "ion-fab > ion-fab-button"
+    step('add',lambda:(pg.locator(add).click(),pg.wait_for_timeout(700),M(pg,n+':add'))); go()
     step('sort',lambda:(pg.locator(".sort-toggle").click(),pg.wait_for_timeout(700),M(pg,n+':sort'))); go()
     step('context',lambda:(pg.locator("#torrentList .torrent .title").nth(1).click(button="right"),pg.wait_for_timeout(800),M(pg,n+':context')))
     step('remove',lambda:(pg.locator("ion-action-sheet button").filter(has_text="Remove").click(),pg.wait_for_timeout(900),M(pg,n+':remove'))); go()
@@ -82,7 +83,7 @@ with sync_playwright() as p:
       pg.locator("ion-modal ion-header ion-buttons ion-button").last.click(); pg.wait_for_timeout(800); M(pg,n+':details-menu')
     step('details',details); go()
     def server():
-      menu() if tag=='m' else None
+      pass
       pg.locator("#footer ion-button").first.click(); pg.wait_for_timeout(1200)
       segs=pg.locator("ion-modal ion-segment-button"); k=segs.count()
       for i in range(k): segs.nth(i).click(); pg.wait_for_timeout(600); M(pg,n+f':server{i}')

@@ -834,6 +834,7 @@ ion-popover.sort-popover {
 }
 
 ion-popover.stats-popover {
+  --width: min(340px, calc(100vw - 24px));
   --offset-x: -14px;
   --offset-y: -4px;
 }

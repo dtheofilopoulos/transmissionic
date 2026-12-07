@@ -91,7 +91,7 @@
 
     <ion-infinite-scroll @ionInfinite="displayMore($event)" threshold="100px">
       <ion-infinite-scroll-content loading-spinner="circular">
-        <ion-button fill="clear" color="dark" @click="displayMore()" :disabled="displayedCount>=trackerCount">
+        <ion-button v-if="displayedCount<trackerCount" fill="clear" color="dark" @click="displayMore()">
           {{ Locale.displayMore }}
         </ion-button>
       </ion-infinite-scroll-content>

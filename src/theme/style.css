@@ -72,10 +72,6 @@ input[type=number] {
   appearance: textfield !important;
 }
 
-.stats-popover::part(content) {
-  width:300px;
-}
-
 .text-transform::first-letter {
   text-transform: uppercase;
 }

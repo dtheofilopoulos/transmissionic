@@ -3,13 +3,13 @@
     <ion-item id="title">
       {{Locale.statistics}}
     </ion-item>
-    <canvas ref="canvas" width="290" height="150"></canvas>
+    <canvas ref="canvas" width="308" height="150"></canvas>
     <ion-item>
       <table aria-describedby="title">
         <tr>
           <th scope="col"></th>
-          <th scope="col"><strong>{{Locale.current}}</strong></th>
-          <th scope="col"><strong>{{Locale.total}}</strong></th>
+          <th scope="col">{{Locale.current}}</th>
+          <th scope="col">{{Locale.total}}</th>
         </tr>
         <tr>
           <td>{{Locale.downloaded}}</td>
@@ -50,11 +50,26 @@ Chart.register(...registerables);
 let chart: Chart;
 let drawInterval: any;
 
-const chartOptions = {
+// Theme-aware chart styling, read from the app's CSS variables.
+const cssVar = (name: string, fallback: string) =>
+  getComputedStyle(document.body).getPropertyValue(name).trim() || fallback;
+const withAlpha = (color: string, alpha: number) =>
+  color.startsWith('#') && color.length === 7
+    ? color + Math.round(alpha * 255).toString(16).padStart(2, '0')
+    : color;
+
+const chartOptions: Record<string, any> = {
   responsive: false,
   plugins: {
     legend: {
-      position: "bottom" as any
+      position: "bottom" as any,
+      labels: {
+        usePointStyle: true,
+        pointStyle: 'circle',
+        boxWidth: 6,
+        boxHeight: 6,
+        padding: 16,
+      }
     },
     tooltip: {
       callbacks: {
@@ -86,9 +101,16 @@ const chartOptions = {
       grid: {
         display: false,
       },
+      border: { display: false },
     },
     y: {
+      beginAtZero: true,
+      // Keep an idle graph readable: without a floor every tick rounds to "0 b/s".
+      suggestedMax: 1000,
+      border: { display: false },
       ticks: {
+        maxTicksLimit: 4,
+        padding: 8,
         callback: function(value: string|number) {
           return Utils.formatBytes(parseInt(value.toString()),1,true) as string|number;
         }
@@ -112,13 +134,13 @@ export default defineComponent({
             label: Locale.download,
             data: this.dataset1(),
             borderColor: "rgb(47,223,117)",
-            backgroundColor: "rgba(47,223,117,.2)"
+            backgroundColor: "rgba(47,223,117,.15)"
           },
           {
-            label: Locale.seed,
+            label: Locale.upload || Locale.seed,
             data: this.dataset2(),
             borderColor: "rgb(66,140,255)",
-            backgroundColor: "rgba(66,140,255,.2)"
+            backgroundColor: "rgba(66,140,255,.15)"
           }
         ]
       },
@@ -144,6 +166,18 @@ export default defineComponent({
   methods: {
     setDrawInterval() {
       const canvas = this.$refs.canvas as HTMLCanvasElement;
+      const muted = cssVar('--ion-color-medium', '#8a94a8');
+      const hairline = cssVar('--app-hairline', '#222d45');
+      const down = cssVar('--ion-color-success', '#2fdf75');
+      const up = cssVar('--ion-color-primary', '#428cff');
+      this.data.datasets[0].borderColor = down;
+      this.data.datasets[0].backgroundColor = withAlpha(down, 0.15);
+      this.data.datasets[1].borderColor = up;
+      this.data.datasets[1].backgroundColor = withAlpha(up, 0.15);
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.font.size = 12;
+      Chart.defaults.color = muted;
+      chartOptions.scales.y.grid = { color: hairline };
       chart = new Chart(canvas, {type: 'line',options:chartOptions,data:this.data});
       drawInterval = setInterval(() => this.updateData(),10000);
     },
@@ -181,20 +215,48 @@ export default defineComponent({
 </script>
 
 <style scoped>
+#stats {
+  padding: var(--s4);
+}
+#title {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  --min-height: 0;
+  font-size: var(--t-title);
+  font-weight: 600;
+  margin-bottom: var(--s3);
+}
 canvas {
-  margin: auto;
+  display: block;
+  margin: 0 0 var(--s3);
 }
-
+#stats ion-item {
+  --padding-start: 0;
+  --inner-padding-end: 0;
+}
 table {
-  width:100%;
-  margin:5px 0px;
-  font-size:14px;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-meta);
+  font-variant-numeric: tabular-nums;
 }
-td,th {
-  padding: 2px;
+th {
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--ion-color-medium);
+  padding: 0 0 var(--s2);
   text-align: right;
+}
+td {
+  padding: var(--s1) 0;
+  text-align: right;
+  white-space: nowrap;
+}
+td + td, th + th {
+  padding-left: var(--s4);
 }
 tr td:first-child {
   text-align: left;
+  color: var(--ion-color-medium);
 }
 </style>

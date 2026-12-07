@@ -526,10 +526,18 @@ export default defineComponent({
 }
 
 .chips {
-  height: 50px;
-  padding-top:4px;
-  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 56px;
+  padding: 0 32px;
+  border-top: 1px solid var(--app-hairline);
+  overflow-x: auto;
   white-space: nowrap;
+}
+.chips ion-chip {
+  margin: 0;
+  flex: none;
 }
 
 /* Breadcrumb */
@@ -537,9 +545,9 @@ export default defineComponent({
   position:relative;
   list-style: none;
   height: 56px;
-  color: #FFF;
-  font-size: 14px;
-  font-weight: bold;
+  color: var(--ion-text-color);
+  font-size: var(--t-control);
+  font-weight: 600;
   overflow: auto;
   white-space: nowrap;
   margin: 0;
