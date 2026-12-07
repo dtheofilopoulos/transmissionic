@@ -173,32 +173,13 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.label.no-wrap {
-  white-space: normal;
-}
-.label > div {
-  -webkit-transform: translateY(10%) scale(0.75);
-  transform: translateY(10%) scale(0.75);
-  -webkit-transform-origin: left top;
-  transform-origin: left top;
-}
-.label > span {
-  -webkit-touch-callout: text;
-  -webkit-user-select: text;
-  -khtml-user-select: text;
-  -moz-user-select: text;
-  -ms-user-select: text;
-  user-select: text;
-}
-.label > span:empty:after {
-  content:"Empty";
-  color:var(--ion-color-medium);
-  white-space: pre;
-}
-
 .left {
-  position: absolute;
-  bottom: 0px;
+  /* Label above field, in normal flow so the row takes its height from it
+     (it used to be absolutely positioned and overflowed the row). */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 ion-item p {

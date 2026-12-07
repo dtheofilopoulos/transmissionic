@@ -203,16 +203,22 @@ export default defineComponent({
 
 <style scoped>
 .label {
+  /* Label above value: same type and height as a label above a field.
+     8 + 18 + 21 + 8 + 1px divider = 56px. */
   margin: 8px 0px;
 }
 .label.no-wrap {
   white-space: normal;
 }
 .label > div {
-  -webkit-transform: translateY(10%) scale(0.75);
-  transform: translateY(10%) scale(0.75);
-  -webkit-transform-origin: left top;
-  transform-origin: left top;
+  font-size: var(--t-meta);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ion-color-medium);
+}
+.label > span {
+  display: block;
+  line-height: 21px;
 }
 .label > span:empty:after {
   content:" ";

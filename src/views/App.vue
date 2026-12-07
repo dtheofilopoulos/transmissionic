@@ -5,7 +5,7 @@
 
         <!-- Main menu -->
         <div class="brand">
-          <img :src="logoSrc" alt="" width="28" height="28">
+          <img :src="logoSrc" alt="" width="24" height="24">
           <span>Transmiss<span class="accent">ionic</span></span>
         </div>
 

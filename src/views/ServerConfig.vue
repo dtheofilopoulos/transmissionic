@@ -680,8 +680,12 @@ ion-content {
 }
 
 .left {
-  position: absolute;
-  bottom: 0px;
+  /* Label above field, in normal flow so the row takes its height from it
+     (it used to be absolutely positioned and overflowed the row). */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 div[slot="start"]{

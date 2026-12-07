@@ -32,3 +32,5 @@ npm-debug.log*
 /resources/ios/splash
 /resources/windows/icon
 /resources/windows/splash
+ui-audit.json
+

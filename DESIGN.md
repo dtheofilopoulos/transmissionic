@@ -27,6 +27,8 @@ One family: **Manrope** (variable, bundled, includes Greek). Five sizes only:
 
 Two control heights only: **36px** (`--h-control`) for buttons, inputs, icon buttons and sidebar rows; **40px** (`--h-row`) for rows inside menus: sort, right-click, the + options and their labels (all labels share one width).
 
+Dialog rows have two heights: **52px** for a single line (toggle, dropdown, checkbox) and **56px** for a label above a value or field (18px label, 37px field or 21px value). Small dialogs (confirmations, magnet, set location) are 480px wide with content 25px in; their rows are a 56px field row, a 48px checkbox row and a 60px button row.
+
 ## Spacing
 
 4px grid: `--s1` 4, `--s2` 8, `--s3` 12, `--s4` 16, `--s5` 24. Page content uses one 24px margin on the left and 20px on the right, so every left edge (title, play buttons, status bar icons) and every right edge (search, progress bars, Sort, + button) lines up.
@@ -49,6 +51,14 @@ The **swarm ring**: twelve torrent pieces around a 2×2 cluster of pieces. Downl
 
 ## Layout
 
+Edges are exact, not approximate:
+
+* Main screen: content 24px from both sides (play buttons, sizes, progress bars, header and status bar icons, the + button). The + button also sits 24px above the status bar.
+* Sidebar: brand, headings and icons on 24px; labels on 56px; counts and the tracker caret end 12px inside the rows. The logo is centred on the icon column.
+* Dialogs: one content column 32px in from each side. The back arrow starts on it, the action icon ends on it, the title follows the arrow by 16px, row dividers end where toggles and fields end, and tabs bleed to both edges.
+* Text is centred on its cap height and icons on their box, on the same line as their neighbours.
+
+
 Header: page title with the torrent count, then search, sort and the light/dark switch. Sidebar: servers, trackers, filters (situational ones appear only when needed), Settings and About side by side at the bottom, aligned with the status bar. Status bar: server settings, alternative speed, server information, live speeds and statistics.
 
 ## Components
@@ -61,4 +71,4 @@ Header: page title with the torrent count, then search, sort and the light/dark 
 
 ## Keeping it consistent
 
-`tools/ui_audit.py` opens every screen, menu and dialog at desktop and phone sizes, reads the computed style of every visible element and fails on any font, text size, corner or capitalisation outside these rules. Run it before each release.
+`tools/ui_audit.py` opens every screen, menu and dialog at desktop and phone sizes, reads the computed style of every visible element and fails on any font, text size, corner or capitalisation outside these rules. Run it before each release. `tools/align_audit.py` does the same for alignment: it fails if any text or icon is more than 0.6px off its box centre or a dialog row is not 52 or 56px.
