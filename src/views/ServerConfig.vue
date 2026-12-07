@@ -482,6 +482,7 @@
                 <ion-select-option value="utp">{{ Locale.transportUtp }}</ion-select-option>
               </ion-select>
             </ion-item>
+            <p class="ion-padding-horizontal small port-hint warn" v-if="transports==='utp'">{{ Locale.utpOnlyHint }}</p>
 
             <!-- Older servers: µTP switch only (TCP is read-only before 4.1) -->
             <ion-item v-else>
@@ -640,6 +641,7 @@ export default defineComponent({
       if (r.length === 0) return '';
       if (r.some((x: any) => x.state === 'open')) return '';
       if (r.every((x: any) => x.state === 'failed')) return Locale.portTestFailedHint;
+      if (this.transports === 'utp') return Locale.utpOnlyHint;
       return this.config['port-forwarding-enabled'] ? Locale.portClosedUpnpHint : Locale.portClosedHint;
     },
     scriptSettings(): Array<{key: string, label: string}> {
@@ -916,6 +918,10 @@ export default defineComponent({
 }
 .port-pill.open i { background: var(--ion-color-success); }
 .port-pill.closed i { background: var(--ion-color-danger); }
+.port-hint.warn {
+  color: var(--ion-color-warning-shade, var(--ion-color-warning));
+  margin: 0 0 var(--s3);
+}
 .port-hint {
   margin: var(--s3) 0 0;
   color: var(--ion-color-medium);

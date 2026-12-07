@@ -338,5 +338,6 @@
     "port_failed": "Not available",
     "portClosedHint": "Peers can't reach you, so downloads may be slower. Turn on port forwarding to let the router open the port with UPnP, or forward this port to the NAS in your router. Also allow it in the DSM firewall.",
     "portClosedUpnpHint": "Port forwarding is on, but the router didn't open the port. Turn on UPnP in your router, or forward this port (TCP and UDP) to the NAS by hand, and allow it in the DSM firewall. If torrent traffic goes through a VPN, the port must be opened at the VPN provider instead.",
-    "portTestFailedHint": "The test service couldn't be reached from the server. Check that it has internet access."
+    "portTestFailedHint": "The test service couldn't be reached from the server. Check that it has internet access.",
+    "utpOnlyHint": "With µTP only, Transmission doesn't accept TCP connections: many peers can't connect, and port tests always report the port as closed. Choose µTP first, then TCP unless you have a reason not to."
 }
