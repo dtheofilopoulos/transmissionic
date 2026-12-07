@@ -1108,6 +1108,7 @@ export default defineComponent({
         .create({
           header: Locale.magnet,
           message: "BitTorrent info hash (BTIH)",
+          cssClass: "magnet-alert",
           inputs: [
             {
               type: 'textarea',

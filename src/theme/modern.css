@@ -2261,3 +2261,21 @@ ion-split-pane.split-pane-visible ion-header ion-button.add-toggle ion-icon {
 ion-split-pane.split-pane-visible #main-content ion-fab {
   display: none;
 }
+
+/* Multi-line inputs (magnet links): tall enough to see the whole link */
+ion-alert textarea.alert-input {
+  height: 136px !important;
+  min-height: 96px !important;
+  max-height: 50vh;
+  padding: 10px var(--s3) !important;
+  line-height: 20px !important;
+  resize: vertical;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+ion-alert.magnet-alert {
+  --min-width: min(520px, calc(100vw - 32px));
+  --max-width: min(520px, calc(100vw - 32px));
+}
+
