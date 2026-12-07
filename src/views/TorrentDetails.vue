@@ -179,7 +179,9 @@ export default defineComponent({
           "seedIdleLimit",
           "peer-limit",
           "bandwidthPriority",
-          ...(TransmissionRPC.supportsSequential() ? ["sequential_download"] : [])
+          ...(TransmissionRPC.supportsSequential() ? ["sequential_download"] : []),
+          ...(TransmissionRPC.supportsLabels() ? ["labels"] : []),
+          ...(TransmissionRPC.supportsGroups() ? ["group"] : [])
         ]
       }
     }

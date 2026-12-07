@@ -107,7 +107,7 @@ export default defineComponent({
       return `https://github.com/${GITHUB_REPO}`;
     },
     setupUrl: function(): string {
-      return `https://github.com/${GITHUB_REPO}#automatic-updates`;
+      return `https://github.com/${GITHUB_REPO}#install-on-synology`;
     },
     lastRun: function(): string {
       const t = this.updates.autoUpdate && this.updates.autoUpdate.lastRun;

@@ -1686,3 +1686,572 @@ ion-modal ion-item > [slot="end"] {
 ion-modal ion-content .ion-padding > ion-button:first-child {
   margin-inline-start: 0;
 }
+
+/* ---- Keyboard cursor ------------------------------------------------------
+   The row the arrow keys are on: a 2px inset ring in the accent, drawn inside
+   the row so it never shifts layout. Only shown while using the keyboard. */
+#torrentList .torrent.focused {
+  box-shadow: inset 0 0 0 2px rgba(var(--ion-color-primary-rgb), .55);
+  border-radius: var(--r);
+}
+
+/* ---- Command bar (Ctrl+K) -------------------------------------------------
+   Same scrim, corners, type and row heights as every other dialog. */
+.cmdk-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: var(--app-scrim);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  backdrop-filter: blur(8px) saturate(120%);
+  font-family: var(--ion-font-family);
+}
+.cmdk {
+  width: min(560px, calc(100vw - 32px));
+  max-height: min(480px, 76vh);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ion-item-background, var(--ion-background-color));
+  color: var(--ion-text-color);
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--r-lg);
+  box-shadow: 0 24px 48px -12px rgba(0, 0, 0, .45);
+}
+.cmdk-input {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 52px;
+  padding: 0 var(--s4);
+  border-bottom: 1px solid var(--app-hairline);
+  flex: 0 0 auto;
+}
+.cmdk-input ion-icon {
+  flex: 0 0 20px;
+  font-size: 20px;
+  color: var(--ion-color-medium);
+}
+.cmdk-input input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--t-body);
+}
+.cmdk-input input::placeholder {
+  color: var(--ion-color-medium);
+}
+.cmdk-list {
+  overflow-y: auto;
+  padding: var(--s2);
+}
+.cmdk-section {
+  padding: var(--s3) var(--s3) var(--s1);
+  font-size: var(--t-label);
+  font-weight: 600;
+  color: var(--ion-color-medium);
+}
+.cmdk-section:first-child {
+  padding-top: var(--s1);
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: var(--h-row);
+  padding: 0 var(--s3);
+  border-radius: var(--r);
+  font-size: var(--t-control);
+  cursor: pointer;
+}
+.cmdk-item ion-icon {
+  flex: 0 0 18px;
+  font-size: 18px;
+  color: var(--ion-color-medium);
+}
+.cmdk-item.active {
+  background: rgba(var(--ion-color-primary-rgb), .14);
+}
+.cmdk-item.active ion-icon,
+.cmdk-item.active .cmdk-label {
+  color: var(--ion-color-primary);
+}
+.cmdk-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cmdk-hint {
+  flex: 0 0 auto;
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
+.cmdk-keys {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--s1);
+}
+.cmdk kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--r-sm);
+  font-family: inherit;
+  font-size: var(--t-label);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ion-color-medium);
+}
+.cmdk-empty {
+  padding: var(--s5) var(--s3);
+  text-align: center;
+  font-size: var(--t-control);
+  color: var(--ion-color-medium);
+}
+.cmdk-item.active kbd {
+  border-color: rgba(var(--ion-color-primary-rgb), .35);
+}
+
+/* Free space under the download folder in the add screen */
+p.free-space {
+  margin: var(--s1) 0 0;
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
+p.free-space.low {
+  color: var(--ion-color-danger);
+  font-weight: 600;
+}
+p.free-space {
+  margin: var(--s2) 0 var(--s2);
+}
+
+/* Preset chips start on the dialog's text line (item padding 16 - chip margin 4) */
+#presets {
+  padding-inline: 12px;
+}
+
+/* Floating-label fields: show the default value (placeholder) under the
+   label instead of an empty-looking field. */
+ion-item.item-label-floating input::placeholder,
+ion-item.item-label-floating textarea::placeholder {
+  opacity: 1 !important;
+  color: var(--ion-color-medium) !important;
+}
+/* Ionic hides the whole field until focus (its floating label sits where the
+   placeholder would be). Here labels always sit above the field. */
+ion-item.item-label-floating.item-has-placeholder ion-input {
+  opacity: 1 !important;
+}
+
+/* ---- Piece map (torrent details) ------------------------------------------
+   The torrent as the logo draws it: a ring of pieces, solid when in, tinted
+   while partly in, orange where pieces arrived since the last refresh. */
+.piece-map {
+  display: flex;
+  align-items: center;
+  gap: var(--s5);
+  padding: var(--s2) var(--s4) var(--s4);
+}
+.piece-map svg {
+  flex: 0 0 auto;
+  display: block;
+}
+.piece-map .seg {
+  transition: fill .4s ease, fill-opacity .4s ease;
+}
+.piece-map .seg.done,
+.piece-map .seg.partial {
+  fill: var(--ion-color-primary);
+}
+.piece-map .seg.empty {
+  fill: rgba(var(--ion-color-primary-rgb), .10);
+  stroke: rgba(var(--ion-color-primary-rgb), .38);
+  stroke-width: 1;
+}
+.piece-map .seg.arriving {
+  fill: #ff8a4c !important;
+  fill-opacity: 1 !important;
+  stroke: none;
+}
+.piece-map .pct {
+  fill: var(--ion-text-color);
+  font-size: var(--t-title);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.piece-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+}
+.piece-title {
+  font-size: var(--t-meta);
+  font-weight: 500;
+  color: var(--ion-color-medium);
+}
+.piece-count {
+  font-size: var(--t-body);
+  font-variant-numeric: tabular-nums;
+}
+.piece-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1) var(--s4);
+  margin-top: var(--s1);
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+}
+.piece-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.piece-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-sm);
+  box-sizing: border-box;
+}
+.piece-legend i.done { background: var(--ion-color-primary); }
+.piece-legend i.arriving { background: #ff8a4c; }
+.piece-legend i.empty {
+  background: rgba(var(--ion-color-primary-rgb), .10);
+  border: 1px solid rgba(var(--ion-color-primary-rgb), .38);
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece-map .seg { transition: none; }
+}
+
+/* Speed graph in the status bar: download (filled) and upload, same colours
+   as the arrows next to the numbers. Click opens the statistics. */
+#footer .speed-spark {
+  display: block;
+  flex: 0 0 64px;
+  margin-inline-end: var(--s3);
+  cursor: pointer;
+  overflow: visible;
+}
+#footer .spark-down {
+  fill: none;
+  stroke: var(--ion-color-success);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#footer .spark-down-area {
+  fill: rgba(var(--ion-color-success-rgb), .14);
+}
+#footer .spark-up {
+  fill: none;
+  stroke: var(--ion-color-primary);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: .9;
+}
+@media (max-width: 420px) {
+  #footer .speed-spark { display: none; }
+}
+
+/* Bandwidth group limits, right-aligned like counts */
+.group-limits {
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Turtle week (alternative speed schedule) ---------------------------- */
+.turtle-week {
+  padding: var(--s2) 16px var(--s3);
+}
+.turtle-week.disabled {
+  opacity: .45;
+}
+.turtle-week .tw-label {
+  font-size: var(--t-meta);
+  font-weight: 500;
+  color: var(--ion-color-medium);
+  margin-bottom: var(--s2);
+}
+.turtle-week .tw-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 32px;
+}
+.turtle-week .tw-hours {
+  height: 18px;
+}
+.turtle-week .tw-day,
+.turtle-week .tw-day-slot {
+  flex: 0 0 48px;
+  width: 48px;
+}
+.turtle-week .tw-day {
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ion-color-medium);
+  font: inherit;
+  font-size: var(--t-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+.turtle-week .tw-day.on {
+  background: rgba(var(--ion-color-primary-rgb), .14);
+  border-color: rgba(var(--ion-color-primary-rgb), .45);
+  color: var(--ion-color-primary);
+}
+.turtle-week .tw-day:disabled {
+  cursor: default;
+}
+.turtle-week .tw-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 10px;
+  border-radius: var(--r-sm);
+  background: rgba(var(--ion-color-primary-rgb), .08);
+}
+.turtle-week .tw-track.bare {
+  background: none;
+  height: 18px;
+}
+.turtle-week .tw-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--r-sm);
+  background: var(--ion-color-primary);
+}
+.turtle-week .tw-hour {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: var(--t-label);
+  color: var(--ion-color-medium);
+  font-variant-numeric: tabular-nums;
+}
+.turtle-week .tw-hour:first-child { transform: none; }
+.turtle-week .tw-hour:last-child { transform: translateX(-100%); }
+
+/* ---- Tracker health ------------------------------------------------------ */
+.th-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  padding: var(--s1) 16px var(--s2);
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+}
+.th-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.th-pill i,
+.th-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  flex: 0 0 8px;
+}
+.th-pill.ok i, .th-dot.ok { background: var(--ion-color-success); }
+.th-pill.fail i, .th-dot.fail { background: var(--ion-color-danger); }
+.th-pill.wait i, .th-dot.wait { background: var(--ion-color-medium); opacity: .6; }
+ion-item .th-dot[slot="start"] {
+  margin-inline-end: var(--s3);
+}
+.th-label {
+  margin: 8px 0 !important;
+}
+.th-host {
+  font-size: var(--t-body);
+  line-height: 21px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.th-meta {
+  font-size: var(--t-meta);
+  line-height: 18px;
+  color: var(--ion-color-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.th-actions {
+  padding-top: var(--s4);
+}
+.th-actions ion-button {
+  margin-inline: 0;
+}
+
+/* ---- Peers by country ---------------------------------------------------- */
+.peers-map {
+  padding: var(--s2) 32px var(--s3);
+}
+.peers-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  margin: 0 auto;
+}
+.peers-map .land {
+  fill: rgba(var(--ion-color-primary-rgb), .10);
+  stroke: var(--ion-background-color, #0a1224);
+  stroke-width: .5;
+}
+.peers-map .land.has {
+  fill: var(--ion-color-primary);
+}
+.peers-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2) var(--s4);
+  margin-top: var(--s3);
+  font-size: var(--t-meta);
+  color: var(--ion-color-medium);
+}
+.peers-country {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.peers-country b {
+  color: var(--ion-text-color);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.peers-country .flag {
+  width: 16px;
+  height: 12px;
+  object-fit: cover;
+}
+
+/* ---- Layout: one sidebar surface, one floating content panel ---------------
+   Wide screens: the window is the sidebar's surface; the list, its header and
+   the status bar sit together in a rounded panel inset 8px. No rule runs from
+   edge to edge, so the screen no longer splits into boxes.
+   Phones (sidebar hidden): the panel fills the screen as before. */
+ion-split-pane.split-pane-visible {
+  --border: none;
+  background: var(--app-sidebar);
+}
+ion-split-pane.split-pane-visible ion-menu::part(container),
+body.dark ion-split-pane.split-pane-visible ion-menu::part(container) {
+  border-right: none;
+}
+ion-split-pane.split-pane-visible ion-menu .brand {
+  border-bottom: none;
+}
+ion-split-pane.split-pane-visible ion-menu ion-footer {
+  border-top: none;
+}
+ion-split-pane.split-pane-visible #main-content {
+  margin: var(--s2) var(--s2) var(--s2) 0;
+  border: 1px solid var(--app-hairline);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--ion-background-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .35);
+}
+/* Inside the panel, header and status bar are part of one surface */
+#main-content > ion-header ion-toolbar:last-of-type,
+body.dark #main-content > ion-header ion-toolbar:last-of-type {
+  border-bottom: none;
+}
+#main-content > ion-footer ion-toolbar:first-of-type,
+body.dark #main-content > ion-footer ion-toolbar:first-of-type {
+  border-top: none;
+}
+
+/* Surfaces: the canvas (sidebar) recedes, the panel is one raised surface
+   shared by header, list and status bar. */
+:root {
+  --app-canvas: #f6f7fb;
+  --app-panel: #ffffff;
+}
+body.dark {
+  --app-canvas: #070d1b;
+  --app-panel: #0d162b;
+}
+ion-split-pane.split-pane-visible {
+  background: var(--app-canvas);
+}
+ion-split-pane.split-pane-visible ion-menu ion-content,
+ion-split-pane.split-pane-visible ion-menu ion-footer,
+ion-split-pane.split-pane-visible ion-menu ion-footer ion-list,
+ion-split-pane.split-pane-visible ion-menu .brand,
+body.dark ion-split-pane.split-pane-visible ion-menu ion-content {
+  --background: var(--app-canvas);
+  background: var(--app-canvas);
+}
+ion-split-pane.split-pane-visible #main-content {
+  background: var(--app-panel);
+}
+ion-split-pane.split-pane-visible #main-content > ion-header ion-toolbar:not([color]),
+ion-split-pane.split-pane-visible #main-content > ion-footer ion-toolbar:not([color]),
+ion-split-pane.split-pane-visible #main-content ion-content {
+  --background: var(--app-panel);
+}
+
+/* Sidebar top and bottom rows sit on the panel's header and status bar lines
+   (panel inset 8px + 1px border). */
+ion-split-pane.split-pane-visible ion-menu .brand {
+  height: 65px;
+  padding-top: 9px;
+}
+ion-split-pane.split-pane-visible ion-menu ion-footer {
+  height: 57px;
+  padding-bottom: 8px;
+  box-sizing: border-box;
+}
+
+/* Desktop: "Add" lives in the header; the floating + button is for phones */
+ion-header ion-button.add-toggle {
+  display: none;
+}
+ion-split-pane.split-pane-visible ion-header ion-button.add-toggle {
+  display: block;
+  height: var(--h-control);
+  --padding-start: var(--s3);
+  --padding-end: 14px;
+  --border-radius: var(--r);
+  --box-shadow: none;
+  margin: 0 0 0 var(--s2) !important;
+  font-size: var(--t-control);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+ion-split-pane.split-pane-visible ion-header ion-button.add-toggle ion-icon {
+  font-size: 18px;
+  margin-inline-end: 6px;
+}
+ion-split-pane.split-pane-visible #main-content ion-fab {
+  display: none;
+}

@@ -55,12 +55,30 @@
               </ion-item>
             </ion-menu-toggle>
           </ion-list>
+
+          <!-- Labels: only shown when torrents have labels -->
+          <ion-list id="labels-list" v-if="labelList.length>0">
+            <ion-list-header>{{ Locale.labels }}</ion-list-header>
+            <ion-menu-toggle :auto-hide="false" v-for="l in labelList" :key="l.name">
+              <ion-item @click="selectLabel(l.name)" lines="none" :class="{ selected: privateState.selectedLabel===l.name }" button>
+                <ion-icon slot="start" :ios="pricetagOutline" :md="pricetagSharp"></ion-icon>
+                <ion-label>{{ l.name }}</ion-label>
+                <span slot="end" class="count">{{ l.count }}</span>
+              </ion-item>
+            </ion-menu-toggle>
+          </ion-list>
         </ion-content>
 
         <!-- Tracker list -->
         <ion-content v-show="privateState.trackerListOpened || sharedState.showTrackerList" id="trackers" ref="trackers">
           <ion-list>
             <ion-list-header>{{ LocaleController.getForm("tracker","other") }}</ion-list-header>
+            <ion-menu-toggle :auto-hide="false">
+              <ion-item @click="openTrackerHealth()" lines="none" :detail="false" button>
+                <ion-icon slot="start" :ios="pulseOutline" :md="pulseSharp"></ion-icon>
+                <ion-label>{{ Locale.trackerHealth }}</ion-label>
+              </ion-item>
+            </ion-menu-toggle>
             <ion-menu-toggle :auto-hide="false">
               <ion-item @click="selectTracker()" lines="none" :class="{selected:privateState.selectedTracker==''}" button>
                 <ion-label>{{ Locale.filters.all }}</ion-label>
@@ -138,6 +156,10 @@ import {
   addSharp,
   caretDownOutline,
   caretDownSharp,
+  pricetagOutline,
+  pricetagSharp,
+  pulseOutline,
+  pulseSharp,
   settingsOutline,
   settingsSharp,
   helpCircleOutline,
@@ -167,6 +189,7 @@ import Settings from './Settings.vue'
 import ServerDetails from './ServerDetails.vue'
 import List from './List.vue'
 import About from './About.vue'
+import TrackerHealth from './TrackerHealth.vue'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
@@ -204,6 +227,7 @@ export default defineComponent({
         selectedFilter:0,
         selectedTracker:"",
         selectedIds:[] as Array<number>,
+        selectedLabel:"",
         refresh:null as any,
         torrentList:[] as Array<any>,
         torrentFilters: [] as Array<any>,
@@ -299,8 +323,13 @@ export default defineComponent({
       serverCount: computed(() => this.privateState.serverList.length),
       torrentList: computed(() => this.privateState.torrentList),
       filter: computed(() => this.privateState.filters[this.privateState.selectedFilter].id),
-      filterLabel: computed(() => this.privateState.filters[this.privateState.selectedFilter].label()),
-      filterIds: computed(() => this.privateState.selectedIds)
+      filterLabel: computed(() => {
+        const base = this.privateState.filters[this.privateState.selectedFilter].label();
+        const label = this.privateState.selectedLabel;
+        if(!label) return base;
+        return this.privateState.selectedFilter===0 ? label : base + " · " + label;
+      }),
+      filterIds: computed(() => this.activeIds)
     } 
   },
   setup() {
@@ -317,6 +346,10 @@ export default defineComponent({
       addOutline,
       addSharp,
       caretDownOutline,
+      pulseOutline,
+      pulseSharp,
+      pricetagOutline,
+      pricetagSharp,
       caretDownSharp,
       settingsOutline,
       settingsSharp,
@@ -386,6 +419,7 @@ export default defineComponent({
     Emitter.on('add-server', this.addServer);
     Emitter.on('swipe-enabled', (value: any) => this.privateState.swipeEnabled=value );
     Emitter.on('about', this.openAboutModal);
+    Emitter.on('tracker-health', this.openTrackerHealth);
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     Emitter.on('select-filter', (index: any) => {
@@ -399,6 +433,23 @@ export default defineComponent({
     },
     language: function(): string {
       return this.sharedState.language
+    },
+    // Labels in use, with how many torrents carry each
+    labelList: function(): Array<{name: string, count: number}> {
+      const counts: Record<string, number> = {};
+      for(const t of this.privateState.torrentList as Array<any>){
+        for(const l of (t.labels || [])) counts[l] = (counts[l] || 0) + 1;
+      }
+      return Object.keys(counts).sort((a, b) => a.localeCompare(b)).map((name) => ({ name, count: counts[name] }));
+    },
+    // Torrents the list is narrowed to: a label (live) or a tracker (snapshot)
+    activeIds: function(): Array<number> {
+      if(this.privateState.selectedLabel){
+        return (this.privateState.torrentList as Array<any>)
+          .filter((t) => (t.labels || []).includes(this.privateState.selectedLabel))
+          .map((t) => t.id);
+      }
+      return this.privateState.selectedIds;
     },
     trackerList: function(): Record<string, any>[] {
       return this.sharedState.showTrackerList ? this.privateState.fullTrackerList : this.privateState.fullTrackerList.slice(0, this.privateState.displayTrackerCount)
@@ -461,7 +512,7 @@ export default defineComponent({
     getTorrentFilters() {
       this.privateState.torrentFilters = [];
       this.privateState.torrentList.map((torrent: Record<string,any>) => {
-        if(this.privateState.selectedIds.includes(torrent.id) || this.privateState.selectedIds.length==0) {
+        if(this.activeIds.includes(torrent.id) || this.activeIds.length==0) {
           Utils.getTorrentFilters(torrent).forEach((filter) => {
             this.privateState.torrentFilters[filter] = this.privateState.torrentFilters[filter] ? this.privateState.torrentFilters[filter]+1 : 1;
           })
@@ -470,7 +521,16 @@ export default defineComponent({
       });
     },
 
+    selectLabel(name: string){
+      // Clicking the selected label again shows everything
+      this.privateState.selectedLabel = this.privateState.selectedLabel===name ? "" : name;
+      this.privateState.selectedTracker = "";
+      this.privateState.selectedIds = [];
+      this.getTorrentFilters();
+    },
+
     selectTracker(tracker?: Record<string,any>){
+      this.privateState.selectedLabel = "";
       if(tracker){
         this.privateState.selectedTracker=tracker.announce
         this.privateState.selectedIds=tracker.ids
@@ -497,6 +557,13 @@ export default defineComponent({
         .then(() => {
           this.refresh(false)
         })
+      return modal.present();
+    },
+
+    async openTrackerHealth() {
+      this.closeTrackerList();
+      const modal = await modalController.create({ component: TrackerHealth });
+      modal.onDidDismiss().then(() => this.refresh(true));
       return modal.present();
     },
 
@@ -539,6 +606,7 @@ export default defineComponent({
       this.privateState.torrentList=[];
       this.privateState.selectedIds=[];
       this.privateState.selectedTracker="";
+      this.privateState.selectedLabel="";
       this.privateState.selectedServer=serverId;
       this.privateState.connectionStatus.error="";
       this.privateState.connectionStatus.loading=true;

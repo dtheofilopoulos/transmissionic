@@ -66,6 +66,13 @@ export default defineComponent({
     scroller.$el.addEventListener("scroll", () => this.handleScroll(scroller), false);
   },
   methods: {
+    // Scroll just enough to show row `index` (keyboard navigation)
+    scrollToIndex(index: number) {
+      const el = (this.$refs.scroller as any).$el as HTMLElement;
+      const top = index * this.itemSize, bottom = top + this.itemSize;
+      if(top < el.scrollTop) el.scrollTop = top;
+      else if(bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+    },
     handleScroll (element: Record<string,any>) {
       const container = this.$refs.virtualscroll as Record<string,any>;
       const st = element.$el.scrollTop;

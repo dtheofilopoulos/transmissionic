@@ -1,5 +1,5 @@
 <template>
-  <div :class="['torrent', stateClass, { condensed, transferring: torrent.rateDownload > 0 && torrent.percentDone < 1 }]" tabindex="0">
+  <div :class="['torrent', stateClass, { condensed, transferring: torrent.rateDownload > 0 && torrent.percentDone < 1, 'no-anim': !animate }]" tabindex="0">
     <div v-if="orderByPosition" class="order">
       <ion-icon :md="caretUpSharp" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
       <ion-icon :md="caretDownSharp" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
@@ -16,7 +16,8 @@
     <div class="right">
 
       <div class="title" :title="torrent.name">
-        {{ torrent.name }}
+        <span class="name">{{ torrent.name }}</span>
+        <span v-for="l in (torrent.labels || [])" :key="l" class="label-chip">{{ l }}</span>
       </div>
 
       <div :class="{details:true,error:torrent.errorString!=''}">
@@ -117,7 +118,16 @@ export default defineComponent({
     return {
       downIcon:"./assets/down.svg",
       upIcon:"./assets/up.svg",
-      bothIcon:"./assets/both.svg"
+      bothIcon:"./assets/both.svg",
+      // The list recycles rows while scrolling: animate only when the same
+      // torrent changes, never when a row is reused for another one.
+      animate: true,
+    }
+  },
+  watch: {
+    'torrent.id'() {
+      this.animate = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => { this.animate = true }));
     }
   },
   setup() {
@@ -286,12 +296,41 @@ img.icon {
 }
 
 .torrent .title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
   font-size: var(--t-body, 15px);
   font-weight: 550;
   overflow: hidden;
   line-height: 20px;
   letter-spacing: -0.01em;
+}
+
+.torrent .title .name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Labels: small tags at the end of the name line */
+.torrent .label-chip {
+  flex: 0 0 auto;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: var(--r-sm, 5px);
+  background: rgba(var(--ion-color-primary-rgb), .14);
+  color: var(--ion-color-primary);
+  font-size: var(--t-label, 12px);
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .torrent .details {
@@ -472,7 +511,26 @@ img.icon {
   to { transform: translateX(100%); }
 }
 
+/* Progress eases to its new value instead of jumping */
+.torrent .progress .fill {
+  transition: width .6s cubic-bezier(.2, .7, .2, 1), background-color .4s ease;
+}
+.torrent.no-anim .progress .fill {
+  transition: none;
+}
+
+/* A torrent that just finished: one soft pulse of its row */
+.torrent.just-finished {
+  animation: finished-pulse 1.8s ease-out;
+}
+@keyframes finished-pulse {
+  0% { background-color: rgba(var(--ion-color-success-rgb), .22); }
+  100% { background-color: transparent; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .torrent.transferring .progress .fill::after { animation: none; }
+  .torrent .progress .fill { transition: none; }
+  .torrent.just-finished { animation: none; }
 }
 </style>

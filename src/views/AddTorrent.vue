@@ -81,12 +81,25 @@
                   v-on:remove="forgetDownloadDir">
                 </autocomplete>
               </ion-item>
+              <p v-if="freeSpace!==null" :class="{ 'ion-padding-horizontal':true, small:true, 'free-space':true, low:notEnoughSpace }">
+                <template v-if="notEnoughSpace">
+                  {{ Locale.formatString(Locale.notEnoughSpace, Utils.formatBytes(wantedSize), Utils.formatBytes(freeSpace)) }}
+                </template>
+                <template v-else>
+                  {{ Locale.formatString(Locale.freeSpaceOnDisk, Utils.formatBytes(freeSpace)) }}
+                </template>
+              </p>
 
               <ion-item>
                 <ion-label>{{ Locale.actions.start }}</ion-label>
                 <span class="swiper-no-swiping" slot="end">
                   <ion-toggle v-model="settings.start"></ion-toggle>
                 </span>
+              </ion-item>
+
+              <ion-item v-if="labelsSupported">
+                <ion-label position="floating">{{ Locale.labels }}</ion-label>
+                <ion-input v-model="labelsText" :placeholder="Locale.labelsHint" autocapitalize="off"></ion-input>
               </ion-item>
 
               <ion-item v-if="sequential!==undefined">
@@ -237,6 +250,7 @@ import {
   IonSegment,
   IonSegmentButton,
   IonToggle,
+  IonInput,
   IonSelect,
   IonSelectOption,
   IonIcon,
@@ -291,6 +305,7 @@ export default defineComponent({
     IonLabel,
     IonSegment,
     IonSegmentButton,
+    IonInput,
     IonToggle,
     IonSelect,
     IonSelectOption,
@@ -309,8 +324,13 @@ export default defineComponent({
       // Transmission 4.1+: download in order. Kept outside settings so a
       // preset can't wipe it; starts from the server's default.
       sequential: undefined as boolean|undefined,
+      labelsText: "",
+      labelsSupported: TransmissionRPC.supportsLabels(),
       currentDirectory:"",
       fileStats:[] as Array<any>,
+      // Free space where the files will go (null: unknown, e.g. folder not created yet)
+      freeSpace: null as number|null,
+      freeSpaceTimer: 0 as any,
       notWanted:[] as Array<string>,
       presets:{} as Record<string,any>,
       selectedPreset:"",
@@ -327,6 +347,19 @@ export default defineComponent({
     downloadDirSuggestions(): Array<string> {
       const serverDirs = TransmissionRPC.persistentData ? TransmissionRPC.persistentData.downloadDir : [];
       return DownloadDirs.suggestions(serverDirs, this.defaultDownloadDir);
+    },
+    // Size of the files that will actually be downloaded
+    wantedSize(): number|null {
+      if(this.multiple) return this.totalSize;
+      if(!this.fileStats || this.fileStats.length==0) return null;
+      let sum = 0;
+      this.fileStats.forEach((f: Record<string,any>, i: number) => {
+        if(f.wanted) sum += (this.data.files[i]?.length ?? f.length ?? 0);
+      });
+      return sum;
+    },
+    notEnoughSpace(): boolean {
+      return this.freeSpace!==null && this.wantedSize!==null && this.wantedSize > this.freeSpace;
     },
     totalSize(): number|null {
       let result=0;
@@ -381,6 +414,7 @@ export default defineComponent({
 
     this.presets = await UserSettings.loadPresets();
     this.defaultDownloadDir = await TransmissionRPC.getSessionArgument('download-dir');
+    this.checkFreeSpace();
     if(TransmissionRPC.supportsSequential()){
       this.sequential = !!TransmissionRPC.sessionArguments.sequential_download;
     }
@@ -417,6 +451,28 @@ export default defineComponent({
     },
     setDownloadDir(directory: string) {
       this.settings.downloadDir=directory;
+      this.scheduleFreeSpace();
+    },
+    scheduleFreeSpace() {
+      clearTimeout(this.freeSpaceTimer);
+      this.freeSpaceTimer = setTimeout(() => this.checkFreeSpace(), 400);
+    },
+    async checkFreeSpace() {
+      const path = (this.settings.downloadDir || this.defaultDownloadDir || "").trim();
+      if(!path || !this.connectionStatus.connected){
+        this.freeSpace = null;
+        return;
+      }
+      try {
+        const r = await TransmissionRPC.rpcCall("free-space", { path }, true, true);
+        // Only keep the answer if the folder hasn't changed meanwhile
+        if(path === (this.settings.downloadDir || this.defaultDownloadDir || "").trim()){
+          this.freeSpace = r.result=="success" ? r.arguments["size-bytes"] : null;
+        }
+      }
+      catch {
+        this.freeSpace = null;
+      }
     },
     forgetDownloadDir(directory: string) {
       DownloadDirs.forget(directory);
@@ -453,6 +509,11 @@ export default defineComponent({
 
       if(this.sequential!==undefined){
         args.sequential_download=this.sequential;
+      }
+
+      const labels = [...new Set(this.labelsText.split(",").map((x: string) => x.trim()).filter(Boolean))];
+      if(this.labelsSupported && labels.length>0){
+        args.labels=labels;
       }
 
       const wanted=[];

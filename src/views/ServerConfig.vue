@@ -273,12 +273,26 @@
               <ion-input type="time" v-model="altSpeedTimeEnd"/>
             </ion-item>
 
-            <ion-item :disabled="!config['alt-speed-time-enabled']">
-              <ion-label position="floating">{{ Locale.altSpeedDays }}</ion-label>
-              <ion-select :placeholder="Locale.never" :multiple="true" v-model="altSpeedTimeDay">
-                <ion-select-option v-for="(day,id) in getWeekDays" :value="id" :key="id">{{day}}</ion-select-option>
-              </ion-select>
-            </ion-item>
+            <!-- Week at a glance: click a day to switch it; bars show exactly when
+                 turtle mode runs (a window ending before it starts runs past midnight) -->
+            <div :class="{ 'turtle-week':true, disabled: !config['alt-speed-time-enabled'] }" role="group" :aria-label="Locale.altSpeedDays">
+              <div class="tw-label">{{ Locale.altSpeedDays }}</div>
+              <div class="tw-row tw-hours" aria-hidden="true">
+                <span class="tw-day-slot"></span>
+                <div class="tw-track bare">
+                  <span v-for="h in [0,6,12,18,24]" :key="h" class="tw-hour" :style="{ left: (h/24*100)+'%' }">{{ String(h).padStart(2,'0') }}</span>
+                </div>
+              </div>
+              <div class="tw-row" v-for="(day, id) in weekDaysShort" :key="id">
+                <button type="button" :class="{ 'tw-day':true, on: altSpeedTimeDay.includes(id) }"
+                  :aria-pressed="altSpeedTimeDay.includes(id)" :title="getWeekDays[id]"
+                  :disabled="!config['alt-speed-time-enabled']" @click="toggleAltDay(id)">{{ day }}</button>
+                <div class="tw-track">
+                  <span v-for="(seg, k) in turtleWeek[id]" :key="k" class="tw-seg"
+                    :style="{ left: (seg[0]/1440*100)+'%', width: ((seg[1]-seg[0])/1440*100)+'%' }"></span>
+                </div>
+              </div>
+            </div>
           </ion-list>
 
           <ion-list>
@@ -333,6 +347,21 @@
               </ion-label>
               <ion-input v-model.number="config['peer-limit-per-torrent']" type="number"></ion-input>
             </ion-item>
+          </ion-list>
+
+          <!-- Transmission 4.0+: named speed limits shared by the torrents in a group -->
+          <ion-list v-if="groupsSupported">
+            <ion-list-header>
+              <ion-label>{{ Locale.bandwidthGroups }}</ion-label>
+            </ion-list-header>
+            <ion-item v-for="g in groups" :key="g.name" button :detail="false" @click="editGroup(g)">
+              <ion-label>{{ g.name }}</ion-label>
+              <span slot="end" class="group-limits">{{ groupSummary(g) }}</span>
+            </ion-item>
+            <ion-item button :detail="false" @click="editGroup()">
+              <ion-label color="primary">{{ Locale.newGroup }}</ion-label>
+            </ion-item>
+            <p class="ion-padding-horizontal small">{{ Locale.bandwidthGroupsHelp }}</p>
           </ion-list>
 
         </ion-content>
@@ -515,8 +544,13 @@ import {
 } from '@ionic/vue';
 import {
   saveOutline,
-  saveSharp
+  saveSharp,
+  layersOutline,
+  layersSharp,
+  addOutline,
+  addSharp
 } from 'ionicons/icons';
+import { alertController } from '@ionic/vue';
 import TabController from '../services/TabController';
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -551,6 +585,8 @@ export default defineComponent({
   data() {
     return {
       config: _.clone(TransmissionRPC.sessionArguments),
+      groups: [] as Array<Record<string,any>>,
+      groupsSupported: TransmissionRPC.supportsGroups(),
     }
   },
   setup() {
@@ -564,7 +600,11 @@ export default defineComponent({
       Utils,
       tabController,
       saveOutline,
-      saveSharp
+      saveSharp,
+      layersOutline,
+      layersSharp,
+      addOutline,
+      addSharp
     }
   },
   created() {
@@ -580,6 +620,7 @@ export default defineComponent({
     this.tabController.destroy();
   },
   async mounted() {
+    this.loadGroups();
     Utils.customScrollbar(this.$refs.tab1)
     Utils.customScrollbar(this.$refs.tab2)
     Utils.customScrollbar(this.$refs.tab3)
@@ -623,27 +664,49 @@ export default defineComponent({
         this.config['alt-speed-time-end'] = this.HhmmToMinutes(value);
       }
     },
+    // Rows are Monday (0) to Sunday (6); Transmission's bits are
+    // Sunday=1, Monday=2, Tuesday=4 ... Saturday=64.
     altSpeedTimeDay: {
       get(): Array<number> {
-        const binary = (this.config['alt-speed-time-day'] >>> 0).toString(2).padStart(7,'0');
-        const numbers=[];
-        for (let i = 1; i < 7; i++) {
-          if(binary[i]=='1'){
-            numbers.push(i-1);
-          }
+        const bits = this.config['alt-speed-time-day'] >>> 0;
+        const days = [];
+        for(let id = 0; id < 7; id++){
+          if(bits & this.dayBit(id)) days.push(id);
         }
-        if(binary[0]=='1'){
-          numbers.push(6);
-        }
-        return numbers;
+        return days;
       },
-      set (value: Array<number>) {
-        let binary=value.includes(6) ? '1' : '0';
-        for (let i = 0; i < 6; i++) {
-          binary+=value.includes(i) ? '1' : '0';
-        }
-        this.config['alt-speed-time-day'] = parseInt(binary, 2);
+      set(value: Array<number>) {
+        this.config['alt-speed-time-day'] = value.reduce((sum, id) => sum | this.dayBit(id), 0);
       }
+    },
+    // For each row (Mon..Sun), the minute ranges when turtle mode is on,
+    // following Transmission's rule exactly.
+    turtleWeek(): Array<Array<[number, number]>> {
+      const rows: Array<Array<[number, number]>> = [[],[],[],[],[],[],[]];
+      const begin = this.config['alt-speed-time-begin'] | 0, endRaw = this.config['alt-speed-time-end'] | 0;
+      const end = endRaw > begin ? endRaw : endRaw + 1440;
+      for(const id of this.altSpeedTimeDay){
+        let from = id*1440 + begin;
+        const to = id*1440 + end;
+        while(from < to){
+          const dayStart = Math.floor(from/1440)*1440;
+          const stop = Math.min(to, dayStart + 1440);
+          rows[(dayStart/1440) % 7].push([from - dayStart, stop - dayStart]);
+          from = stop;
+        }
+      }
+      return rows;
+    },
+    weekDaysShort(): Array<string> {
+      const locale = UserSettings.getLanguage();
+      const d = new Date(Date.UTC(2017, 0, 2)); // a Monday
+      const out = [];
+      for(let i = 0; i < 7; i++){
+        const name = d.toLocaleDateString(locale, { weekday: 'short', timeZone: 'UTC' }).replace(".", "");
+        out.push(name.substring(0,1).toUpperCase() + name.substring(1));
+        d.setUTCDate(d.getUTCDate() + 1);
+      }
+      return out;
     },
     getWeekDays(){
       const locale = UserSettings.getLanguage();
@@ -662,6 +725,60 @@ export default defineComponent({
     }
   },
   methods: {
+    dayBit(id: number): number {
+      return id==6 ? 1 : 1 << (id+1);
+    },
+    toggleAltDay(id: number) {
+      const days = this.altSpeedTimeDay;
+      this.altSpeedTimeDay = days.includes(id) ? days.filter((d: number) => d!==id) : [...days, id];
+    },
+    async loadGroups() {
+      if(this.groupsSupported){
+        this.groups = await TransmissionRPC.getGroups();
+      }
+    },
+    // Server limits are kB/s; shown in bits when the "bits" setting is on
+    toShown(kBps: number): number {
+      return UserSettings.state.useBits ? kBps*8 : kBps;
+    },
+    fromShown(v: number): number {
+      return UserSettings.state.useBits ? Math.round(v/8) : Math.round(v);
+    },
+    groupSummary(g: Record<string,any>): string {
+      const part = (on: boolean, v: number, arrow: string) => arrow + " " + (on ? this.toShown(v) + " " + this.speedUnit : "∞");
+      return part(g['speed-limit-down-enabled'], g['speed-limit-down'], "↓") + "  ·  " + part(g['speed-limit-up-enabled'], g['speed-limit-up'], "↑");
+    },
+    async editGroup(g?: Record<string,any>) {
+      const shown = (on: boolean, v: number) => on ? String(this.toShown(v)) : "";
+      const alert = await alertController.create({
+        header: g ? g.name : Locale.newGroup,
+        message: Locale.groupLimitsHint,
+        inputs: [
+          ...(g ? [] : [{ name: "name", type: "text" as const, placeholder: Locale.name }]),
+          { name: "down", type: "number" as const, min: 0, placeholder: `${Locale.downloadLimit} (${this.speedUnit})`, value: g ? shown(g['speed-limit-down-enabled'], g['speed-limit-down']) : "" },
+          { name: "up", type: "number" as const, min: 0, placeholder: `${Locale.uploadLimit} (${this.speedUnit})`, value: g ? shown(g['speed-limit-up-enabled'], g['speed-limit-up']) : "" },
+        ],
+        buttons: [
+          { text: Locale.actions.cancel, role: "cancel" },
+          { text: Locale.ok, handler: (data: Record<string,any>) => {
+            const name = g ? g.name : String(data.name || "").trim();
+            if(!name) return false;
+            const down = String(data.down ?? "").trim(), up = String(data.up ?? "").trim();
+            TransmissionRPC.setGroup({
+              name,
+              honorsSessionLimits: g ? g.honorsSessionLimits : true,
+              "speed-limit-down-enabled": down!=="",
+              "speed-limit-down": down!=="" ? this.fromShown(Number(down)) : 0,
+              "speed-limit-up-enabled": up!=="",
+              "speed-limit-up": up!=="" ? this.fromShown(Number(up)) : 0,
+            })
+              .then((r) => { Utils.responseToast(r.result); this.loadGroups(); })
+              .catch((e) => Utils.responseToast(e?.message || "error"));
+          }}
+        ]
+      });
+      await alert.present();
+    },
     modalClose () {
       modalController.dismiss();
     },

@@ -221,7 +221,8 @@ class TRPC {
         'eta',
         'recheckProgress',
         'queuePosition',
-        'downloadDir'
+        'downloadDir',
+        ...(this.supportsLabels() ? ['labels'] : [])
       ]
     }
     if(refresh) {
@@ -335,6 +336,25 @@ class TRPC {
     this.persistentDataValid = false;
   }
 
+  /** Labels on torrents: Transmission 3.0+ (RPC 16). */
+  supportsLabels(): boolean {
+    return (this.sessionArguments?.['rpc-version'] ?? 0) >= 16;
+  }
+
+  /** Bandwidth groups: Transmission 4.0+ (RPC 17). */
+  supportsGroups(): boolean {
+    return (this.sessionArguments?.['rpc-version'] ?? 0) >= 17;
+  }
+
+  async getGroups(): Promise<Array<Record<string, any>>> {
+    const r = await this.rpcCall("group-get", {}, true, true);
+    return r?.arguments?.group || [];
+  }
+
+  setGroup(group: Record<string, any>): Promise<Record<string, any>> {
+    return this.rpcCall("group-set", group);
+  }
+
   /** Transmission 4.1+ can download a torrent's pieces in order. */
   supportsSequential(): boolean {
     return this.sessionArguments?.sequential_download !== undefined;
@@ -370,6 +390,7 @@ class TRPC {
         'secondsSeeding',
         'pieceCount',
         'pieceSize',
+        'pieces',
         'files',
         'fileStats',
         'doneDate',
@@ -392,6 +413,12 @@ class TRPC {
 
     if(this.supportsSequential()){
       args.fields.push('sequential_download');
+    }
+    if(this.supportsLabels()){
+      args.fields.push('labels');
+    }
+    if(this.supportsGroups()){
+      args.fields.push('group');
     }
 
     const response = await this.rpcCall("torrent-get", args)

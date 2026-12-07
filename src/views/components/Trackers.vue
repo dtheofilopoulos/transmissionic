@@ -11,8 +11,8 @@
         <ion-item>
           <ion-label>
             <ion-badge color="primary">{{ Locale.tier }} {{ tracker.tier+1 }}</ion-badge>
-            <ion-badge color="dark">{{ Utils.trackerDomain(tracker.host).protocol }}</ion-badge>
-            {{ Utils.trackerDomain(tracker.host).domain }}
+            <ion-badge color="dark">{{ Utils.trackerDomain(tracker.announce).protocol }}</ion-badge>
+            {{ Utils.trackerDomain(tracker.announce).domain }}
           </ion-label>
           <ion-buttons slot="end">
             <ion-button fill="clear" color="dark" @click="trackerActions(tracker)">
@@ -310,7 +310,7 @@ export default defineComponent({
     async trackerActions(tracker: Record<string,any>) {
       const actionSheet = await actionSheetController
         .create({
-          header: Utils.trackerDomain(tracker.host).domain,
+          header: Utils.trackerDomain(tracker.announce).domain,
           buttons: [
             {
               text: Locale.actions.editAddress,
@@ -354,7 +354,7 @@ export default defineComponent({
 <style scoped>
 ion-badge {
   vertical-align: middle;
-  margin-left: 4px;
+  margin-right: 6px;
 }
 
 ion-card, ion-card ion-item {
@@ -367,6 +367,15 @@ ion-card {
   border: 1px solid var(--app-hairline);
   border-radius: var(--r-lg);
   margin: var(--s3) var(--s4);
+}
+
+ion-card ion-item {
+  --padding-start: 11px;
+  --inner-padding-end: 4px;
+}
+
+ion-card-content {
+  padding-inline: 15px;
 }
 
 ion-card-content {
@@ -386,6 +395,7 @@ ion-card.removed {
 }
 
 #top {
+  padding-inline-start: 32px;
   text-align: left;
   color:var(--ion-color-medium);
   text-transform: lowercase;

@@ -119,6 +119,27 @@
       </ion-item>
 
     </ion-list>
+
+    <ion-list v-if="details.labels!==undefined || details.group!==undefined">
+      <ion-list-header>
+        {{ Locale.organize }}
+      </ion-list-header>
+
+      <ion-item v-if="details.labels!==undefined">
+        <div class="left">
+          <ion-label position="floating">{{ Locale.labels }}</ion-label>
+          <ion-input v-model="labelsText" :placeholder="Locale.labelsHint" autocapitalize="off"></ion-input>
+        </div>
+      </ion-item>
+
+      <ion-item v-if="details.group!==undefined">
+        <ion-label>{{ Locale.bandwidthGroup }}</ion-label>
+        <ion-select v-model="details.group" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
+          <ion-select-option value="">{{ Locale.none }}</ion-select-option>
+          <ion-select-option v-for="g in groupNames" :key="g" :value="g">{{ g }}</ion-select-option>
+        </ion-select>
+      </ion-item>
+    </ion-list>
   </ion-content>
 </template>
 
@@ -139,6 +160,7 @@ import TriToggle from './TriToggle.vue'
 import { Locale } from "../../services/Locale";
 import { Utils } from "../../services/Utils";
 import { UserSettings } from "../../services/UserSettings";
+import { TransmissionRPC } from "../../services/TransmissionRPC";
 
 export default defineComponent({
   components: {
@@ -155,7 +177,8 @@ export default defineComponent({
   },
   data() {
     return {
-      details:{} as Record<string,any>
+      details:{} as Record<string,any>,
+      groups:[] as Array<Record<string,any>>
     }
   },
   setup() {
@@ -167,10 +190,29 @@ export default defineComponent({
   created() {
     this.details = inject('newOptions') as Record<string,any>;
   },
-  mounted() {
+  async mounted() {
     Utils.customScrollbar(this.$refs.content)
+    if(TransmissionRPC.supportsGroups()){
+      this.groups = await TransmissionRPC.getGroups();
+    }
   },
   computed: {
+    // Labels edited as "movies, 4k"; stored as ["movies","4k"]
+    labelsText: {
+      get(): string {
+        return (this.details.labels || []).join(", ");
+      },
+      set(value: string) {
+        const list = (value || "").split(",").map((x) => x.trim()).filter(Boolean);
+        this.details.labels = [...new Set(list)];
+      }
+    },
+    groupNames(): Array<string> {
+      const names = this.groups.map((g) => g.name);
+      // keep a group the torrent uses even if the server no longer lists it
+      if(this.details.group && !names.includes(this.details.group)) names.push(this.details.group);
+      return names;
+    },
     speedUnit:() => {
       return 'K' + (UserSettings.state.useBits ? Locale.units.bit : Locale.units.byte) + Locale.units.perSecond
     }

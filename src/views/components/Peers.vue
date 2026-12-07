@@ -1,6 +1,7 @@
 <template>
   <VirtualScroll ref="content" :items="details.peers" :item-size="48" key-field="address">
     <template v-slot:start>
+      <PeersMap v-if="flagEnabled && details.peers.length" :peers="details.peers"></PeersMap>
       <ion-list-header id="top">
         <ion-label>
           {{ details.peers.length }}
@@ -43,6 +44,7 @@
 </template>
 
 <script lang="ts">
+import PeersMap from './PeersMap.vue';
 import { defineComponent, inject } from 'vue';
 import { 
   IonIcon,
@@ -63,6 +65,7 @@ let regionNames: Intl.DisplayNames;
 
 export default defineComponent({
   components: {
+    PeersMap,
     VirtualScroll,
     IonIcon,
     IonListHeader,
@@ -134,6 +137,7 @@ ion-icon,img.flag {
 }
 
 #top {
+  padding-inline-start: 32px;
   text-align: left;
   color:var(--ion-color-medium);
   text-transform: lowercase;
@@ -154,7 +158,10 @@ img.icon {
   height:48px;
   border-bottom: 1px solid var(--ion-border-color);
   text-align:left;
-  padding:5px;
+  /* on the dialog's 32px content line, like every other tab */
+  margin: 0 32px;
+  padding: 5px 0;
+  box-sizing: border-box;
 }
 
 .main {

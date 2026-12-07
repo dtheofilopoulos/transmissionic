@@ -1,5 +1,6 @@
 <template>
   <ion-content class="ion-padding" ref="content" v-if="details">
+    <PieceMap v-if="details.pieces && details.pieceCount" :pieces="details.pieces" :count="details.pieceCount" :percent-done="details.percentDone"></PieceMap>
     <ion-list>
       <ion-list-header>
         {{ Locale.information }}
@@ -163,9 +164,11 @@ import {
 } from '@ionic/vue';
 import { Locale } from "../../services/Locale";
 import { Utils } from "../../services/Utils";
+import PieceMap from "./PieceMap.vue";
 
 export default defineComponent({
   components: {
+    PieceMap,
     IonContent,
     IonList,
     IonItem,

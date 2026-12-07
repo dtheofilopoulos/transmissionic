@@ -461,6 +461,8 @@ export default defineComponent({
 <style scoped>
 .file,.back {
   height:64px;
+  box-sizing: border-box;
+  padding-inline: 27px 7px;
   border-bottom: 1px solid var(--ion-border-color);
   text-align:left;
 }
@@ -476,10 +478,14 @@ export default defineComponent({
 
 .side {
   height:64px;
-  width:50px;
+  width:32px;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+}
+
+.side.click {
+  justify-content: flex-end;
 }
 
 .side ion-icon {
@@ -491,11 +497,11 @@ export default defineComponent({
   position:relative;
   display:inline-block;
   height:64px;
-  width:calc(100% - 50px);
+  width:calc(100% - 42px);
 }
 
 .actions .middle {
-  width:calc(100% - 100px);
+  width:calc(100% - 84px);
 }
 
 .name {
@@ -537,7 +543,7 @@ export default defineComponent({
   overflow: auto;
   white-space: nowrap;
   margin: 0;
-  padding:0px 15px;
+  padding:0px 32px;
   text-align: left;
   display: flex;
   align-items: center;

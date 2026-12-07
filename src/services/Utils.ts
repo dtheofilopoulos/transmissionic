@@ -120,19 +120,19 @@ export const Utils = {
     return promise;
   },
 
-  async ipToCountry(ip: string): Promise<any>{
-    const found = (ipToCountryList[ip]!=null);
-    if(found && ipToCountryList[ip]!="loading"){
-      return ipToCountryList[ip];
+  // One lookup per address, shared by everyone asking (flags in the list,
+  // the peers map). A failed lookup is forgotten so it can be tried again.
+  ipToCountry(ip: string): Promise<any>{
+    if(!ipToCountryList[ip]){
+      ipToCountryList[ip] = fetch(`https://api.country.is/${ip}`)
+        .then((res) => res.ok ? res.json() : null)
+        .catch(() => null)
+        .then((r) => {
+          if(!r) delete ipToCountryList[ip];
+          return r;
+        });
     }
-    else if(!found) {
-      ipToCountryList[ip] = "loading";
-      ipToCountryList[ip] = await fetch(`https://api.country.is/${ip}`)
-        .then(res => res.json())
-
-      return ipToCountryList[ip];
-    }
-    
+    return ipToCountryList[ip];
   },
 
   trackerDomain(host: string): Record<string,any>{

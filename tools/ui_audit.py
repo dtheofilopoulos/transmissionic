@@ -50,8 +50,13 @@ with sync_playwright() as p:
         go(); grab(page,tag+":list")
         page.locator(".sort-toggle").click(); page.wait_for_timeout(600); grab(page,tag+":sort"); esc()
         page.locator("#footer ion-button").last.click(); page.wait_for_timeout(900); grab(page,tag+":stats"); esc()
-        page.locator("ion-fab > ion-fab-button").click(); page.wait_for_timeout(600); grab(page,tag+":fab")
-        page.locator("ion-fab-list ion-fab-button").nth(1).click(); page.wait_for_timeout(800); grab(page,tag+":magnet"); esc(); go()
+        if page.locator(".add-toggle").is_visible():
+            page.locator(".add-toggle").click(); page.wait_for_timeout(600); grab(page,tag+":add-menu")
+            page.locator("ion-popover.add-popover ion-item").nth(1).click(); page.wait_for_timeout(800)
+        else:
+            page.locator("ion-fab > ion-fab-button").click(); page.wait_for_timeout(600); grab(page,tag+":fab")
+            page.locator("ion-fab-list ion-fab-button").nth(1).click(); page.wait_for_timeout(800)
+        grab(page,tag+":magnet"); esc(); go()
         page.locator("#torrentList .torrent .title").first.click(); page.wait_for_timeout(1000)
         for i,n in enumerate(["general","options","files","trackers","peers"]):
             page.locator("ion-modal ion-segment-button").nth(i).click(); page.wait_for_timeout(700); grab(page,tag+":details-"+n)

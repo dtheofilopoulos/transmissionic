@@ -23,7 +23,11 @@
               :debounce="150"
               show-clear-button="focus">
             </ion-searchbar>
-            <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search">
+            <ion-button class="add-toggle" @click="openAddMenu($event)" fill="solid" color="primary" :aria-label="Locale.addTorrent" :title="Locale.addTorrent">
+              <ion-icon slot="start" :icon="add"></ion-icon>
+              {{ Locale.commands?.add || "Add" }}
+            </ion-button>
+            <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search+' (/)'">
               <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
             </ion-button>
             <ion-button class="sort-toggle" @click="openOrderPopover($event)" fill="clear" :aria-label="Locale.sort" :title="Locale.sort">
@@ -71,7 +75,7 @@
       v-on:retry="retry()">
     </ConnectionStatus>
 
-    <VirtualScroll v-else id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id">
+    <VirtualScroll v-else ref="list" id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id">
       <template v-slot:start>
       </template>
 
@@ -80,11 +84,13 @@
           :attr-id="item.id"
           :torrent="item"
           v-on:switch="switchTorrentState"
-          @click="torrentClick(item)"
+          @click="torrentClick(item,$event)"
           @contextmenu="longPress($event,item.id)" 
           v-longpress="longPressFallback"
           :class="{ 
             selected: privateState.selection.includes(item.id),
+            focused: privateState.cursor===item.id,
+            'just-finished': privateState.finished.includes(item.id),
             removed: privateState.removed.includes(item.id)
           }">
         </Torrent>
@@ -148,7 +154,16 @@
           {{ LocaleController.getPlural("selected",privateState.selection.length) }}
         </div>
         <ion-buttons slot="end">
-          <ion-button fill="clear" @click="torrentActions(privateState.selection[0])">
+          <ion-button fill="clear" @click="torrentAction('start',privateState.selection)" :aria-label="Locale.actions.start" :title="Locale.actions.start+' (Space)'">
+            <ion-icon slot="icon-only" :ios="playOutline" :md="playSharp"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" @click="torrentAction('stop',privateState.selection)" :aria-label="Locale.actions.stop" :title="Locale.actions.stop+' (Space)'">
+            <ion-icon slot="icon-only" :ios="pauseOutline" :md="pauseSharp"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" @click="removeTorrents(privateState.selection)" :aria-label="Locale.actions.remove" :title="Locale.actions.remove+' (Delete)'">
+            <ion-icon slot="icon-only" :ios="trashOutline" :md="trashSharp"></ion-icon>
+          </ion-button>
+          <ion-button fill="clear" @click="torrentActions(privateState.selection[0])" :aria-label="Locale.actions.more" :title="Locale.actions.more">
             <ion-icon slot="icon-only" :ios="ellipsisVerticalOutline" :md="ellipsisVerticalSharp"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -172,6 +187,13 @@
           </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
+          <svg v-if="speedSpark" class="speed-spark" width="64" height="24" viewBox="0 0 64 24" role="img"
+            :aria-label="Locale.speedHistory" @click="openStatsPopover" :title="Locale.speedHistory">
+            <title>{{ Locale.speedHistory }}</title>
+            <path :d="speedSpark.downArea" class="spark-down-area"></path>
+            <path :d="speedSpark.up" class="spark-up"></path>
+            <path :d="speedSpark.down" class="spark-down"></path>
+          </svg>
           <div class="speeds">
             <span class="speed down" :title="Locale.downloadSpeed">
               <ion-icon :icon="arrowDownOutline"></ion-icon> {{ Utils.formatBytes(downloadSpeed(),1,true) }}
@@ -186,6 +208,13 @@
         </ion-buttons>
       </ion-toolbar>
     </ion-footer>
+
+    <CommandBar
+      v-if="privateState.palette"
+      :commands="paletteCommands"
+      :torrents="paletteTorrents"
+      @close="privateState.palette=false">
+    </CommandBar>
 
   </ion-page>
 </template>
@@ -248,8 +277,22 @@ import {
   linkSharp,
   analyticsOutline,
   analyticsSharp,
-  
+  playOutline,
+  playSharp,
+  pauseOutline,
+  pauseSharp,
+  trashOutline,
+  trashSharp,
+  checkmarkDoneOutline,
+  settingsOutline,
+  helpCircleOutline,
+  contrastOutline,
+  funnelOutline,
+  swapVerticalOutline as sortIcon,
+  cloudDownloadOutline,
+  pulseOutline,
 } from 'ionicons/icons';
+import CommandBar, { Command } from './components/CommandBar.vue';
 import ConnectionStatus from './components/ConnectionStatus.vue';
 import TorrentDetails from './TorrentDetails.vue'
 import LocationAlert from './components/LocationAlert.vue';
@@ -293,11 +336,19 @@ export default defineComponent({
         needFallback:false,
         selection: [] as number[],
         removed: [] as number[],
-        altSpeedEnabled:false
+        altSpeedEnabled:false,
+        // Keyboard: the row the arrow keys are on, and where a Shift range starts
+        cursor: null as number|null,
+        anchor: null as number|null,
+        palette: false,
+        // Torrents that finished in the last moments (row pulses once)
+        finished: [] as number[],
+        lastDone: {} as Record<number, boolean>
       }
     }
   },
   components: {
+    CommandBar,
     ConnectionStatus,
     VirtualScroll,
     Torrent,
@@ -370,6 +421,72 @@ export default defineComponent({
     downloadSpeed: function (): any {
       return () => TransmissionRPC.sessionStats ? TransmissionRPC.sessionStats.downloadSpeed: 0;
     },
+    // Changes whenever a torrent becomes complete (or stops being)
+    doneSignature(): string {
+      return (this.torrentList as Array<any>).map((t) => t.id + (t.percentDone>=1 ? "+" : "-")).join(",");
+    },
+    // Everything the command bar (Ctrl+K) can do
+    paletteCommands(): Array<Command> {
+      const L = Locale as any;
+      const C = L.commands || {};
+      const visible = (this.torrentOrderedList as Array<any>).map((t) => t.id);
+      const actions = C.section || "Actions";
+      const go = C.goTo || "Go to";
+      const sortBy = Locale.sort;
+      const addS = C.add || "Add";
+      const cmds: Array<Command> = [
+        { section: addS, label: L.torrentFile, icon: documentOutline, keys: ["Alt","T"], terms: "add open file", run: () => this.inputFile() },
+        { section: addS, label: L.magnetLink, icon: magnetOutline, keys: ["Alt","M"], terms: "add paste", run: () => this.inputMagnet() },
+        { section: addS, label: "URL", icon: linkOutline, keys: ["Alt","U"], terms: "add link", run: () => this.inputURL() },
+        { section: actions, label: C.startAll || "Start all", hint: String(visible.length), icon: playOutline, terms: "resume", run: () => this.torrentAction("start", visible) },
+        { section: actions, label: C.stopAll || "Stop all", hint: String(visible.length), icon: pauseOutline, terms: "pause", run: () => this.torrentAction("stop", visible) },
+        { section: actions, label: Locale.actions.selectAll, icon: checkmarkDoneOutline, keys: ["Ctrl","A"], run: () => this.selectAll() },
+        { section: actions, label: L.altSpeed, icon: speedometerOutline, terms: "turtle limit", hint: this.altSpeedEnabled() ? (C.on || "On") : (C.off || "Off"), run: () => this.switchAltSpeed() },
+        { section: actions, label: this.privateState.isDark ? L.lightMode : L.darkMode, icon: contrastOutline, terms: "theme", run: () => this.toggleTheme() },
+        { section: go, label: L.serverConfig, icon: constructOutline, keys: ["Alt","C"], terms: "settings", run: () => this.serverConfiguration() },
+        { section: go, label: L.serverInformation, icon: informationCircleOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
+        { section: go, label: L.settings, icon: settingsOutline, keys: ["Alt","S"], terms: "preferences", run: () => Emitter.emit("settings") },
+        { section: go, label: L.trackerHealth, icon: pulseOutline, terms: "dead failing trackers", run: () => Emitter.emit("tracker-health") },
+        { section: go, label: L.about.about, icon: helpCircleOutline, keys: ["Alt","A"], run: () => Emitter.emit("about") },
+      ];
+      const filters = ["all","active","downloading","seeding","completed","stopped"];
+      filters.forEach((f, i) => {
+        cmds.push({ section: L.filter || "Filter", label: L.filters[f], icon: funnelOutline, keys: ["Alt", String(i+1)], run: () => Emitter.emit("select-filter", String(i+1)) });
+      });
+      const sorts: Array<[string,string]> = [["name",L.name],["addedDate",L.addedDate],["sizeWhenDone",L.size],["percentDone",L.progress],["status",L.status],["rateDownload",L.downloadSpeed],["rateUpload",L.uploadSpeed],["uploadRatio",L.ratio],["activityDate",L.lastActivity],["queuePosition",L.queuePosition]];
+      sorts.forEach(([value, label]) => {
+        cmds.push({ section: sortBy, label, icon: sortIcon, hint: this.sharedState.orderBy==value ? "✓" : undefined, run: () => {
+          if(this.sharedState.orderBy==value) UserSettings.setValue("reverse", !this.sharedState.reverse, true);
+          else { UserSettings.setValue("orderBy", value, true); UserSettings.setValue("reverse", false, true); }
+        }});
+      });
+      return cmds;
+    },
+    paletteTorrents(): Array<Command> {
+      const section = LocaleController.getPlural("torrent", 2);
+      return (this.torrentList as Array<any>)
+        .filter((t) => !this.privateState.removed.includes(t.id))
+        .map((t) => ({
+          section,
+          label: t.name,
+          icon: cloudDownloadOutline,
+          hint: Math.floor(t.percentDone*100)+"%",
+          run: () => { this.privateState.cursor = t.id; this.openDetails(t); }
+        }));
+    },
+    // Last five minutes of speed (one sample every 10 s) as a tiny graph
+    speedSpark(): {down: string, up: string, downArea: string}|null {
+      // read torrentList so this re-renders on every refresh
+      void this.torrentList.length;
+      const h = (TransmissionRPC.statsHistory || []).filter((x) => x[0]!==null);
+      if(h.length < 2) return null;
+      const W = 64, H = 24, pad = 2, n = h.length;
+      const max = Math.max(1, ...h.map((x) => Math.max(x[0] as number, x[1] as number)));
+      const pt = (v: number, i: number) => `${(i*(W)/(n-1)).toFixed(1)},${(H - pad - (v/max)*(H - 2*pad)).toFixed(1)}`;
+      const line = (k: number) => "M" + h.map((x, i) => pt(x[k] as number, i)).join(" L");
+      const down = line(0);
+      return { down, up: line(1), downArea: `${down} L${W},${H} L0,${H} Z` };
+    },
     itemSize() {
       return UserSettings.state.compactMode ? 46 : 72;
     },
@@ -377,6 +494,22 @@ export default defineComponent({
       return this.torrentSelectedList.reduce(function(sum, current) {
         return sum + (current.percentDone * current.sizeWhenDone);
       }, 0);
+    }
+  },
+  watch: {
+    doneSignature() {
+      const seen = Object.keys(this.privateState.lastDone).length > 0;
+      for(const t of this.torrentList as Array<any>){
+        const done = t.percentDone >= 1;
+        // Only when we saw it unfinished before: never on first load
+        if(seen && done && this.privateState.lastDone[t.id]===false && !this.privateState.finished.includes(t.id)){
+          this.privateState.finished.push(t.id);
+          setTimeout(() => {
+            this.privateState.finished = this.privateState.finished.filter((id) => id!==t.id);
+          }, 1800);
+        }
+        this.privateState.lastDone[t.id] = done;
+      }
     }
   },
   setup() {
@@ -416,6 +549,12 @@ export default defineComponent({
       linkSharp,
       analyticsOutline,
       analyticsSharp,
+      playOutline,
+      playSharp,
+      pauseOutline,
+      pauseSharp,
+      trashOutline,
+      trashSharp,
     }
   },
   async created() {
@@ -427,6 +566,7 @@ export default defineComponent({
   },
   unmounted() {
     this.themeObserver?.disconnect();
+    document.removeEventListener("keydown", this.onListKey);
   },
   mounted() {
     // Keep the sun/moon icon in sync with the theme, however it changes
@@ -436,6 +576,8 @@ export default defineComponent({
     this.themeObserver = new MutationObserver(syncTheme);
     this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
+    document.addEventListener("keydown", this.onListKey);
+    Emitter.on('command-bar', () => { if(!this.overlayOpen()) this.privateState.palette = true });
     Emitter.on('switch', (id: any) => this.switchTorrentState(id) )
     Emitter.on('clear-selection', this.cancelSelection)
     Emitter.on('torrent-position', (data: any) => this.changeTorrentPosition(data.id,data.up));
@@ -492,11 +634,119 @@ export default defineComponent({
       popover.onDidDismiss().then(() => Emitter.emit("swipe-enabled",true));
       return popover.present();
     },
-    async torrentClick(torrent: Record<string, any>) {
-      if(this.privateState.selection.length>0 || Shortcuts.isPressed("Shift")) {
+    async torrentClick(torrent: Record<string, any>, event?: MouseEvent) {
+      const shift = event?.shiftKey || Shortcuts.isPressed("Shift");
+      const toggle = event?.ctrlKey || event?.metaKey;
+      if(shift && (this.privateState.anchor!==null || this.privateState.cursor!==null)) {
+        // Shift-click: select everything between the last clicked row and this one
+        this.selectRange(this.privateState.anchor ?? this.privateState.cursor as number, torrent.id);
+        this.privateState.cursor = torrent.id;
+      }
+      else if(toggle || shift || this.privateState.selection.length>0) {
         this.selectTorrent(torrent.id);
+        this.privateState.cursor = torrent.id;
+        this.privateState.anchor = torrent.id;
       }
       else {
+        this.privateState.cursor = torrent.id;
+        this.privateState.anchor = torrent.id;
+        this.openDetails(torrent);
+      }
+    },
+    selectRange(fromId: number, toId: number) {
+      const ids = this.torrentOrderedList.map((t: any) => t.id);
+      let a = ids.indexOf(fromId), b = ids.indexOf(toId);
+      if(a<0) a = b;
+      const [lo, hi] = a<b ? [a, b] : [b, a];
+      for(const id of ids.slice(lo, hi+1)){
+        this.selectTorrent(id, false);
+      }
+    },
+    // Keyboard control of the list. Ignored while typing or while a dialog,
+    // menu or alert is open, so it never fights other screens.
+    onListKey(e: KeyboardEvent) {
+      if((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase()=="k"){
+        if(!this.overlayOpen()){
+          e.preventDefault();
+          this.privateState.palette = !this.privateState.palette;
+        }
+        return;
+      }
+      if(this.privateState.palette || this.overlayOpen() || e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement;
+      if(t && (t.isContentEditable || ["INPUT","TEXTAREA","SELECT"].includes(t.tagName))) return;
+      if(!this.connectionStatus.connected) return;
+
+      const list = this.torrentOrderedList as Array<any>;
+      const ids = list.map((x) => x.id);
+      const at = this.privateState.cursor!==null ? ids.indexOf(this.privateState.cursor) : -1;
+      const move = (to: number) => {
+        if(ids.length==0) return;
+        to = Math.max(0, Math.min(ids.length-1, to));
+        const id = ids[to];
+        if(e.shiftKey){
+          if(this.privateState.anchor===null) this.privateState.anchor = ids[Math.max(at,0)];
+          this.privateState.selection = [];
+          this.selectRange(this.privateState.anchor as number, id);
+        }
+        else {
+          this.privateState.anchor = id;
+        }
+        this.privateState.cursor = id;
+        (this.$refs.list as any)?.scrollToIndex(to);
+      };
+      const targets = () => this.privateState.selection.length>0
+        ? [...this.privateState.selection]
+        : (at>=0 ? [ids[at]] : []);
+
+      switch(e.key){
+        case "ArrowDown": case "j": move(at<0 ? 0 : at+1); break;
+        case "ArrowUp": case "k": move(at<0 ? 0 : at-1); break;
+        case "Home": move(0); break;
+        case "End": move(ids.length-1); break;
+        case "PageDown": move(at+10); break;
+        case "PageUp": move(at-10); break;
+        case "/": this.focusSearch(); break;
+        case "x":
+          if(at>=0){ this.selectTorrent(ids[at]); this.privateState.anchor = ids[at]; }
+          break;
+        case " ": {
+          const ts = this.getTorrentsByIds(targets());
+          if(ts.length==0) return;
+          // Any stopped → start them all; otherwise stop them all
+          this.torrentAction(ts.some((x) => x.status===0) ? "start" : "stop", ts.map((x) => x.id));
+          break;
+        }
+        case "Delete": case "Backspace": {
+          const ts = targets();
+          if(ts.length==0) return;
+          this.removeTorrents(ts);
+          break;
+        }
+        case "Enter":
+          if(at>=0 && this.privateState.selection.length==0) this.openDetails(list[at]);
+          else return;
+          break;
+        default: return;
+      }
+      e.preventDefault();
+    },
+    overlayOpen(): boolean {
+      return !!document.querySelector(
+        "ion-modal:not(.overlay-hidden), ion-alert:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-popover:not(.overlay-hidden), ion-loading:not(.overlay-hidden)");
+    },
+    focusSearch() {
+      const inline = document.querySelector(".inline-search") as HTMLElement;
+      if(inline && inline.offsetParent!==null){
+        (inline as any).setFocus();
+      }
+      else {
+        if(!this.privateState.viewSearch) this.toggleSearch();
+        setTimeout(() => (document.querySelector("#search") as any)?.setFocus(), 150);
+      }
+    },
+    async openDetails(torrent: Record<string, any>) {
+      {
         const modal = await modalController
           .create({
             component: TorrentDetails,
@@ -568,6 +818,7 @@ export default defineComponent({
     },
     cancelSelection() {
       this.privateState.selection=[];
+      this.privateState.anchor=this.privateState.cursor;
     },
     async removeTorrents(torrentIds: Array<number>){
       const selectedTorrents=this.getTorrentsByIds(torrentIds);

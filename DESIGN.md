@@ -53,13 +53,14 @@ The **swarm ring**: twelve torrent pieces around a 2×2 cluster of pieces. Downl
 
 Edges are exact, not approximate:
 
-* Main screen: content 24px from both sides (play buttons, sizes, progress bars, header and status bar icons, the + button). The + button also sits 24px above the status bar.
+* Main screen: the list is a panel with a 14px corner and a hairline border, 8px from the window edges, on the canvas colour the sidebar shares. Content sits 24px inside the panel (play buttons, sizes, progress bars, header and status bar icons). On phones the panel fills the screen and the + button sits 24px from the edges.
+* The brand lines up with the panel header and the sidebar footer with the panel status bar.
 * Sidebar: brand, headings and icons on 24px; labels on 56px; counts and the tracker caret end 12px inside the rows. The logo is centred on the icon column.
 * Dialogs: one content column 32px in from each side. The back arrow starts on it, the action icon ends on it, the title follows the arrow by 16px, row dividers end where toggles and fields end, and tabs bleed to both edges.
 * Text is centred on its cap height and icons on their box, on the same line as their neighbours.
 
 
-Header: page title with the torrent count, then search, sort and the light/dark switch. Sidebar: servers, trackers, filters (situational ones appear only when needed), Settings and About side by side at the bottom, aligned with the status bar. Status bar: server settings, alternative speed, server information, live speeds and statistics.
+Header: page title with the torrent count, then search, Add, sort and the light/dark switch. Sidebar: servers, trackers, filters (situational ones appear only when needed), Settings and About side by side at the bottom, aligned with the status bar. Status bar: server settings, alternative speed, server information, live speeds and statistics.
 
 ## Components
 
