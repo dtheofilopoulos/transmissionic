@@ -200,11 +200,12 @@
             <path :d="speedSpark.up" class="spark-up"></path>
             <path :d="speedSpark.down" class="spark-down"></path>
           </svg>
-          <div class="speeds">
-            <span class="speed down" :title="Locale.downloadSpeed">
+          <div class="speeds" role="button" tabindex="0" :title="unitToggleTitle"
+            @click="toggleSpeedUnit()" @keydown.enter.prevent="toggleSpeedUnit()" @keydown.space.prevent="toggleSpeedUnit()">
+            <span class="speed down">
               <ion-icon :icon="arrowDownOutline"></ion-icon> {{ Utils.formatBytes(downloadSpeed(),1,true) }}
             </span>
-            <span class="speed up" :title="Locale.uploadSpeed">
+            <span class="speed up">
               <ion-icon :icon="arrowUpOutline"></ion-icon> {{ Utils.formatBytes(uploadSpeed(),1,true) }}
             </span>
           </div>
@@ -435,6 +436,10 @@ export default defineComponent({
       return (this.torrentList as Array<any>).map((t) => t.id + (t.percentDone>=1 ? "+" : "-")).join(",");
     },
     // Everything the command bar (Ctrl+K) can do
+    unitToggleTitle(): string {
+      const bits = UserSettings.state.useBits;
+      return Locale.downloadSpeed + " / " + Locale.uploadSpeed + " · " + (bits ? Locale.showInBytes : Locale.showInBits);
+    },
     vpnTitle(): string {
       const v = (Locale as any).vpn || {};
       const st = vpnState();
@@ -461,6 +466,7 @@ export default defineComponent({
           { section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: Vpn.status?.enabled ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!Vpn.status?.enabled) },
           { section: actions, label: L.vpn?.switchServer || "Switch VPN server", icon: shieldHalfOutline, terms: "nordvpn vpn reconnect server", run: () => switchVpnServer() },
         ] as Array<Command> : []),
+        { section: actions, label: UserSettings.state.useBits ? L.showInBytes : L.showInBits, icon: speedometerOutline, terms: "speed unit bits bytes mbit mbyte mb/s", run: () => this.toggleSpeedUnit() },
         { section: actions, label: this.privateState.isDark ? L.lightMode : L.darkMode, icon: contrastOutline, terms: "theme", run: () => this.toggleTheme() },
         { section: go, label: L.serverConfig, icon: constructOutline, keys: ["Alt","C"], terms: "settings", run: () => this.serverConfiguration() },
         { section: go, label: L.serverInformation, icon: informationCircleOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
@@ -644,6 +650,9 @@ export default defineComponent({
         })
       popover.onDidDismiss().then(() => Emitter.emit("swipe-enabled",true));
       return popover.present();
+    },
+    toggleSpeedUnit() {
+      UserSettings.setValue("useBits", !UserSettings.state.useBits, true);
     },
     async openVpnPopover(ev: Event) {
       Emitter.emit("swipe-enabled",false);

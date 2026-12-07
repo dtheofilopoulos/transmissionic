@@ -2279,3 +2279,22 @@ ion-alert.magnet-alert {
   --max-width: min(520px, calc(100vw - 32px));
 }
 
+/* Status bar speeds: click to switch between Mb/s and MB/s */
+#footer .speeds[role="button"] {
+  cursor: pointer;
+  padding: 4px 8px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+  margin-left: -8px;
+  border-radius: var(--r-sm);
+  transition: background-color .15s ease;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#footer .speeds[role="button"]:hover {
+  background: color-mix(in srgb, var(--ion-text-color) 7%, transparent);
+}
+#footer .speeds[role="button"]:focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 1px;
+}
