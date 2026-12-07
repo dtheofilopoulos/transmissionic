@@ -433,8 +433,14 @@
               </span>
             </ion-item>
 
-            <div class="ion-padding small">
-              <ion-button size="default" @click="testPort()">{{ Locale.testPort }}</ion-button>
+            <div class="ion-padding small port-test">
+              <ion-button size="default" :disabled="portTest.running" @click="testPort()">{{ portTest.running ? Locale.portTesting : Locale.testPort }}</ion-button>
+              <div class="port-results" v-if="portTest.results.length>0">
+                <span v-for="r in portTest.results" :key="r.proto" :class="['port-pill', r.state]" :title="r.message">
+                  <i></i>{{ r.proto ? r.proto.replace('ipv','IPv') + ' · ' : '' }}{{ Locale['port_'+r.state] }}
+                </span>
+              </div>
+              <p class="port-hint" v-if="portTestHint">{{ portTestHint }}</p>
             </div>
           </ion-list>
 
@@ -587,6 +593,7 @@ export default defineComponent({
       config: _.clone(TransmissionRPC.sessionArguments),
       groups: [] as Array<Record<string,any>>,
       groupsSupported: TransmissionRPC.supportsGroups(),
+      portTest: { running: false, results: [] as Array<Record<string,any>> },
     }
   },
   setup() {
@@ -628,6 +635,13 @@ export default defineComponent({
     this.tabController.init(this.$refs.swiper, this.$refs.tabs);
   },
   computed: {
+    portTestHint(): string {
+      const r = this.portTest.results;
+      if (r.length === 0) return '';
+      if (r.some((x: any) => x.state === 'open')) return '';
+      if (r.every((x: any) => x.state === 'failed')) return Locale.portTestFailedHint;
+      return this.config['port-forwarding-enabled'] ? Locale.portClosedUpnpHint : Locale.portClosedHint;
+    },
     scriptSettings(): Array<{key: string, label: string}> {
       const list = [
         { key: 'added', label: Locale.scriptAdded },
@@ -805,16 +819,37 @@ export default defineComponent({
       loading.dismiss();
     },
     async testPort() {
-      const loading = await loadingController.create({});
-      await loading.present();
-      await TransmissionRPC.rpcCall("port-test")
-        .then((response) => {
-          Utils.responseToast(response.arguments['port-is-open'] ? Locale.success : Locale.error.error);
-        })
-        .catch((error) => {
-          Utils.responseToast(error.message);
-        })
-      loading.dismiss();
+      this.portTest.running = true;
+      this.portTest.results = [];
+      try {
+        // Test what's in the form, not what was last saved: apply port changes first.
+        const keys = ['peer-port','peer-port-random-on-start','port-forwarding-enabled'];
+        const changed: Record<string,any> = {};
+        for (const k of keys) {
+          if (this.config[k] !== undefined && !_.isEqual(this.config[k], TransmissionRPC.sessionArguments[k])) changed[k] = this.config[k];
+        }
+        if (Object.keys(changed).length > 0) {
+          await TransmissionRPC.setSession(changed);
+          // Give UPnP / NAT-PMP a moment to open the port on the router.
+          if (this.config['port-forwarding-enabled']) await new Promise((r) => setTimeout(r, 5000));
+        }
+
+        const one = async (proto?: string) => {
+          try {
+            const res = await TransmissionRPC.rpcCall("port-test", proto ? { ip_protocol: proto } : {});
+            const a = res.arguments || {};
+            return { proto: proto || a.ip_protocol, state: (a['port-is-open'] ?? a.port_is_open) ? 'open' : 'closed', message: '' };
+          } catch (e: any) {
+            return { proto, state: 'failed', message: e?.message || '' };
+          }
+        };
+        // Transmission 4.1 can test IPv4 and IPv6 separately; older versions test whichever the NAS uses.
+        this.portTest.results = TransmissionRPC.supportsSequential()
+          ? await Promise.all([one('ipv4'), one('ipv6')])
+          : [await one()];
+      } finally {
+        this.portTest.running = false;
+      }
     },
     async saveSettings() {
       const loading = await loadingController.create({});
@@ -852,6 +887,40 @@ export default defineComponent({
 .small {
   font-size: var(--t-meta);
   opacity: 0.8;
+}
+
+.port-test.small {
+  opacity: 1;
+}
+.port-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin-top: var(--s3);
+}
+.port-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 28px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--app-hairline);
+  font-size: var(--t-meta);
+}
+.port-pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ion-color-medium);
+}
+.port-pill.open i { background: var(--ion-color-success); }
+.port-pill.closed i { background: var(--ion-color-danger); }
+.port-hint {
+  margin: var(--s3) 0 0;
+  color: var(--ion-color-medium);
+  line-height: 1.45;
+  max-width: 60ch;
 }
 
 ion-content {

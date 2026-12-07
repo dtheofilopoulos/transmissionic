@@ -213,7 +213,7 @@
     "required": "Required",
     "peerPort": "Peer port",
     "randomPortOnStart": "Random port on start",
-    "portForwarding": "Port forwarding",
+    "portForwarding": "Port forwarding (UPnP / NAT-PMP)",
     "protocols": "Protocols",
     "DHT": "Distributed hash table",
     "LPD": "Local peer discovery",
@@ -331,5 +331,12 @@
     "removeFailingHelp": "Removes only trackers that failed and never answered for any torrent. Working and not-yet-contacted trackers stay.",
     "removeFailingConfirm": "Remove {0} failing trackers from {1} torrents?",
     "noTrackers": "No torrent has a tracker.",
-    "peersMap": "Peers by country"
+    "peersMap": "Peers by country",
+    "portTesting": "Testing…",
+    "port_open": "Open",
+    "port_closed": "Closed",
+    "port_failed": "Not available",
+    "portClosedHint": "Peers can't reach you, so downloads may be slower. Turn on port forwarding to let the router open the port with UPnP, or forward this port to the NAS in your router. Also allow it in the DSM firewall.",
+    "portClosedUpnpHint": "Port forwarding is on, but the router didn't open the port. Turn on UPnP in your router, or forward this port (TCP and UDP) to the NAS by hand, and allow it in the DSM firewall. If torrent traffic goes through a VPN, the port must be opened at the VPN provider instead.",
+    "portTestFailedHint": "The test service couldn't be reached from the server. Check that it has internet access."
 }

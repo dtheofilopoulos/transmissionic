@@ -46,6 +46,7 @@
 * Server settings including seeding queue, default trackers, login protection and scripts
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
+* Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
 **Synology**
@@ -243,6 +244,7 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 * Peers map in the torrent details
 * Alternative speed days on a week grid; fixes the days being mapped wrongly
 * Tracker names show again on Transmission 4
+* The port check tests IPv4 and IPv6 separately, applies unsaved port settings first and explains a closed port
 * Piece map in the torrent details, and a live speed graph in the status bar
 * Free disk space shown when adding, with a warning when a torrent won't fit
 * Download directories are remembered per server, and the last one used is pre-filled
