@@ -45,7 +45,9 @@
 * The sidebar shows only the filters you need; errors stand out in red
 * Download directories are remembered per server, and the last one used is pre-filled
 * Update notifications and a Synology-ready [updater script](#automatic-updates)
-* More server settings and sorting options
+* More server settings (scripts, deleting .torrent files after adding) and sorting options
+* Transmission 4.1: download in order (per torrent, when adding, or by default) and a choice of µTP/TCP connections
+* Exact alignment and spacing throughout
 * Adding `.torrent` files works over plain HTTP; base32 magnet links work; sizes match Transmission
 * Updated Greek translation
 * General bug fixes

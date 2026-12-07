@@ -1640,12 +1640,14 @@ ion-modal.location-alert .alert-checkbox-group {
 }
 
 ion-alert .alert-checkbox-icon,
+ion-alert .alert-radio-icon,
 ion-modal.location-alert .alert-checkbox-icon {
   inset-inline-start: 16px !important;
   left: 16px !important;
 }
 
 ion-alert .alert-checkbox-label,
+ion-alert .alert-radio-label,
 ion-modal.location-alert .alert-checkbox-label {
   padding-inline-start: 32px !important;
 }
@@ -1669,4 +1671,18 @@ ion-modal.location-alert .alert-checkbox-group .alert-tappable,
 ion-alert .alert-checkbox-group .alert-tappable {
   display: block;
   margin: 0 !important;
+}
+
+/* Switches in label-above-field rows sat 9.5px high (Ionic top-aligns the end
+   slot in floating-label rows). Centre every end control on its row. */
+ion-modal ion-item > [slot="end"] {
+  display: flex;
+  align-items: center;
+  align-self: center;
+}
+
+/* Buttons placed in a dialog's content start on the text line (Ionic adds a
+   2px side margin). */
+ion-modal ion-content .ion-padding > ion-button:first-child {
+  margin-inline-start: 0;
 }

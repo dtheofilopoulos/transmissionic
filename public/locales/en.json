@@ -276,5 +276,18 @@
     "nothingInFilter": "No torrents in “{0}” right now.",
     "basedOn": "Based on",
     "lightMode": "Switch to light mode",
-    "darkMode": "Switch to dark mode"
+    "darkMode": "Switch to dark mode",
+    "trashTorrentFiles": "Delete .torrent files after adding them",
+    "sequentialDownload": "Download in order",
+    "sequentialDownloadDefault": "Download new torrents in order",
+    "scripts": "Scripts",
+    "scriptAdded": "When a torrent is added",
+    "scriptDone": "When a download finishes",
+    "scriptDoneSeeding": "When seeding finishes",
+    "scriptsHelp": "Full path to a script on the server. Transmission runs it with the torrent's details in TR_ environment variables.",
+    "connections": "Connections",
+    "transportUtpTcp": "µTP first, then TCP",
+    "transportTcpUtp": "TCP first, then µTP",
+    "transportTcp": "TCP only",
+    "transportUtp": "µTP only"
 }

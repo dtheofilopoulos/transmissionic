@@ -42,6 +42,12 @@
           <ion-select-option :value="-1">{{ Locale.priority.low }}</ion-select-option>
         </ion-select>
       </ion-item>
+      <ion-item v-if="details.sequential_download!==undefined">
+        <ion-label class="ion-text-wrap">{{ Locale.sequentialDownload }}</ion-label>
+        <span class="swiper-no-swiping" slot="end">
+          <ion-toggle v-model="details.sequential_download"></ion-toggle>
+        </span>
+      </ion-item>
     </ion-list>
 
     <ion-list>

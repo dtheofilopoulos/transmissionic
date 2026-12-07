@@ -178,7 +178,8 @@ export default defineComponent({
           "seedIdleMode",
           "seedIdleLimit",
           "peer-limit",
-          "bandwidthPriority"
+          "bandwidthPriority",
+          ...(TransmissionRPC.supportsSequential() ? ["sequential_download"] : [])
         ]
       }
     }

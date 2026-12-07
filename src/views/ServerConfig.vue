@@ -54,6 +54,20 @@
                 <ion-toggle v-model="config['start-added-torrents']" slot="end" ></ion-toggle>
               </span>
             </ion-item>
+
+            <ion-item v-if="config['trash-original-torrent-files']!==undefined">
+              <ion-label class="ion-text-wrap">{{ Locale.trashTorrentFiles }}</ion-label>
+              <span class="swiper-no-swiping" slot="end">
+                <ion-toggle v-model="config['trash-original-torrent-files']"></ion-toggle>
+              </span>
+            </ion-item>
+
+            <ion-item v-if="config['sequential_download']!==undefined">
+              <ion-label class="ion-text-wrap">{{ Locale.sequentialDownloadDefault }}</ion-label>
+              <span class="swiper-no-swiping" slot="end">
+                <ion-toggle v-model="config['sequential_download']"></ion-toggle>
+              </span>
+            </ion-item>
           </ion-list>
 
           <ion-list>
@@ -120,6 +134,25 @@
               </ion-textarea>
             </ion-item>
             <p class="ion-padding-horizontal small">{{ Locale.defaultTrackersHelp }}</p>
+          </ion-list>
+
+          <ion-list v-if="config['script-torrent-done-enabled']!==undefined">
+            <ion-list-header>
+              <ion-label>
+                {{ Locale.scripts }}
+              </ion-label>
+            </ion-list-header>
+
+            <ion-item v-for="s in scriptSettings" :key="s.key">
+              <div class="left">
+                <ion-label position="floating">{{ s.label }}</ion-label>
+                <ion-input v-model="config['script-torrent-'+s.key+'-filename']" :disabled="!config['script-torrent-'+s.key+'-enabled']" placeholder="/volume1/scripts/notify.sh"></ion-input>
+              </div>
+              <span class="swiper-no-swiping" slot="end">
+                <ion-toggle v-model="config['script-torrent-'+s.key+'-enabled']"></ion-toggle>
+              </span>
+            </ion-item>
+            <p class="ion-padding-horizontal small">{{ Locale.scriptsHelp }}</p>
           </ion-list>
 
           <ion-list>
@@ -404,7 +437,19 @@
               </span>
             </ion-item>
 
-            <ion-item>
+            <!-- Transmission 4.1+: one ordered list replaces the µTP and TCP switches -->
+            <ion-item v-if="config['preferred_transports']!==undefined">
+              <ion-label>{{ Locale.connections }}</ion-label>
+              <ion-select v-model="transports" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
+                <ion-select-option value="utp,tcp">{{ Locale.transportUtpTcp }}</ion-select-option>
+                <ion-select-option value="tcp,utp">{{ Locale.transportTcpUtp }}</ion-select-option>
+                <ion-select-option value="tcp">{{ Locale.transportTcp }}</ion-select-option>
+                <ion-select-option value="utp">{{ Locale.transportUtp }}</ion-select-option>
+              </ion-select>
+            </ion-item>
+
+            <!-- Older servers: µTP switch only (TCP is read-only before 4.1) -->
+            <ion-item v-else>
               <ion-label>{{ Locale.UTP }} (µTP)</ion-label>
               <span class="swiper-no-swiping" slot="end">
                 <ion-toggle v-model="config['utp-enabled']"></ion-toggle>
@@ -542,6 +587,23 @@ export default defineComponent({
     this.tabController.init(this.$refs.swiper, this.$refs.tabs);
   },
   computed: {
+    scriptSettings(): Array<{key: string, label: string}> {
+      const list = [
+        { key: 'added', label: Locale.scriptAdded },
+        { key: 'done', label: Locale.scriptDone },
+        { key: 'done-seeding', label: Locale.scriptDoneSeeding },
+      ];
+      // Older servers lack some of these; show only what this one has
+      return list.filter((s) => this.config['script-torrent-'+s.key+'-enabled'] !== undefined);
+    },
+    transports: {
+      get(): string {
+        return (this.config['preferred_transports'] || []).join(',');
+      },
+      set(value: string) {
+        this.config['preferred_transports'] = value.split(',');
+      }
+    },
     speedUnit:() => {
       return 'K' + (UserSettings.state.useBits ? Locale.units.bit : Locale.units.byte) + Locale.units.perSecond
     },

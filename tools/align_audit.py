@@ -47,8 +47,13 @@ for(const e of all){
 }
 return out;}"""
 res=[]
+# Switches and checkboxes must sit on their row's centre line too.
+ROWCTL=r"""(screen)=>{const out=[];document.querySelectorAll('ion-modal ion-item').forEach(i=>{const r=i.getBoundingClientRect();if(!r.height||r.left<0||r.left>innerWidth)return;
+ const inner=i.shadowRoot&&i.shadowRoot.querySelector('.item-inner');if(!inner)return;const n=inner.getBoundingClientRect();const mid=n.top+(n.height-parseFloat(getComputedStyle(inner).borderBottomWidth||0))/2;
+ i.querySelectorAll(':scope > [slot=end] ion-toggle, :scope > ion-toggle, :scope > [slot=start] ion-checkbox, :scope > ion-checkbox').forEach(c=>{const b=c.getBoundingClientRect();if(!b.height)return;out.push({screen,text:i.innerText.split('\n')[0].slice(0,28),off:Math.round((b.top+b.height/2-mid)*10)/10})})});return out}"""
+ctl=[]
 def M(pg,name):
-  try: res.extend(pg.evaluate(JS,name))
+  try: res.extend(pg.evaluate(JS,name)); ctl.extend(pg.evaluate(ROWCTL,name))
   except Exception as ex: print('measure fail',name,ex,file=sys.stderr)
 def step(name,f):
   try: f()
@@ -105,7 +110,9 @@ for r in res:
   if r['tag']=='ION-TITLE': off=0  # titles are checked against their neighbours below
   if max(off,mis)>TOL:
     problems.append(f"{r['screen']}: '{r['text'] or r['tag']}' text {caps} icon {icos} off centre")
-print(f"{len(seen)} distinct controls checked")
+for c in ctl:
+  if abs(c['off'])>TOL: problems.append(f"{c['screen']}: switch/checkbox in '{c['text']}' is {c['off']}px off its row centre")
+print(f"{len(seen)} distinct controls and {len(ctl)} switches/checkboxes checked")
 for p in problems: print("  "+p)
 if problems: print(f"{len(problems)} alignment problems"); sys.exit(1)
-print("Aligned: every text and icon on its box centre, dialog rows 52/56px.")
+print("Aligned: every text, icon, switch and checkbox on its centre line; dialog rows 52/56px.")

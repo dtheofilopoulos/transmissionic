@@ -89,6 +89,13 @@
                 </span>
               </ion-item>
 
+              <ion-item v-if="sequential!==undefined">
+                <ion-label class="ion-text-wrap">{{ Locale.sequentialDownload }}</ion-label>
+                <span class="swiper-no-swiping" slot="end">
+                  <ion-toggle v-model="sequential"></ion-toggle>
+                </span>
+              </ion-item>
+
               <ion-item>
                 <ion-label>
                   {{ Locale.priority.priority }}
@@ -299,6 +306,9 @@ export default defineComponent({
         downloadDir:"",
       },
       defaultDownloadDir:"",
+      // Transmission 4.1+: download in order. Kept outside settings so a
+      // preset can't wipe it; starts from the server's default.
+      sequential: undefined as boolean|undefined,
       currentDirectory:"",
       fileStats:[] as Array<any>,
       notWanted:[] as Array<string>,
@@ -371,6 +381,9 @@ export default defineComponent({
 
     this.presets = await UserSettings.loadPresets();
     this.defaultDownloadDir = await TransmissionRPC.getSessionArgument('download-dir');
+    if(TransmissionRPC.supportsSequential()){
+      this.sequential = !!TransmissionRPC.sessionArguments.sequential_download;
+    }
 
     await DownloadDirs.load();
 
@@ -436,6 +449,10 @@ export default defineComponent({
       
       if(this.settings.downloadDir!=""){
         args["download-dir"]=this.settings.downloadDir;
+      }
+
+      if(this.sequential!==undefined){
+        args.sequential_download=this.sequential;
       }
 
       const wanted=[];

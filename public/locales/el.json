@@ -276,5 +276,18 @@
     "nothingInFilter": "Δεν υπάρχουν torrents στο «{0}» αυτή τη στιγμή.",
     "basedOn": "Βασισμένο στο",
     "lightMode": "Φωτεινή εμφάνιση",
-    "darkMode": "Σκοτεινή εμφάνιση"
+    "darkMode": "Σκοτεινή εμφάνιση",
+    "trashTorrentFiles": "Διαγραφή των αρχείων .torrent μετά την προσθήκη",
+    "sequentialDownload": "Λήψη με τη σειρά",
+    "sequentialDownloadDefault": "Λήψη νέων torrents με τη σειρά",
+    "scripts": "Scripts",
+    "scriptAdded": "Όταν προστίθεται ένα torrent",
+    "scriptDone": "Όταν ολοκληρώνεται μια λήψη",
+    "scriptDoneSeeding": "Όταν ολοκληρώνεται το seeding",
+    "scriptsHelp": "Πλήρης διαδρομή ενός script στον διακομιστή. Το Transmission το εκτελεί με τα στοιχεία του torrent σε μεταβλητές περιβάλλοντος TR_.",
+    "connections": "Συνδέσεις",
+    "transportUtpTcp": "Πρώτα µTP, μετά TCP",
+    "transportTcpUtp": "Πρώτα TCP, μετά µTP",
+    "transportTcp": "Μόνο TCP",
+    "transportUtp": "Μόνο µTP"
 }

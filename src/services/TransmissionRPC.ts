@@ -335,6 +335,11 @@ class TRPC {
     this.persistentDataValid = false;
   }
 
+  /** Transmission 4.1+ can download a torrent's pieces in order. */
+  supportsSequential(): boolean {
+    return this.sessionArguments?.sequential_download !== undefined;
+  }
+
   async getTorrentDetails(id: number) {
     let result: any={};
     const args = {
@@ -383,6 +388,10 @@ class TRPC {
         'peers',
         'recheckProgress'
       ]
+    }
+
+    if(this.supportsSequential()){
+      args.fields.push('sequential_download');
     }
 
     const response = await this.rpcCall("torrent-get", args)
