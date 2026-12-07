@@ -73,7 +73,13 @@ The script finds the Transmission package's web folder by itself. To choose the 
 curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | WEBUI_DIR=/usr/share/transmission/public_html sh
 ```
 
-For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
+For Transmission in Docker, the web UI is also published as a container image on GitHub Packages. Running it copies Transmissionic into a folder; point the Transmission container's `TRANSMISSION_WEB_HOME` at that folder:
+
+```sh
+docker run --rm -v /volume1/docker/transmission/webui:/out ghcr.io/dtheofilopoulos/transmissionic
+```
+
+Run it again (or pull `:latest` on a schedule) to update. For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
 
 ## NordVPN
 
