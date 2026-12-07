@@ -14,8 +14,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/dark.png" width="720"><br>
-  <img src="docs/screenshots/light.png" width="420"> <img src="docs/screenshots/phone.png" width="150">
+  <img src="docs/screenshots/hero.png" width="100%" alt="Transmissionic in dark and light mode, on a desktop and a phone">
 </p>
 
 ----
