@@ -9,7 +9,7 @@
           <ion-button @click="serverList()" fill="clear" :aria-label="Locale.servers">
             <ion-icon slot="icon-only" :ios="serverOutline" :md="serverSharp"></ion-icon>
           </ion-button>
-          <ion-button @click="add()" fill="clear" :disabled="!connectionStatus.connected" :aria-label="Locale.add">
+          <ion-button @click="add()" fill="clear" :disabled="!connectionStatus.connected || !!dirError" :aria-label="Locale.add">
             <ion-icon slot="icon-only" :ios="checkmarkOutline" :md="checkmarkSharp"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -81,7 +81,8 @@
                   v-on:remove="forgetDownloadDir">
                 </autocomplete>
               </ion-item>
-              <p v-if="freeSpace!==null" :class="{ 'ion-padding-horizontal':true, small:true, 'free-space':true, low:notEnoughSpace }">
+              <p v-if="dirError" class="ion-padding-horizontal small free-space low">{{ dirError }}</p>
+              <p v-else-if="freeSpace!==null" :class="{ 'ion-padding-horizontal':true, small:true, 'free-space':true, low:notEnoughSpace }">
                 <template v-if="notEnoughSpace">
                   {{ Locale.formatString(Locale.notEnoughSpace, Utils.formatBytes(wantedSize), Utils.formatBytes(freeSpace)) }}
                 </template>
@@ -358,6 +359,10 @@ export default defineComponent({
       });
       return sum;
     },
+    dirError(): string {
+      const dir = (this.settings.downloadDir || "").trim();
+      return dir && !Utils.isAbsolutePath(dir) ? Locale.pathMustBeAbsolute : "";
+    },
     notEnoughSpace(): boolean {
       return this.freeSpace!==null && this.wantedSize!==null && this.wantedSize > this.freeSpace;
     },
@@ -427,9 +432,14 @@ export default defineComponent({
 
     // Pre-fill the last directory used on this server, unless a preset
     // already chose one
-    if(UserSettings.state.rememberDownloadDir && this.settings.downloadDir=="" && DownloadDirs.state.last){
+    if(UserSettings.state.rememberDownloadDir && this.settings.downloadDir=="" && Utils.isAbsolutePath(DownloadDirs.state.last)){
       this.settings.downloadDir = DownloadDirs.state.last;
     }
+    // Otherwise start from the server's own download directory
+    if(this.settings.downloadDir=="" && Utils.isAbsolutePath(this.defaultDownloadDir)){
+      this.settings.downloadDir = this.defaultDownloadDir;
+    }
+    this.checkFreeSpace();
   },
   unmounted() {
     this.tabController.destroy();
@@ -459,7 +469,7 @@ export default defineComponent({
     },
     async checkFreeSpace() {
       const path = (this.settings.downloadDir || this.defaultDownloadDir || "").trim();
-      if(!path || !this.connectionStatus.connected){
+      if(!path || !Utils.isAbsolutePath(path) || !this.connectionStatus.connected){
         this.freeSpace = null;
         return;
       }
@@ -503,8 +513,9 @@ export default defineComponent({
         paused:!this.settings.start
       } as Record<string,any>;
       
-      if(this.settings.downloadDir!=""){
-        args["download-dir"]=this.settings.downloadDir;
+      if(this.settings.downloadDir.trim()!=""){
+        if(!Utils.isAbsolutePath(this.settings.downloadDir)) return;
+        args["download-dir"]=this.settings.downloadDir.trim();
       }
 
       if(this.sequential!==undefined){

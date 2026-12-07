@@ -7,11 +7,12 @@
       :items="suggestions"
       :removable="DownloadDirs.state.recent"
       :removeLabel="Locale.forgetDirectory"
-      :value="value"
+      :value="location"
       v-on:update="setLocation"
       v-on:remove="forget">
     </autocomplete>
   </div>
+  <p class="path-error" v-if="pathError">{{ pathError }}</p>
   <div class="alert-checkbox-group">
     <button @click="switchMove()" type="button" :aria-checked="move" tabindex="0" role="checkbox" class="alert-tappable alert-checkbox alert-checkbox-button ion-focusable sc-ion-alert-md">
       <div class="alert-button-inner">
@@ -26,7 +27,7 @@
     <ion-button fill="clear" @click="cancel()">
       {{Locale.actions.cancel}}
     </ion-button>
-    <ion-button fill="clear" @click="confirm()">
+    <ion-button fill="clear" @click="confirm()" :disabled="!location.trim() || !!pathError">
       {{Locale.ok}}
     </ion-button>
   </div>
@@ -43,6 +44,7 @@ import { TransmissionRPC } from "../../services/TransmissionRPC";
 import { Locale } from "../../services/Locale";
 import { DownloadDirs } from "../../services/DownloadDirs";
 import { UserSettings } from "../../services/UserSettings";
+import { Utils } from "../../services/Utils";
 
 export default defineComponent({
   name: 'About',
@@ -65,13 +67,18 @@ export default defineComponent({
     }
   },
   computed: {
+    pathError(): string {
+      const dir = (this.location || "").trim();
+      return dir && !Utils.isAbsolutePath(dir) ? Locale.pathMustBeAbsolute : "";
+    },
     suggestions(): Array<string> {
       const serverDirs = TransmissionRPC.persistentData ? TransmissionRPC.persistentData.downloadDir : [];
       return DownloadDirs.suggestions(serverDirs);
     }
   },
   mounted() {
-    this.location=this.value;
+    // Torrents in different folders: start from the server's download folder
+    this.location=this.value || TransmissionRPC.sessionArguments?.["download-dir"] || "";
     DownloadDirs.load();
   },
   methods: {
@@ -82,7 +89,9 @@ export default defineComponent({
       if(UserSettings.state.rememberDownloadDir && this.location){
         DownloadDirs.remember(this.location);
       }
-      modalController.dismiss({location:this.location,move:this.move});
+      const location = this.location.trim();
+      if(!Utils.isAbsolutePath(location)) return;
+      modalController.dismiss({location,move:this.move});
     },
     forget(directory: string) {
       DownloadDirs.forget(directory);
@@ -98,6 +107,13 @@ export default defineComponent({
 </script>
 
 <style>
+.path-error {
+  margin: 0;
+  padding: 0 var(--s5) var(--s2);
+  font-size: var(--t-meta);
+  color: var(--ion-color-danger);
+}
+
 .md .location-alert {
   --background: var(--ion-overlay-background-color, var(--ion-background-color, #fff));
   --backdrop-opacity: var(--ion-backdrop-opacity, 0.32) !important;

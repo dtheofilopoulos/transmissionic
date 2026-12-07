@@ -249,6 +249,7 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 * Peers map in the torrent details
 * Alternative speed days on a week grid; fixes the days being mapped wrongly
 * Tracker names show again on Transmission 4
+* Download folder prefilled from Transmission's setting when adding or moving torrents; a relative path is caught before it reaches Transmission
 * NordVPN status in the status bar, with controls, for the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package; the updater task also starts that package's helper
 * The port check tests IPv4 and IPv6 separately, applies unsaved port settings first and explains a closed port
 * Piece map in the torrent details, and a live speed graph in the status bar

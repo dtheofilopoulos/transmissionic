@@ -135,6 +135,12 @@ export const Utils = {
     return ipToCountryList[ip];
   },
 
+  /** Transmission only accepts full paths: /volume1/x, C:\\x or \\\\server\\x */
+  isAbsolutePath(path: string): boolean {
+    const p = (path || "").trim();
+    return /^\//.test(p) || /^[A-Za-z]:[\\/]/.test(p) || /^\\\\/.test(p);
+  },
+
   trackerDomain(host: string): Record<string,any>{
     let result={};
     //eslint-disable-next-line
