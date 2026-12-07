@@ -340,5 +340,26 @@
     "portClosedUpnpHint": "Port forwarding is on, but the router didn't open the port. Turn on UPnP in your router, or forward this port (TCP and UDP) to the NAS by hand, and allow it in the DSM firewall. If torrent traffic goes through a VPN, the port must be opened at the VPN provider instead.",
     "portTestFailedHint": "The test service couldn't be reached from the server. Check that it has internet access.",
     "utpOnlyHint": "With µTP only, Transmission doesn't accept TCP connections: many peers can't connect, and port tests always report the port as closed. Choose µTP first, then TCP unless you have a reason not to.",
-    "upload": "Upload"
+    "upload": "Upload",
+    "vpn": {
+        "title": "NordVPN",
+        "useVpn": "Send Transmission through NordVPN",
+        "country": "Country",
+        "fastest": "Fastest near you",
+        "server": "Server",
+        "address": "VPN address",
+        "transmission": "Transmission",
+        "usesVpn": "Uses the VPN",
+        "notYet": "Not yet",
+        "normalConnection": "Normal connection",
+        "protected": "Protected",
+        "blocked": "Blocked, reconnecting",
+        "off": "Off",
+        "helperDown": "Helper not running",
+        "stale": "The VPN helper isn't running, so this may be out of date. The Transmissionic updater task starts it; run that task once in Task Scheduler.",
+        "readOnly": "Changes can be made from your home network (control port {0}).",
+        "switchServer": "Switch server",
+        "allSettings": "All settings",
+        "portHint": "NordVPN doesn't forward ports, so the port is reported closed while the VPN is on. Downloads still work."
+    }
 }

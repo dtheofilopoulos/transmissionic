@@ -46,6 +46,7 @@
 * Server settings including seeding queue, default trackers, login protection and scripts
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
+* NordVPN status and controls (on/off, country, switch server) with the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -73,6 +74,10 @@ curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main
 ```
 
 For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
+
+## NordVPN
+
+With the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed, a shield in the status bar shows whether Transmission is protected; click it to turn the VPN on or off, pick a country or switch server. The updater task above also starts that package's root helper, so it needs no setup of its own.
 
 # Other installs
 
@@ -244,6 +249,7 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 * Peers map in the torrent details
 * Alternative speed days on a week grid; fixes the days being mapped wrongly
 * Tracker names show again on Transmission 4
+* NordVPN status in the status bar, with controls, for the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package; the updater task also starts that package's helper
 * The port check tests IPv4 and IPv6 separately, applies unsaved port settings first and explains a closed port
 * Piece map in the torrent details, and a live speed graph in the status bar
 * Free disk space shown when adding, with a warning when a torrent won't fit

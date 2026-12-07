@@ -833,6 +833,11 @@ ion-popover.sort-popover {
   --offset-y: 4px;
 }
 
+ion-popover.vpn-popover {
+  --width: min(360px, calc(100vw - 24px));
+  --offset-y: -4px;
+}
+
 ion-popover.stats-popover {
   --width: min(340px, calc(100vw - 24px));
   --offset-x: -14px;

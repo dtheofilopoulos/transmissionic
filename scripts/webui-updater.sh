@@ -93,6 +93,20 @@ EOF
     chmod 644 "$WEBUI_DIR/updater.json"
 }
 
+# --- NordVPN for Transmission (optional) ---------------------------------------
+# DSM 7 doesn't let packages run anything as root. This task already runs as
+# root, so it keeps the VPN package's helper installed as a boot service.
+NORDVPN_HELPER=/var/packages/NordVPNTransmission/target/bin/root-helper.sh
+if [ -f "$NORDVPN_HELPER" ]; then
+    sh "$NORDVPN_HELPER" || log "NordVPN helper setup failed"
+elif [ -f /etc/systemd/system/nordvpnd.service ]; then
+    # The package was removed: remove its boot service too.
+    systemctl disable --now nordvpnd >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/nordvpnd.service
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    log "NordVPN helper removed"
+fi
+
 # --- Restore -----------------------------------------------------------------
 if [ "$MODE" = "--restore" ]; then
     need_write_access

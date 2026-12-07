@@ -1,0 +1,200 @@
+<template>
+  <div id="vpn">
+    <div class="head">
+      <span class="title">{{ t.title }}</span>
+      <span :class="['pill', state]"><i></i>{{ stateLabel }}</span>
+    </div>
+
+    <ion-list lines="full">
+      <ion-item>
+        <ion-label>{{ t.useVpn }}</ion-label>
+        <ion-toggle slot="end" :checked="!!s?.enabled" :disabled="!Vpn.controllable || busy"
+          @ionChange="toggle($event)" :aria-label="t.useVpn"></ion-toggle>
+      </ion-item>
+      <ion-item>
+        <ion-label>{{ t.country }}</ion-label>
+        <ion-select v-if="Vpn.controllable" slot="end" interface="popover" :value="s?.country || ''"
+          :disabled="busy" @ionChange="country($event)" :aria-label="t.country">
+          <ion-select-option value="">{{ t.fastest }}</ion-select-option>
+          <ion-select-option v-for="c in Vpn.countries" :key="c.code" :value="c.code">{{ c.name }}</ion-select-option>
+        </ion-select>
+        <span v-else slot="end" class="value">{{ countryName }}</span>
+      </ion-item>
+      <ion-item>
+        <ion-label>{{ t.server }}</ion-label>
+        <span slot="end" class="value">{{ serverText }}</span>
+      </ion-item>
+      <ion-item>
+        <ion-label>{{ t.address }}</ion-label>
+        <span slot="end" class="value">{{ s?.exit_ip || '–' }}</span>
+      </ion-item>
+      <ion-item>
+        <ion-label>{{ t.transmission }}</ion-label>
+        <span slot="end" class="value">{{ trText }}</span>
+      </ion-item>
+    </ion-list>
+
+    <p class="note bad" v-if="Vpn.stale">{{ t.stale }}</p>
+    <p class="note bad" v-else-if="s?.error && s?.enabled">{{ s.error }}</p>
+    <p class="note warn" v-if="s?.transmission?.notice && s?.enabled">{{ s.transmission.notice }}</p>
+    <p class="note" v-if="!Vpn.controllable">{{ readOnly }}</p>
+
+    <div class="actions" v-if="Vpn.controllable">
+      <ion-button fill="clear" size="small" :disabled="busy || !s?.enabled" @click="switchServer()">{{ t.switchServer }}</ion-button>
+      <ion-button fill="clear" size="small" :href="vpnPanelUrl()" target="_blank" rel="noopener">{{ t.allSettings }}</ion-button>
+    </div>
+  </div>
+</template>
+
+<script lang="ts">
+import { defineComponent } from 'vue';
+import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
+import { Locale } from '../../services/Locale';
+import { Utils } from '../../services/Utils';
+import { Vpn, vpnState, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
+
+export default defineComponent({
+  name: 'VpnPopover',
+  components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton },
+  data() {
+    return { busy: false };
+  },
+  setup() {
+    return { Vpn, Locale, vpnPanelUrl };
+  },
+  computed: {
+    t(): Record<string, string> {
+      return (Locale as any).vpn || {};
+    },
+    s(): any {
+      return Vpn.status;
+    },
+    state(): string {
+      return vpnState();
+    },
+    stateLabel(): string {
+      return ({ on: this.t.protected, blocked: this.t.blocked, off: this.t.off, stale: this.t.helperDown } as Record<string, string>)[this.state] || '';
+    },
+    serverText(): string {
+      const s = this.s;
+      if (!s?.server) return '–';
+      return (s.server_city ? s.server_city + ' · ' : '') + s.server;
+    },
+    countryName(): string {
+      const code = this.s?.country;
+      if (!code) return this.t.fastest;
+      return Vpn.countries.find((c) => c.code === code)?.name || code;
+    },
+    trText(): string {
+      const tr = this.s?.transmission;
+      if (!tr?.found) return '–';
+      if (tr.bound) return this.t.usesVpn;
+      return this.s?.enabled ? this.t.notYet : this.t.normalConnection;
+    },
+    readOnly(): string {
+      return (this.t.readOnly || '').replace('{0}', String(this.s?.api_port || 9095));
+    },
+  },
+  mounted() {
+    loadVpnCountries();
+  },
+  methods: {
+    async run(fn: () => Promise<void>) {
+      this.busy = true;
+      try {
+        await fn();
+      } catch (e: any) {
+        Utils.responseToast(e?.message || String(e));
+      }
+      this.busy = false;
+    },
+    toggle(ev: CustomEvent) {
+      const on = !!ev.detail.checked;
+      if (on === !!this.s?.enabled) return;
+      this.run(() => setVpnEnabled(on));
+    },
+    country(ev: CustomEvent) {
+      const code = ev.detail.value || '';
+      if (code === (this.s?.country || '')) return;
+      this.run(() => setVpnCountry(code));
+    },
+    switchServer() {
+      this.run(() => switchVpnServer());
+    },
+  },
+});
+</script>
+
+<style scoped>
+#vpn {
+  padding: var(--s4);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: var(--s2);
+}
+.title {
+  flex: 1;
+  font-size: var(--t-title);
+  font-weight: 600;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 28px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--app-hairline);
+  font-size: var(--t-meta);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ion-color-medium);
+}
+.pill.on i { background: var(--ion-color-success); }
+.pill.blocked i, .pill.stale i { background: var(--ion-color-danger); }
+ion-list {
+  background: transparent;
+  padding: 0;
+}
+ion-item {
+  --background: transparent;
+  --padding-start: 0;
+  --inner-padding-end: 0;
+  --min-height: 44px;
+  font-size: var(--t-control);
+}
+.value {
+  color: var(--ion-color-medium);
+  font-size: var(--t-meta);
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+ion-select {
+  font-size: var(--t-meta);
+  max-width: 170px;
+  --padding-end: 0;
+}
+.note {
+  margin: var(--s3) 0 0;
+  font-size: var(--t-meta);
+  line-height: 1.45;
+  color: var(--ion-color-medium);
+}
+.note.bad { color: var(--ion-color-danger); }
+.note.warn { color: var(--ion-color-warning-shade, var(--ion-color-warning)); }
+.actions {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--s3) calc(-1 * var(--s3)) calc(-1 * var(--s2));
+}
+</style>

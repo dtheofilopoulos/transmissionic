@@ -559,6 +559,7 @@ import {
 } from 'ionicons/icons';
 import { alertController } from '@ionic/vue';
 import TabController from '../services/TabController';
+import { Vpn } from '../services/Vpn';
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Utils } from "../services/Utils";
@@ -640,6 +641,7 @@ export default defineComponent({
       const r = this.portTest.results;
       if (r.length === 0) return '';
       if (r.some((x: any) => x.state === 'open')) return '';
+      if (Vpn.status?.enabled) return (Locale as any).vpn?.portHint || '';
       if (r.every((x: any) => x.state === 'failed')) return Locale.portTestFailedHint;
       if (this.transports === 'utp') return Locale.utpOnlyHint;
       return this.config['port-forwarding-enabled'] ? Locale.portClosedUpnpHint : Locale.portClosedHint;

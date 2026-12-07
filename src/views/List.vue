@@ -185,6 +185,12 @@
           <ion-button fill="clear" @click="serverInformations()" :aria-label="Locale.serverInformation" :title="Locale.serverInformation">
             <ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon>
           </ion-button>
+          <ion-button v-if="vpnState()!='none'" fill="clear" id="vpn-status" :class="'vpn-'+vpnState()"
+            @click="openVpnPopover" :aria-label="vpnTitle" :title="vpnTitle">
+            <ion-icon slot="icon-only"
+              :icon="vpnState()=='on' ? shieldCheckmarkOutline : vpnState()=='off' ? shieldOutline : shieldHalfOutline"
+              :color="vpnState()=='on' ? 'success' : vpnState()=='off' ? undefined : 'danger'"></ion-icon>
+          </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
           <svg v-if="speedSpark" class="speed-spark" width="64" height="24" viewBox="0 0 64 24" role="img"
@@ -301,6 +307,9 @@ import VirtualScroll from './components/VirtualScroll.vue'
 import Torrent from './components/Torrent.vue'
 import OrderPopover from './components/OrderPopover.vue'
 import StatsPopover from './components/StatsPopover.vue'
+import VpnPopover from './components/VpnPopover.vue'
+import { Vpn, vpnState, startVpnPolling, setVpnEnabled, switchVpnServer } from '../services/Vpn'
+import { shieldCheckmarkOutline, shieldOutline, shieldHalfOutline } from 'ionicons/icons'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from "../services/FileHandler";
@@ -426,6 +435,12 @@ export default defineComponent({
       return (this.torrentList as Array<any>).map((t) => t.id + (t.percentDone>=1 ? "+" : "-")).join(",");
     },
     // Everything the command bar (Ctrl+K) can do
+    vpnTitle(): string {
+      const v = (Locale as any).vpn || {};
+      const st = vpnState();
+      const label = ({ on: v.protected, blocked: v.blocked, off: v.off, stale: v.helperDown } as Record<string,string>)[st] || "";
+      return (v.title || "NordVPN") + ": " + label + (st=="on" && Vpn.status?.server_city ? " · " + Vpn.status.server_city : "");
+    },
     paletteCommands(): Array<Command> {
       const L = Locale as any;
       const C = L.commands || {};
@@ -442,6 +457,10 @@ export default defineComponent({
         { section: actions, label: C.stopAll || "Stop all", hint: String(visible.length), icon: pauseOutline, terms: "pause", run: () => this.torrentAction("stop", visible) },
         { section: actions, label: Locale.actions.selectAll, icon: checkmarkDoneOutline, keys: ["Ctrl","A"], run: () => this.selectAll() },
         { section: actions, label: L.altSpeed, icon: speedometerOutline, terms: "turtle limit", hint: this.altSpeedEnabled() ? (C.on || "On") : (C.off || "Off"), run: () => this.switchAltSpeed() },
+        ...(vpnState()!='none' && Vpn.controllable ? [
+          { section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: Vpn.status?.enabled ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!Vpn.status?.enabled) },
+          { section: actions, label: L.vpn?.switchServer || "Switch VPN server", icon: shieldHalfOutline, terms: "nordvpn vpn reconnect server", run: () => switchVpnServer() },
+        ] as Array<Command> : []),
         { section: actions, label: this.privateState.isDark ? L.lightMode : L.darkMode, icon: contrastOutline, terms: "theme", run: () => this.toggleTheme() },
         { section: go, label: L.serverConfig, icon: constructOutline, keys: ["Alt","C"], terms: "settings", run: () => this.serverConfiguration() },
         { section: go, label: L.serverInformation, icon: informationCircleOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
@@ -549,6 +568,11 @@ export default defineComponent({
       linkSharp,
       analyticsOutline,
       analyticsSharp,
+      shieldCheckmarkOutline,
+      shieldOutline,
+      shieldHalfOutline,
+      Vpn,
+      vpnState,
       playOutline,
       playSharp,
       pauseOutline,
@@ -577,6 +601,7 @@ export default defineComponent({
     this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     document.addEventListener("keydown", this.onListKey);
+    startVpnPolling();
     Emitter.on('command-bar', () => { if(!this.overlayOpen()) this.privateState.palette = true });
     Emitter.on('switch', (id: any) => this.switchTorrentState(id) )
     Emitter.on('clear-selection', this.cancelSelection)
@@ -615,6 +640,20 @@ export default defineComponent({
           side: "bottom",
           alignment: "end",
           cssClass: 'sort-popover',
+          showBackdrop: isPlatform("ios")
+        })
+      popover.onDidDismiss().then(() => Emitter.emit("swipe-enabled",true));
+      return popover.present();
+    },
+    async openVpnPopover(ev: Event) {
+      Emitter.emit("swipe-enabled",false);
+      const popover = await popoverController
+        .create({
+          component: VpnPopover,
+          event: ev,
+          side: "top",
+          alignment: "start",
+          cssClass: 'vpn-popover',
           showBackdrop: isPlatform("ios")
         })
       popover.onDidDismiss().then(() => Emitter.emit("swipe-enabled",true));
