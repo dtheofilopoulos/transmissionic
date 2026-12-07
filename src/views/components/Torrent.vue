@@ -308,7 +308,7 @@ img.icon {
 }
 
 .torrent .title .name {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -484,13 +484,6 @@ img.icon {
   }
 }
 
-@media (min-width: 800px) {
-  .torrent:not(.condensed) .title {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-  }
-}
 </style><style scoped>
 /* Moving highlight on the bar while data is arriving */
 .torrent .progress .fill {
