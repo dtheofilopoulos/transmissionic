@@ -360,7 +360,9 @@
         "readOnly": "Changes can be made from your home network (control port {0}).",
         "switchServer": "Switch server",
         "allSettings": "All settings",
-        "portHint": "NordVPN doesn't forward ports, so the port is reported closed while the VPN is on. Downloads still work."
+        "portHint": "NordVPN doesn't forward ports, so the port is reported closed while the VPN is on. Downloads still work.",
+        "connecting": "Connecting…",
+        "disconnecting": "Turning off…"
     },
     "pathMustBeAbsolute": "Use a full path that starts with /, for example /volume1/downloads",
     "showInBytes": "Show speeds in MB/s",

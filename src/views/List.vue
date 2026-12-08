@@ -188,8 +188,8 @@
           <ion-button v-if="vpnState()!='none'" fill="clear" id="vpn-status" :class="'vpn-'+vpnState()"
             @click="openVpnPopover" :aria-label="vpnTitle" :title="vpnTitle">
             <ion-icon slot="icon-only"
-              :icon="vpnState()=='on' ? shieldCheckmarkOutline : vpnState()=='off' ? shieldOutline : shieldHalfOutline"
-              :color="vpnState()=='on' ? 'success' : vpnState()=='off' ? undefined : 'danger'"></ion-icon>
+              :icon="vpnState()=='on' ? shieldCheckmarkOutline : (vpnState()=='off' || vpnState()=='disconnecting') ? shieldOutline : shieldHalfOutline"
+              :color="vpnState()=='on' ? 'success' : vpnState()=='off' ? undefined : (vpnState()=='connecting' || vpnState()=='disconnecting') ? 'warning' : 'danger'"></ion-icon>
           </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
@@ -309,7 +309,7 @@ import Torrent from './components/Torrent.vue'
 import OrderPopover from './components/OrderPopover.vue'
 import StatsPopover from './components/StatsPopover.vue'
 import VpnPopover from './components/VpnPopover.vue'
-import { Vpn, vpnState, startVpnPolling, setVpnEnabled, switchVpnServer } from '../services/Vpn'
+import { Vpn, vpnState, vpnWanted, startVpnPolling, setVpnEnabled, switchVpnServer } from '../services/Vpn'
 import { shieldCheckmarkOutline, shieldOutline, shieldHalfOutline } from 'ionicons/icons'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -443,7 +443,7 @@ export default defineComponent({
     vpnTitle(): string {
       const v = (Locale as any).vpn || {};
       const st = vpnState();
-      const label = ({ on: v.protected, blocked: v.blocked, off: v.off, stale: v.helperDown } as Record<string,string>)[st] || "";
+      const label = ({ on: v.protected, connecting: v.connecting, disconnecting: v.disconnecting, blocked: v.blocked, off: v.off, stale: v.helperDown } as Record<string,string>)[st] || "";
       return (v.title || "NordVPN") + ": " + label + (st=="on" && Vpn.status?.server_city ? " · " + Vpn.status.server_city : "");
     },
     paletteCommands(): Array<Command> {
@@ -463,7 +463,7 @@ export default defineComponent({
         { section: actions, label: Locale.actions.selectAll, icon: checkmarkDoneOutline, keys: ["Ctrl","A"], run: () => this.selectAll() },
         { section: actions, label: L.altSpeed, icon: speedometerOutline, terms: "turtle limit", hint: this.altSpeedEnabled() ? (C.on || "On") : (C.off || "Off"), run: () => this.switchAltSpeed() },
         ...(vpnState()!='none' && Vpn.controllable ? [
-          { section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: Vpn.status?.enabled ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!Vpn.status?.enabled) },
+          { section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: vpnWanted() ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!vpnWanted()) },
           { section: actions, label: L.vpn?.switchServer || "Switch VPN server", icon: shieldHalfOutline, terms: "nordvpn vpn reconnect server", run: () => switchVpnServer() },
         ] as Array<Command> : []),
         { section: actions, label: UserSettings.state.useBits ? L.showInBytes : L.showInBits, icon: speedometerOutline, terms: "speed unit bits bytes mbit mbyte mb/s", run: () => this.toggleSpeedUnit() },

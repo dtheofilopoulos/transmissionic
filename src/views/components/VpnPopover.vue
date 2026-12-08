@@ -8,7 +8,7 @@
     <ion-list lines="full">
       <ion-item>
         <ion-label>{{ t.useVpn }}</ion-label>
-        <ion-toggle slot="end" :checked="!!s?.enabled" :disabled="!Vpn.controllable || busy"
+        <ion-toggle slot="end" :checked="vpnWanted()" :disabled="!Vpn.controllable || busy || !!Vpn.pending"
           @ionChange="toggle($event)" :aria-label="t.useVpn"></ion-toggle>
       </ion-item>
       <ion-item>
@@ -35,12 +35,12 @@
     </ion-list>
 
     <p class="note bad" v-if="Vpn.stale">{{ t.stale }}</p>
-    <p class="note bad" v-else-if="s?.error && s?.enabled">{{ s.error }}</p>
+    <p class="note bad" v-else-if="s?.error && s?.enabled && !Vpn.pending">{{ s.error }}</p>
     <p class="note warn" v-if="s?.transmission?.notice && s?.enabled">{{ s.transmission.notice }}</p>
     <p class="note" v-if="!Vpn.controllable">{{ readOnly }}</p>
 
     <div class="actions" v-if="Vpn.controllable">
-      <ion-button fill="clear" size="small" :disabled="busy || !s?.enabled" @click="switchServer()">{{ t.switchServer }}</ion-button>
+      <ion-button fill="clear" size="small" :disabled="busy || !!Vpn.pending || !s?.enabled" @click="switchServer()">{{ t.switchServer }}</ion-button>
       <ion-button fill="clear" size="small" :href="vpnPanelUrl()" target="_blank" rel="noopener">{{ t.allSettings }}</ion-button>
     </div>
   </div>
@@ -51,7 +51,7 @@ import { defineComponent } from 'vue';
 import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
-import { Vpn, vpnState, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
+import { Vpn, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
 
 export default defineComponent({
   name: 'VpnPopover',
@@ -60,7 +60,7 @@ export default defineComponent({
     return { busy: false };
   },
   setup() {
-    return { Vpn, Locale, vpnPanelUrl };
+    return { Vpn, Locale, vpnPanelUrl, vpnWanted };
   },
   computed: {
     t(): Record<string, string> {
@@ -73,7 +73,7 @@ export default defineComponent({
       return vpnState();
     },
     stateLabel(): string {
-      return ({ on: this.t.protected, blocked: this.t.blocked, off: this.t.off, stale: this.t.helperDown } as Record<string, string>)[this.state] || '';
+      return ({ on: this.t.protected, connecting: this.t.connecting, disconnecting: this.t.disconnecting, blocked: this.t.blocked, off: this.t.off, stale: this.t.helperDown } as Record<string, string>)[this.state] || '';
     },
     serverText(): string {
       const s = this.s;
@@ -110,7 +110,7 @@ export default defineComponent({
     },
     toggle(ev: CustomEvent) {
       const on = !!ev.detail.checked;
-      if (on === !!this.s?.enabled) return;
+      if (on === vpnWanted()) return;
       this.run(() => setVpnEnabled(on));
     },
     country(ev: CustomEvent) {
@@ -160,6 +160,12 @@ export default defineComponent({
 }
 .pill.on i { background: var(--ion-color-success); }
 .pill.blocked i, .pill.stale i { background: var(--ion-color-danger); }
+.pill.connecting i, .pill.disconnecting i {
+  background: var(--ion-color-warning);
+  animation: vpn-pulse 1.2s ease-in-out infinite;
+}
+@keyframes vpn-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pill i { animation: none !important; } }
 ion-list {
   background: transparent;
   padding: 0;
