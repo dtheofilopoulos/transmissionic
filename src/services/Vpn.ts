@@ -7,6 +7,7 @@
 // accepts requests that Transmission accepts with the same login.
 import { reactive } from 'vue';
 import { TransmissionRPC } from './TransmissionRPC';
+import { UserSettings } from './UserSettings';
 
 export interface VpnStatus {
   enabled: boolean;
@@ -165,6 +166,28 @@ export function startVpnPolling(): void {
   if (timer) return;
   refreshVpn();
   timer = setInterval(refreshVpn, 10000);
+}
+
+// NordVPN's countries, so the picker works even before (or without) the
+// helper's live list. Names come from the browser, in the interface language.
+const NORD_COUNTRIES = 'AF AL DZ AD AO AG AR AM AU AT AZ BS BH BD BB BE BZ BJ BM BT BO BA BW BR BN BG BF KH CA CV KY TD CL CO KM CR HR CY CZ DK DO EC EG SV EE ET FJ FI FR GM GE DE GH GR GL GU GT GY HN HK HU IS IN ID IQ IE IL IT JM JP JO KZ KE KR KW KG LA LV LB LR LY LI LT LU MK MG MW MY MV MT MR MU MX MD MC MN ME MA MZ MM NP NL NZ NG NO PK PA PG PY PE PH PL PT PR QA RO LC SN RS SC SL SG SK SI SO ZA ES LK SR SE CH TW TJ TZ TH TT TN TR UA AE GB US UY UZ VE VN YE ZM IM JE'.split(' ');
+
+function countryName(code: string, fallback = ''): string {
+  try {
+    const lang = (UserSettings.state.language && UserSettings.state.language !== 'default')
+      ? UserSettings.state.language : navigator.language;
+    return new (Intl as any).DisplayNames([lang, 'en'], { type: 'region' }).of(code) || fallback || code;
+  } catch (e) {
+    return fallback || code;
+  }
+}
+
+/** The countries to offer: the helper's live list when it has arrived, otherwise the built-in one. */
+export function vpnCountries(): Array<{ code: string; name: string }> {
+  const live = Vpn.countries.filter((c) => /^[A-Z]{2}$/.test(c.code));
+  const list = live.length ? live.map((c) => ({ code: c.code, name: countryName(c.code, c.name) }))
+    : NORD_COUNTRIES.map((code) => ({ code, name: countryName(code) }));
+  return list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function loadVpnCountries(): Promise<void> {

@@ -243,7 +243,7 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 **1.9.1**
 
 * NordVPN on/off and Switch server work through a login proxy in front of Transmission (the proxy forwards `/vpn/` to the VPN helper)
-* NordVPN switch shows "Connecting…" / "Turning off…" and no longer flips back while the change happens; the country list loads reliably
+* NordVPN switch shows "Connecting…" / "Turning off…" and no longer flips back while the change happens; the country picker always lists NordVPN's countries, named in the interface language
 * Switches in Server settings and elsewhere line up on iPhone and iPad
 * Click the status bar speeds to switch between Mb/s and MB/s
 * Taller, wider box for pasting magnet links

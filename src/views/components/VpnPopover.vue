@@ -16,7 +16,7 @@
         <ion-select v-if="Vpn.controllable" slot="end" interface="popover" :value="s?.country || ''"
           :disabled="busy" @ionChange="country($event)" :aria-label="t.country">
           <ion-select-option value="">{{ t.fastest }}</ion-select-option>
-          <ion-select-option v-for="c in Vpn.countries" :key="c.code" :value="c.code">{{ c.name }}</ion-select-option>
+          <ion-select-option v-for="c in countries" :key="c.code" :value="c.code">{{ c.name }}</ion-select-option>
         </ion-select>
         <span v-else slot="end" class="value">{{ countryName }}</span>
       </ion-item>
@@ -51,7 +51,7 @@ import { defineComponent } from 'vue';
 import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
-import { Vpn, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
+import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
 
 export default defineComponent({
   name: 'VpnPopover',
@@ -65,6 +65,9 @@ export default defineComponent({
   computed: {
     t(): Record<string, string> {
       return (Locale as any).vpn || {};
+    },
+    countries(): Array<{ code: string; name: string }> {
+      return vpnCountries();
     },
     s(): any {
       return Vpn.status;
@@ -83,7 +86,7 @@ export default defineComponent({
     countryName(): string {
       const code = this.s?.country;
       if (!code) return this.t.fastest;
-      return Vpn.countries.find((c) => c.code === code)?.name || code;
+      return this.countries.find((c) => c.code === code)?.name || code;
     },
     trText(): string {
       const tr = this.s?.transmission;
