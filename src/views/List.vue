@@ -189,7 +189,7 @@
             @click="openVpnPopover" :aria-label="vpnTitle" :title="vpnTitle">
             <ion-icon slot="icon-only"
               :icon="vpnState()=='on' ? shieldCheckmarkOutline : (vpnState()=='off' || vpnState()=='disconnecting') ? shieldOutline : shieldHalfOutline"
-              :color="vpnState()=='on' ? 'success' : vpnState()=='off' ? undefined : (vpnState()=='connecting' || vpnState()=='disconnecting') ? 'warning' : 'danger'"></ion-icon>
+              :color="vpnState()=='on' ? 'success' : vpnState()=='off' ? undefined : ['connecting','switching','disconnecting'].includes(vpnState()) ? 'warning' : 'danger'"></ion-icon>
           </ion-button>
         </ion-buttons>
         <ion-buttons slot="end">
@@ -443,7 +443,7 @@ export default defineComponent({
     vpnTitle(): string {
       const v = (Locale as any).vpn || {};
       const st = vpnState();
-      const label = ({ on: v.protected, connecting: v.connecting, disconnecting: v.disconnecting, blocked: v.blocked, off: v.off, stale: v.helperDown } as Record<string,string>)[st] || "";
+      const label = ({ on: v.protected, connecting: v.connecting, switching: v.switching, disconnecting: v.disconnecting, blocked: v.blocked, off: v.off, stale: v.helperDown } as Record<string,string>)[st] || "";
       return (v.title || "NordVPN") + ": " + label + (st=="on" && Vpn.status?.server_city ? " · " + Vpn.status.server_city : "");
     },
     paletteCommands(): Array<Command> {

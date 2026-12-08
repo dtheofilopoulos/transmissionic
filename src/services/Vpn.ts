@@ -32,7 +32,10 @@ export const Vpn = reactive({
   status: null as VpnStatus | null,
   countries: [] as Array<{ code: string; name: string }>,
   // A change the user asked for that the helper hasn't finished yet
-  pending: null as null | 'on' | 'off',
+  pending: null as null | 'on' | 'off' | 'switch',
+  // While switching: the server being left, and the country being switched to
+  switchFrom: '',
+  switchTo: '',
 });
 
 let pendingSince = 0;
@@ -91,7 +94,9 @@ async function post(path: string, body: Record<string, any>): Promise<void> {
 function settle(): void {
   const s = Vpn.status;
   if (Vpn.pending && s) {
-    const done = Vpn.pending === 'on' ? (s.enabled && (s.connected || !!s.error)) : (!s.enabled && !s.transmission?.bound);
+    const done = Vpn.pending === 'on' ? (s.enabled && (s.connected || !!s.error))
+      : Vpn.pending === 'switch' ? (s.connected && !!s.server && s.server !== Vpn.switchFrom) || (!!s.error && !s.connected)
+      : (!s.enabled && !s.transmission?.bound);
     if (done || Date.now() - pendingSince > 45000) Vpn.pending = null;
   }
   if (Vpn.pending) setTimeout(refreshVpn, 1500); // follow the change closely
@@ -217,18 +222,36 @@ export async function setVpnEnabled(on: boolean): Promise<void> {
   setTimeout(refreshVpn, 800);
 }
 
-export async function setVpnCountry(code: string): Promise<void> {
-  Vpn.pending = 'on';
+function startSwitch(country: string): void {
+  Vpn.pending = Vpn.status?.enabled ? 'switch' : 'on';
+  Vpn.switchFrom = Vpn.status?.server || '';
+  Vpn.switchTo = country;
   pendingSince = Date.now();
-  await post('/vpn/country', { country: code });
+}
+
+/** Choosing a country moves to it straight away (and turns the VPN on if it was off). */
+export async function setVpnCountry(code: string): Promise<void> {
+  const wasOn = !!Vpn.status?.enabled;
+  startSwitch(code);
+  try {
+    await post('/vpn/country', { country: code });
+    if (!wasOn) await post('/vpn/state', { enabled: true });
+  } catch (e) {
+    Vpn.pending = null;
+    throw e;
+  }
   if (Vpn.status) Vpn.status.country = code;
   setTimeout(refreshVpn, 800);
 }
 
 export async function switchVpnServer(): Promise<void> {
-  Vpn.pending = 'on';
-  pendingSince = Date.now();
-  await post('/vpn/reconnect', {});
+  startSwitch(Vpn.status?.country || '');
+  try {
+    await post('/vpn/reconnect', {});
+  } catch (e) {
+    Vpn.pending = null;
+    throw e;
+  }
   setTimeout(refreshVpn, 800);
 }
 
@@ -241,10 +264,11 @@ export function vpnPanelUrl(): string {
  * blocked (on, but the tunnel failed: the kill switch holds Transmission back),
  * stale (the helper stopped reporting).
  */
-export function vpnState(): 'off' | 'on' | 'connecting' | 'disconnecting' | 'blocked' | 'stale' | 'none' {
+export function vpnState(): 'off' | 'on' | 'connecting' | 'switching' | 'disconnecting' | 'blocked' | 'stale' | 'none' {
   if (!Vpn.installed || !Vpn.status) return 'none';
   if (Vpn.stale) return 'stale';
   if (Vpn.pending === 'off') return 'disconnecting';
+  if (Vpn.pending === 'switch') return 'switching';
   if (Vpn.pending === 'on' && !Vpn.status.connected) return 'connecting';
   if (!Vpn.status.enabled) return 'off';
   if (Vpn.status.connected) return 'on';
@@ -254,6 +278,6 @@ export function vpnState(): 'off' | 'on' | 'connecting' | 'disconnecting' | 'blo
 
 /** What the switch should show: the requested state while a change is in progress. */
 export function vpnWanted(): boolean {
-  if (Vpn.pending) return Vpn.pending === 'on';
+  if (Vpn.pending) return Vpn.pending !== 'off';
   return !!Vpn.status?.enabled;
 }

@@ -240,6 +240,11 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**1.9.2**
+
+* Choosing a NordVPN country switches to it straight away ("Switching to …"), no need to press Switch server
+* A note under Port forwarding explains it has no effect while the VPN is on
+
 **1.9.1**
 
 * NordVPN on/off and Switch server work through a login proxy in front of Transmission (the proxy forwards `/vpn/` to the VPN helper)

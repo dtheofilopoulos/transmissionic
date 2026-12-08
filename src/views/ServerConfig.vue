@@ -432,6 +432,7 @@
                 <ion-toggle v-model="config['port-forwarding-enabled']"></ion-toggle>
               </span>
             </ion-item>
+            <p class="ion-padding-horizontal small port-hint" v-if="Vpn.status?.enabled">{{ Locale.vpn?.portForwardingHint }}</p>
 
             <div class="ion-padding small port-test">
               <ion-button size="default" :disabled="portTest.running" @click="testPort()">{{ portTest.running ? Locale.portTesting : Locale.testPort }}</ion-button>
@@ -603,7 +604,8 @@ export default defineComponent({
 
     const tabController = new TabController();
 
-    return { 
+    return {
+      Vpn, 
       Locale,
       LocaleController,
       Utils,

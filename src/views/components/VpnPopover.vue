@@ -76,10 +76,15 @@ export default defineComponent({
       return vpnState();
     },
     stateLabel(): string {
+      if (this.state === 'switching') {
+        const to = Vpn.switchTo ? this.countries.find((c) => c.code === Vpn.switchTo)?.name : '';
+        return to ? (this.t.switchingTo || 'Switching to {0}…').replace('{0}', to) : (this.t.switching || 'Switching…');
+      }
       return ({ on: this.t.protected, connecting: this.t.connecting, disconnecting: this.t.disconnecting, blocked: this.t.blocked, off: this.t.off, stale: this.t.helperDown } as Record<string, string>)[this.state] || '';
     },
     serverText(): string {
       const s = this.s;
+      if (Vpn.pending === 'switch') return '…';
       if (!s?.server) return '–';
       return (s.server_city ? s.server_city + ' · ' : '') + s.server;
     },
@@ -163,7 +168,7 @@ export default defineComponent({
 }
 .pill.on i { background: var(--ion-color-success); }
 .pill.blocked i, .pill.stale i { background: var(--ion-color-danger); }
-.pill.connecting i, .pill.disconnecting i {
+.pill.connecting i, .pill.switching i, .pill.disconnecting i {
   background: var(--ion-color-warning);
   animation: vpn-pulse 1.2s ease-in-out infinite;
 }
