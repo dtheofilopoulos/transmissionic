@@ -2298,3 +2298,9 @@ ion-alert.magnet-alert {
   outline: 2px solid var(--ion-color-primary);
   outline-offset: 1px;
 }
+
+/* iPhone and iPad (Ionic's iOS mode) add 10px after end-slot controls;
+   keep every switch, select and value on the same right edge as on desktop. */
+.ios ion-item > [slot="end"] {
+  margin-inline-end: 0;
+}

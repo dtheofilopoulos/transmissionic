@@ -39,7 +39,13 @@ function opts(): Record<string, any> {
   return (TransmissionRPC as any).options || {};
 }
 
+// Behind a login proxy that forwards /vpn/ to the helper, the
+// controls go through the page's own address: the proxy adds Transmission's
+// login, and it keeps working over HTTPS.
+let sameOrigin = false;
+
 function controlBase(): string {
+  if (sameOrigin) return window.location.origin;
   const o = opts();
   const port = Vpn.status?.api_port || 9095;
   return (o.https ? 'https' : 'http') + '://' + o.host + ':' + port;
@@ -89,7 +95,22 @@ export async function refreshVpn(): Promise<void> {
     Vpn.status = null;
     Vpn.countries = [];
   }
-  // 1. The control service: live status and the right to change things.
+  // 1a. The control service through the page's own address (login proxy).
+  try {
+    const s = await getJson(window.location.origin + '/vpn/status', 3000);
+    if (s && typeof s.enabled === 'boolean') {
+      sameOrigin = true;
+      Vpn.status = s;
+      Vpn.installed = true;
+      Vpn.controllable = true;
+      Vpn.stale = false;
+      return;
+    }
+  } catch (e) {
+    // not behind a proxy that forwards /vpn/
+  }
+  sameOrigin = false;
+  // 1b. The control service on its own port.
   if (Vpn.status?.api_port) {
     try {
       Vpn.status = await getJson(controlBase() + '/vpn/status', 3000);

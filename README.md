@@ -240,6 +240,14 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**1.9.1**
+
+* NordVPN on/off and Switch server work through a login proxy in front of Transmission (the proxy forwards `/vpn/` to the VPN helper)
+* Switches in Server settings and elsewhere line up on iPhone and iPad
+* Click the status bar speeds to switch between Mb/s and MB/s
+* Taller, wider box for pasting magnet links
+* Download folder prefilled from Transmission's setting; relative paths caught before they reach Transmission
+
 **1.9.0**
 
 * New logo, and Sort moved into the header
