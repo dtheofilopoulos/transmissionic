@@ -2446,3 +2446,8 @@ body:not(.dark) .torrent .label-chip { color: var(--ion-color-primary-shade); }
 
 /* A sideways swipe opens the side menu; it must not go Back in the browser */
 html, body { overscroll-behavior-x: none; }
+
+/* Less motion when the device asks for it (also saves a little battery) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

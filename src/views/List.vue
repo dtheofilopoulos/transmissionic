@@ -388,16 +388,18 @@ export default defineComponent({
       const removed = this.privateState.removed;
       const selection = this.privateState.selection;
 
+      // Sets: id lookups stay fast with thousands of torrents
       if(this.filterIds.length>0){
-        list = _.filter(list, (o) => {
-          return this.filterIds.includes(o.id)
-        });
+        const only = new Set(this.filterIds);
+        list = _.filter(list, (o) => only.has(o.id));
       }
 
       // Filter list by selected filter
+      const removedSet = new Set(removed);
+      const selectedSet = new Set(selection);
       list = _.filter(list, function(o) {
-        if(removed.includes(o.id)) return false; // Don't list removed torrents
-        return filter==9 ? selection.includes(o.id) : Utils.getTorrentFilters(o).includes(filter)
+        if(removedSet.has(o.id)) return false; // Don't list removed torrents
+        return filter==9 ? selectedSet.has(o.id) : Utils.getTorrentFilters(o).includes(filter)
       });
 
       // Filter list by search value
@@ -491,7 +493,7 @@ export default defineComponent({
     paletteTorrents(): Array<Command> {
       const section = LocaleController.getPlural("torrent", 2);
       return (this.torrentList as Array<any>)
-        .filter((t) => !this.privateState.removed.includes(t.id))
+        .filter((t) => !this.privateState.removed.includes(t.id)) // removed: a handful at most
         .map((t) => ({
           section,
           label: t.name,
@@ -847,7 +849,8 @@ export default defineComponent({
         })
     },
     getTorrentsByIds(torrentIds: Array<number>): Array<any>{
-      return _.filter(this.torrentList, function (o) { return torrentIds.includes(o.id) })
+      const wanted = new Set(torrentIds);
+      return _.filter(this.torrentList, function (o) { return wanted.has(o.id) })
     },
     selectTorrent(torrentId: number, remove=true){
       if(!this.privateState.selection.includes(torrentId)){

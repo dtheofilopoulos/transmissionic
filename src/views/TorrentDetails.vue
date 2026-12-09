@@ -231,6 +231,7 @@ export default defineComponent({
 
     this.loadDetails();
     this.privateState.refreshInterval = setInterval(() => {
+      if(document.hidden) return;
       if(!this.privateState.connectionStatus.loading && this.privateState.connectionStatus.error=="") { 
         this.loadDetails(true);
       }

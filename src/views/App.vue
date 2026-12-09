@@ -455,6 +455,13 @@ export default defineComponent({
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
+    // Back on screen: catch up straight away instead of waiting for the timer.
+    document.addEventListener("visibilitychange", () => {
+      if(!document.hidden && this.privateState.serverList.length>0 && !this.privateState.connectionStatus.loading) {
+        this.getTorrents(false, true);
+        Promise.resolve(TransmissionRPC.getSessionStats()).catch(() => { /* shown on the next round */ });
+      }
+    });
     Emitter.on('select-filter', (index: any) => {
       this.privateState.selectedFilter=index-1;
     })
@@ -510,6 +517,9 @@ export default defineComponent({
     setRefreshInterval() {
       clearInterval(this.privateState.refresh);
       this.privateState.refresh = setInterval(() => {
+        // Nothing is polled while the page is hidden (another tab, the phone
+        // locked, the app in the background): it's caught up on return.
+        if(document.hidden) return;
         if(!this.privateState.connectionStatus.loading && this.privateState.connectionStatus.error=="") { 
           this.getTorrents(false, true)
         }
@@ -544,8 +554,11 @@ export default defineComponent({
 
     getTorrentFilters() {
       this.privateState.torrentFilters = [];
-      this.privateState.torrentList.map((torrent: Record<string,any>) => {
-        if(this.activeIds.includes(torrent.id) || this.activeIds.length==0) {
+      // A Set: looking ids up in the list was quadratic (4 million steps per
+      // refresh with 2,000 torrents).
+      const active = new Set(this.activeIds);
+      this.privateState.torrentList.forEach((torrent: Record<string,any>) => {
+        if(active.size==0 || active.has(torrent.id)) {
           Utils.getTorrentFilters(torrent).forEach((filter) => {
             this.privateState.torrentFilters[filter] = this.privateState.torrentFilters[filter] ? this.privateState.torrentFilters[filter]+1 : 1;
           })
@@ -742,9 +755,8 @@ export default defineComponent({
       if(refresh){
         this.privateState.torrentList = _.unionBy(response.torrents, this.privateState.torrentList, 'id');
         if(response.removed.length>0){
-          this.privateState.torrentList = this.privateState.torrentList.filter(function(torrent) {
-            return !response.removed.includes(torrent.id);
-          });
+          const gone = new Set(response.removed);
+          this.privateState.torrentList = this.privateState.torrentList.filter((torrent: any) => !gone.has(torrent.id));
         }
         if(response.torrents.length>0 || response.removed.length>0){
           this.getTorrentFilters();

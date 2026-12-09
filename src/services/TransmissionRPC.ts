@@ -88,6 +88,7 @@ class TRPC {
   setFreeSpaceRefreshInterval(): void {
     clearInterval(freeSpaceRefreshInterval);
     freeSpaceRefreshInterval = setInterval(async () => {
+      if (document.hidden) return; // nothing to show while the page is hidden
       const response = await this.rpcCall("free-space",{path:this.sessionArguments["download-dir"]})
       if(response.result=="success"){
         this.sessionArguments["download-dir-free-space"]=response.arguments["size-bytes"];
@@ -98,7 +99,7 @@ class TRPC {
   async setSessionStatsRefreshInterval(): Promise<void> {
     this.statsHistory=[];
     clearInterval(sessionStatsRefreshInterval);
-    sessionStatsRefreshInterval = setInterval(() => this.getSessionStats(),10000);
+    sessionStatsRefreshInterval = setInterval(() => { if (!document.hidden) this.getSessionStats(); },10000);
     await this.getSessionStats();
   }
 
@@ -112,11 +113,15 @@ class TRPC {
     }
   }
 
+  /** Waits (up to 5 seconds) for a session setting to be loaded. */
   getSessionArgument(arg: string): Promise<any> {
     return new Promise( (resolutionFunc,rejectionFunc) => {
       let count=0;
       const interval = setInterval(() => {
         if(this.sessionArguments && typeof this.sessionArguments[arg]!="undefined"){
+          // The timer must stop here too: it used to keep firing 20 times a
+          // second for as long as the page stayed open.
+          clearInterval(interval);
           resolutionFunc(this.sessionArguments[arg]);
         }
         else if(count>=100){
@@ -287,11 +292,13 @@ class TRPC {
         resolve(result);
       }
 
+      let tries = 0;
       const check = () => {
         if(this.persistentData && this.persistentData[key]) res(this.persistentData[key]);
+        else if(++tries > 300) res([]); // gives up after 30 s instead of polling forever
       }
 
-       const interval = setInterval(check,100);
+      const interval = setInterval(check,100);
       check();
     })
   }

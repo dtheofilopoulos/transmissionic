@@ -242,6 +242,12 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.0.3**
+
+* Battery: no polling while the page is in the background; catches up on return
+* Fix: a timer left running 20 times a second after each Add Torrent screen; another that could poll forever
+* Faster filters and selections with thousands of torrents
+
 **2.0.2**
 
 * Phones: swipe right anywhere on the list to open the side menu, swipe left to close it
