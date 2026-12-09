@@ -71,10 +71,10 @@
           <!-- Automation: offered by the NordVPN Transmission package's helper -->
           <ion-list id="automation-list" v-if="vpnHas('rss')">
             <ion-list-header>{{ (Locale as any).rss?.section || 'Automation' }}</ion-list-header>
-            <ion-menu-toggle :auto-hide="false">
-              <ion-item @click="openRss()" lines="none" :detail="false" button>
-                <ion-icon slot="start" :icon="logoRss"></ion-icon>
-                <ion-label>{{ (Locale as any).rss?.menu || 'RSS feeds' }}</ion-label>
+            <ion-menu-toggle :auto-hide="false" v-for="m in automationMenu" :key="m.id">
+              <ion-item @click="openTool(m.id)" lines="none" :detail="false" button>
+                <ion-icon slot="start" :icon="m.icon"></ion-icon>
+                <ion-label>{{ m.label }}</ion-label>
               </ion-item>
             </ion-menu-toggle>
           </ion-list>
@@ -196,7 +196,11 @@ import {
   checkmarkCircleSharp,
   reloadOutline,
   reloadSharp,
-  logoRss
+  logoRss,
+  colorWandOutline,
+  searchOutline,
+  barChartOutline,
+  phonePortraitOutline
 } from 'ionicons/icons';
 import Settings from './Settings.vue'
 import ServerDetails from './ServerDetails.vue'
@@ -204,6 +208,10 @@ import List from './List.vue'
 import About from './About.vue'
 import TrackerHealth from './TrackerHealth.vue'
 import Rss from './Rss.vue'
+import Auto from './Auto.vue'
+import Search from './Search.vue'
+import Usage from './Usage.vue'
+import Shortcuts from './Shortcuts.vue'
 import { vpnHas } from '../services/Vpn'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -452,6 +460,7 @@ export default defineComponent({
     Emitter.on('about', this.openAboutModal);
     Emitter.on('tracker-health', this.openTrackerHealth);
     Emitter.on('rss-feeds', this.openRss);
+    Emitter.on('open-tool', (id: any) => { this.openTool(id) });
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
@@ -490,6 +499,17 @@ export default defineComponent({
           .map((t) => t.id);
       }
       return this.privateState.selectedIds;
+    },
+    // Tools offered by the helper: only what the installed version has
+    automationMenu: function(): Array<{ id: string; label: string; icon: string }> {
+      const L: any = Locale;
+      return [
+        { id: 'rss', label: L.rss?.menu || 'RSS feeds', icon: logoRss, has: 'rss' },
+        { id: 'auto', label: L.auto?.menu || 'Sorting & cleanup', icon: colorWandOutline, has: 'automation' },
+        { id: 'search', label: L.search?.menu || 'Search', icon: searchOutline, has: 'search' },
+        { id: 'usage', label: L.usage?.menu || 'Usage', icon: barChartOutline, has: 'usage' },
+        { id: 'shortcuts', label: L.shortcuts?.menu || 'Shortcuts & widget', icon: phonePortraitOutline, has: 'shortcuts' },
+      ].filter((m) => vpnHas(m.has));
     },
     trackerList: function(): Record<string, any>[] {
       return this.sharedState.showTrackerList ? this.privateState.fullTrackerList : this.privateState.fullTrackerList.slice(0, this.privateState.displayTrackerCount)
@@ -648,6 +668,16 @@ export default defineComponent({
       }, { passive: true });
       main.addEventListener("touchend", () => { track = false; }, { passive: true });
       main.addEventListener("touchcancel", () => { track = false; }, { passive: true });
+    },
+
+    async openTool(id: string) {
+      if (id === 'rss') return this.openRss();
+      this.closeTrackerList();
+      const component = ({ auto: Auto, search: Search, usage: Usage, shortcuts: Shortcuts } as any)[id];
+      if (!component) return;
+      const modal = await modalController.create({ component });
+      modal.onDidDismiss().then(() => this.refresh(true));
+      return modal.present();
     },
 
     async openRss() {

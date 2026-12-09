@@ -299,6 +299,9 @@ import {
   cloudDownloadOutline,
   pulseOutline,
   logoRss,
+  colorWandOutline,
+  barChartOutline,
+  phonePortraitOutline,
 } from 'ionicons/icons';
 import CommandBar, { Command } from './components/CommandBar.vue';
 import ConnectionStatus from './components/ConnectionStatus.vue';
@@ -475,6 +478,10 @@ export default defineComponent({
         { section: go, label: L.settings, icon: settingsOutline, keys: ["Alt","S"], terms: "preferences", run: () => Emitter.emit("settings") },
         { section: go, label: L.trackerHealth, icon: pulseOutline, terms: "dead failing trackers", run: () => Emitter.emit("tracker-health") },
         ...(vpnHas('rss') ? [{ section: go, label: L.rss?.menu || "RSS feeds", icon: logoRss, terms: "rss feed automatic subscribe", run: () => Emitter.emit("rss-feeds") }] : []),
+        ...(vpnHas('search') ? [{ section: addS, label: L.search?.menu || "Search", icon: searchOutline, keys: ["Alt","F"], terms: "find prowlarr jackett indexer", run: () => Emitter.emit("open-tool", "search") }] : []),
+        ...(vpnHas('automation') ? [{ section: go, label: L.auto?.menu || "Sorting & cleanup", icon: colorWandOutline, terms: "jellyfin sort move cleanup remove ratio automation", run: () => Emitter.emit("open-tool", "auto") }] : []),
+        ...(vpnHas('usage') ? [{ section: go, label: L.usage?.menu || "Usage", icon: barChartOutline, terms: "statistics data traffic history chart", run: () => Emitter.emit("open-tool", "usage") }] : []),
+        ...(vpnHas('shortcuts') ? [{ section: go, label: L.shortcuts?.menu || "Shortcuts & widget", icon: phonePortraitOutline, terms: "siri shortcut widget", run: () => Emitter.emit("open-tool", "shortcuts") }] : []),
         { section: go, label: L.about.about, icon: helpCircleOutline, keys: ["Alt","A"], run: () => Emitter.emit("about") },
       ];
       const filters = ["all","active","downloading","seeding","completed","stopped"];

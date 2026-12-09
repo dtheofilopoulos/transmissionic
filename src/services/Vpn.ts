@@ -458,3 +458,8 @@ export async function vpnRequest(path: string, body?: Record<string, any>, ms = 
     clearTimeout(t);
   }
 }
+
+/** The helper's control address, for links that leave this page (Shortcuts, widgets). */
+export function vpnControlBase(): string {
+  return controlBase();
+}

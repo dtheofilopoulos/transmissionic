@@ -2451,3 +2451,15 @@ html, body { overscroll-behavior-x: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Automation rules: label → folder, and cleanup conditions, on one line */
+.auto-rule ion-input { --padding-start: 0; flex: 1 1 auto; min-width: 0; }
+.auto-rule .auto-label { flex: 0 1 34%; }
+.auto-rule .auto-num { flex: 0 0 64px; }
+.auto-arrow { color: var(--ion-color-medium); padding: 0 8px; }
+.auto-clean ion-checkbox { margin-inline: 8px 4px; flex: 0 0 auto; }
+.auto-files { color: var(--ion-color-medium); white-space: nowrap; }
+.auto-test { flex: 1; align-self: center; color: var(--ion-color-medium); }
+.search-title { line-height: 1.3; }
+.search-seeds { color: var(--ion-color-success-shade); font-weight: 600; }
+.search-seeds.none { color: var(--ion-color-medium); font-weight: 400; }

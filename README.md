@@ -48,6 +48,7 @@
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * With that package, also: **RSS feeds** checked on the NAS (side menu → Automation), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
+* And: **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **search** through Prowlarr or Jackett, **usage history**, **Siri Shortcuts** and a **widget page**
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -241,6 +242,10 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.1.0**
+
+* With NordVPN Transmission 2.1: Sorting & cleanup (Jellyfin sorting, pause while streaming, cleanup rules), Search (Prowlarr, Jackett), Usage history, Siri Shortcuts and a widget page
 
 **2.0.3**
 
