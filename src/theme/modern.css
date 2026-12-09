@@ -2443,3 +2443,6 @@ ion-list-header ion-button { margin-inline-end: 8px; }
 
 /* Label chips: the tinted chip needs the deeper blue for readable text */
 body:not(.dark) .torrent .label-chip { color: var(--ion-color-primary-shade); }
+
+/* A sideways swipe opens the side menu; it must not go Back in the browser */
+html, body { overscroll-behavior-x: none; }

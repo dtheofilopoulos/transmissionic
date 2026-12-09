@@ -454,6 +454,7 @@ export default defineComponent({
     Emitter.on('rss-feeds', this.openRss);
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
+    this.swipeToOpenMenu();
     Emitter.on('select-filter', (index: any) => {
       this.privateState.selectedFilter=index-1;
     })
@@ -590,6 +591,50 @@ export default defineComponent({
           this.refresh(false)
         })
       return modal.present();
+    },
+
+    /**
+     * Swipe right anywhere on the page opens the side menu on phones. Ionic's
+     * own gesture only starts at the screen's left edge, which Safari on
+     * iPhone keeps for its Back gesture.
+     */
+    swipeToOpenMenu() {
+      const main = document.getElementById("main-content");
+      if (!main) return;
+      let x0 = 0, y0 = 0, t0 = 0, track = false;
+      // Places where a sideways drag means something else
+      const busy = (el: EventTarget | null) => !!(el as Element | null)?.closest?.(
+        "input, textarea, select, ion-input, ion-textarea, ion-range, ion-toggle, ion-segment, ion-select, " +
+        ".files, .piece-map, .speed-graph, canvas, [data-no-swipe]"
+      ) || hasSideScroll(el as Element | null);
+      const hasSideScroll = (el: Element | null): boolean => {
+        for (let e = el; e && e !== main; e = e.parentElement) {
+          const cs = getComputedStyle(e);
+          if ((cs.overflowX === "auto" || cs.overflowX === "scroll") && e.scrollWidth > e.clientWidth + 2 && e.scrollLeft > 0) return true;
+        }
+        return false;
+      };
+      main.addEventListener("touchstart", (e: TouchEvent) => {
+        track = false;
+        if (e.touches.length !== 1 || !this.privateState.swipeEnabled) return;
+        if (document.querySelector("ion-split-pane.split-pane-visible")) return; // menu always shown
+        if (document.querySelector("ion-modal:not(.overlay-hidden), ion-popover:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-alert:not(.overlay-hidden)")) return;
+        if (busy(e.target)) return;
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); track = true;
+      }, { passive: true });
+      main.addEventListener("touchmove", async (e: TouchEvent) => {
+        if (!track) return;
+        const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+        if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { track = false; return; } // scrolling the list
+        if (dx < -12) { track = false; return; } // a swipe left
+        // Clearly sideways and far enough (or quick): open
+        if (dx > 70 && Math.abs(dy) < dx * 0.5 && Date.now() - t0 < 800) {
+          track = false;
+          if (!(await menuController.isOpen("left"))) menuController.open("left");
+        }
+      }, { passive: true });
+      main.addEventListener("touchend", () => { track = false; }, { passive: true });
+      main.addEventListener("touchcancel", () => { track = false; }, { passive: true });
     },
 
     async openRss() {

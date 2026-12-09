@@ -242,6 +242,10 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.0.2**
+
+* Phones: swipe right anywhere on the list to open the side menu, swipe left to close it
+
 **2.0.1**
 
 * One logo everywhere: side menu, browser tab and home-screen icon match the About page (and NordVPN Transmission)
