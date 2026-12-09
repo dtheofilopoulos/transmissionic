@@ -242,6 +242,10 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.0.1**
+
+* One logo everywhere: side menu, browser tab and home-screen icon match the About page (and NordVPN Transmission)
+
 **2.0.0**
 
 * Update now: with NordVPN Transmission 2.0, a new version installs on the NAS from the About page or the update notification, and the page reloads into it
