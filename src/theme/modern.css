@@ -2367,3 +2367,46 @@ ion-header ion-toolbar ion-menu-button.ios {
 ion-header ion-toolbar ion-menu-button.md {
   margin-inline-start: 8px;
 }
+
+/* Dialog buttons: side by side at the bottom right, at their natural width
+   (at least 80px, so "OK" isn't a sliver next to "Cancel"), on every
+   platform. iOS otherwise stacks them as full-width bars. The iPhone dialog
+   also gets the same plain card and left-aligned text as elsewhere. */
+ion-alert .alert-button-group,
+ion-alert .alert-button-group.alert-button-group-vertical {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+ion-alert .alert-button,
+ion-modal.location-alert .alert-button {
+  flex: 0 0 auto !important;
+  min-width: 80px !important;
+  max-width: none !important;
+  width: auto !important;
+  border: 0 !important;
+}
+ion-alert.ios {
+  --background: var(--ion-card-background, var(--ion-background-color));
+  --max-width: min(480px, calc(100vw - 32px));
+  --width: min(480px, calc(100vw - 32px));
+}
+ion-alert.ios .alert-head,
+ion-alert.ios .alert-message {
+  text-align: start;
+}
+ion-alert.ios .alert-button-inner {
+  justify-content: center;
+}
+
+/* Side panel on a phone slides over the page: its header is exactly as tall as
+   the page header (44px on iOS, plus the notch area), so the two dividing
+   lines and the logo and header icons line up. */
+ion-menu.ios:not(.menu-pane-visible) .brand {
+  height: calc(44px + var(--ion-safe-area-top, 0px));
+  padding-top: var(--ion-safe-area-top, 0px);
+}
+ion-menu.md:not(.menu-pane-visible) .brand {
+  height: calc(56px + var(--ion-safe-area-top, 0px));
+  padding-top: var(--ion-safe-area-top, 0px);
+}

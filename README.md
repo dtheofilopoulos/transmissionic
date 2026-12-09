@@ -240,6 +240,11 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**1.9.6**
+
+* Dialogs: Cancel and OK side by side at the bottom right at a comfortable size on every device (on iPhone they were full-width bars stacked on top of each other)
+* Side menu on phones: its header lines up with the page header, logo level with the header icons
+
 **1.9.5**
 
 * Alignment pass on phone and desktop: titles no longer run into the back button on iPhone, tabs share the width evenly (all five fit on a phone), every row, dropdown, switch, footnote and edge icon sits on the same lines
