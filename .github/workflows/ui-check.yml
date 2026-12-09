@@ -1,0 +1,80 @@
+name: UI check
+
+# Builds the web UI, serves it from a real Transmission and checks it in a
+# browser: no script errors, lists that line up, no serious accessibility
+# problems; desktop and phone, light and dark. Findings go to the run's
+# summary and screenshots to its artifacts. It never fails the run (and so
+# never sends a failure email): a problem here is something to look at, not
+# a reason to hold back a release.
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'public/**', 'tests/ui/**', 'package.json', 'package-lock.json', '.github/workflows/ui-check.yml']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Start Transmission with this build
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq transmission-daemon transmission-cli >/dev/null
+          sudo systemctl stop transmission-daemon || true
+          mkdir -p /tmp/tr
+          TRANSMISSION_WEB_HOME="$PWD/dist" transmission-daemon -g /tmp/tr -T -p 9091 -a '127.0.0.1' --logfile /tmp/tr/log
+          for i in $(seq 1 30); do curl -fs -o /dev/null http://127.0.0.1:9091/transmission/web/ && break; sleep 1; done
+          # A few torrents so the list isn't empty (magnets: no download needed)
+          for h in 0123456789abcdef0123456789abcdef01234567 89abcdef0123456789abcdef0123456789abcdef; do
+            transmission-remote 127.0.0.1:9091 -a "magnet:?xt=urn:btih:$h&dn=Example.$h" >/dev/null || true
+          done
+
+      - name: Browser checks
+        id: ui
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1 axe-core@4 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          set +e
+          SHOTS=shots node tests/ui/check.mjs 2>&1 | tee check.log
+          echo "status=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            if [ "${{ steps.ui.outputs.status }}" = "0" ]; then echo "### UI check: all passed"; else echo "### UI check: something to look at"; fi
+            echo '```'
+            cat check.log 2>/dev/null || echo "The check didn't run; see the step logs."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 14

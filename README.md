@@ -35,6 +35,7 @@
 * Shows free disk space when adding, and warns when a torrent won't fit
 * Remembers your download directories and pre-fills the last one used
 * Start, stop, verify, reannounce, move and delete one torrent or many (Shift-click selects a range)
+* Bulk changes for a selection: add, remove or replace labels, set the priority, move to the top or bottom of the queue. Filter by state, tracker or label, then Select all to act on just those
 * Choose and rename files, edit trackers, see peers with country flags
 * Search, filter by state, tracker or label, and sort by name, progress, status, speed, size and more
 * Labels: tag torrents (also when adding them) and filter by label from the sidebar
@@ -46,6 +47,7 @@
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
+* With that package, also: **RSS feeds** checked on the NAS (side menu → Automation), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -122,7 +124,7 @@ Copy the content of the extracted folder into Transmission's `public_html` folde
 * A customised `default.json` is kept across updates.
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
-The Web UI also checks GitHub for new releases (at most every 6 hours; can be turned off in Settings) and shows a notification. A web page can't write files on the server, so installing is always done by the script.
+The Web UI also checks GitHub for new releases (at most every 6 hours; can be turned off in Settings) and shows a notification. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (2.0 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
 
 # Using it
 
@@ -239,6 +241,14 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.0.0**
+
+* Update now: with NordVPN Transmission 2.0, a new version installs on the NAS from the About page or the update notification, and the page reloads into it
+* RSS feeds (side menu → Automation, or the command bar), checked on the NAS even with this page closed: words to look for and to skip, or a regular expression, a download folder and how often to check, with a live preview that follows your rules as you type
+* Bulk changes for a selection: labels (add, remove or replace), priority, top or bottom of the queue
+* Accessibility: readable contrast for links, labels and error text, names for every icon-only button, and icons that screen readers skip as decoration
+* Browser checks on every change (layout, script errors, accessibility) against a real Transmission, on desktop and phone, light and dark
 
 **1.9.6**
 

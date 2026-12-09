@@ -6,12 +6,16 @@
  * scripts/webui-updater.sh (e.g. from Synology's Task Scheduler), which also
  * writes `updater.json` next to index.html. When that file is present the UI
  * knows automatic updates are set up and tells the user so.
+ *
+ * With the NordVPN Transmission package installed, its helper (which runs as
+ * root on the NAS) can also install an update on request: "Update now".
  */
 import { reactive } from 'vue';
 import { isPlatform } from '@ionic/vue';
 import { Preferences } from '@capacitor/preferences';
 import { UserSettings } from './UserSettings';
 import { Locale } from './Locale';
+import { vpnHas, vpnRequest } from './Vpn';
 
 export const GITHUB_REPO = process.env.GITHUB_REPO || "dtheofilopoulos/Transmissionic";
 export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
@@ -45,7 +49,52 @@ export const Updates = {
     notes: "",
     // Info written by the server-side updater, if installed
     autoUpdate: null as null | Record<string, any>,
+    // "Update now" through the NordVPN package's helper
+    installing: false,
+    installStep: "",
+    installError: "",
   }),
+
+  /** Whether this NAS can install the update itself. */
+  canInstall(): boolean {
+    return this.isWebUI() && vpnHas("webui-update");
+  },
+
+  /** Installs the latest release on the NAS, then reloads the page. */
+  async install(): Promise<void> {
+    if (this.state.installing) return;
+    this.state.installing = true;
+    this.state.installError = "";
+    this.state.installStep = "checking";
+    try {
+      await vpnRequest("/vpn/webui/update", {});
+      const until = Date.now() + 5 * 60 * 1000;
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 1500));
+        let st: any;
+        try {
+          st = await vpnRequest("/vpn/webui");
+        } catch (e) {
+          if (Date.now() > until) throw e;
+          continue; // a slow answer while unpacking: ask again
+        }
+        this.state.installStep = st.step || "";
+        if (!st.running) {
+          if (st.error) throw new Error(st.error);
+          break;
+        }
+        if (Date.now() > until) throw new Error(Locale.updateTimeout || "The update is taking too long; check again in a minute.");
+      }
+      this.state.installStep = "reloading";
+      // Fresh index.html: the scripts it loads have new names in each build
+      const u = new URL(window.location.href);
+      u.searchParams.set("updated", Date.now().toString(36));
+      window.location.replace(u.toString());
+    } catch (e: any) {
+      this.state.installError = e?.message || String(e);
+      this.state.installing = false;
+    }
+  },
 
   isWebUI(): boolean {
     return !isPlatform("electron") && !isPlatform("capacitor");

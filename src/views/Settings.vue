@@ -7,7 +7,7 @@
         </ion-buttons>
         <ion-title>{{ Locale.settings }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button @click="saveSettings()" fill="clear">
+          <ion-button @click="saveSettings()" fill="clear" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" :ios="saveOutline" :md="saveSharp"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -83,7 +83,7 @@
           <ion-toggle v-model="sharedState.ipFlags"></ion-toggle>
         </ion-item>
         <div class="annotation">
-          * {{ Locale.formatString(Locale.useIpApi,'country.is') }} <a href="http://country.is/" target="_blank" rel="noopener"><ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon></a>
+          * {{ Locale.formatString(Locale.useIpApi,'country.is') }} <a href="http://country.is/" target="_blank" rel="noopener" aria-label="country.is" title="country.is"><ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon></a>
         </div>
       </ion-list>
 

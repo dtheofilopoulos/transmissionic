@@ -34,12 +34,13 @@
 /* ---- Light palette ------------------------------------------------------ */
 
 body:not(.dark) {
-  --ion-color-primary: #4a6cf7;
-  --ion-color-primary-rgb: 74,108,247;
+  /* Deep enough for 4.5:1 text contrast on the page and card backgrounds */
+  --ion-color-primary: #4363ee;
+  --ion-color-primary-rgb: 67,99,238;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255,255,255;
-  --ion-color-primary-shade: #415fd9;
-  --ion-color-primary-tint: #5c7bf8;
+  --ion-color-primary-shade: #3b57d1;
+  --ion-color-primary-tint: #5673f0;
   --ion-color-success: #10b981;
   --ion-color-success-rgb: 16,185,129;
   --ion-color-success-contrast: #ffffff;
@@ -52,18 +53,18 @@ body:not(.dark) {
   --ion-color-warning-contrast-rgb: 0,0,0;
   --ion-color-warning-shade: #d88b0a;
   --ion-color-warning-tint: #f6a623;
-  --ion-color-danger: #ef4444;
-  --ion-color-danger-rgb: 239,68,68;
+  --ion-color-danger: #dc2626;
+  --ion-color-danger-rgb: 220,38,38;
   --ion-color-danger-contrast: #ffffff;
   --ion-color-danger-contrast-rgb: 255,255,255;
-  --ion-color-danger-shade: #d23c3c;
-  --ion-color-danger-tint: #f15757;
-  --ion-color-medium: #64748b;
-  --ion-color-medium-rgb: 100,116,139;
+  --ion-color-danger-shade: #c22121;
+  --ion-color-danger-tint: #e03c3c;
+  --ion-color-medium: #5f6e84;
+  --ion-color-medium-rgb: 95,110,132;
   --ion-color-medium-contrast: #ffffff;
   --ion-color-medium-contrast-rgb: 255,255,255;
-  --ion-color-medium-shade: #58667a;
-  --ion-color-medium-tint: #748297;
+  --ion-color-medium-shade: #546174;
+  --ion-color-medium-tint: #6f7d90;
   --ion-color-light: #f3f5f9;
   --ion-color-light-rgb: 243,245,249;
   --ion-color-light-contrast: #0f172a;
@@ -2410,3 +2411,35 @@ ion-menu.md:not(.menu-pane-visible) .brand {
   height: calc(56px + var(--ion-safe-area-top, 0px));
   padding-top: var(--ion-safe-area-top, 0px);
 }
+
+/* ---- RSS feeds ----------------------------------------------------------- */
+.rss-intro {
+  margin: 0 16px var(--s2);
+  color: var(--ion-color-medium);
+}
+.rss-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding-top: var(--s2);
+  padding-bottom: var(--s2);
+}
+.rss-actions ion-button { margin: 0; }
+.rss-help {
+  margin: var(--s1) 0 var(--s2);
+  color: var(--ion-color-medium);
+}
+.rss-err { color: var(--ion-color-danger) !important; }
+.rss-miss ion-label { opacity: .55; }
+.rss-login-state ion-icon[slot="start"] { margin-inline-end: var(--s3); }
+ion-list-header ion-button { margin-inline-end: 8px; }
+
+/* Bulk labels: four buttons wrap onto two rows on narrow screens */
+.bulk-alert .alert-button-group { flex-wrap: wrap; }
+.rss-open { cursor: pointer; border-radius: var(--r-sm, 6px); }
+.rss-open:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+.rss-row:hover .th-host { color: var(--ion-color-primary); }
+
+/* Label chips: the tinted chip needs the deeper blue for readable text */
+body:not(.dark) .torrent .label-chip { color: var(--ion-color-primary-shade); }

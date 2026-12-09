@@ -73,7 +73,7 @@
 
     <div :class="{'no-fab':tabController.state.selectedTab!=3}">
       <ion-fab vertical="bottom" horizontal="end" slot="fixed" @click="addTracker()">
-        <ion-fab-button>
+        <ion-fab-button :aria-label="Locale.addTracker" :title="Locale.addTracker">
           <ion-icon :icon="add"></ion-icon>
         </ion-fab-button>
       </ion-fab>

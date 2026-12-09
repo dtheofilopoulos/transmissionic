@@ -31,17 +31,26 @@
         <ion-button size="default" @click="checkForUpdates()" :disabled="updates.checking">{{ Locale.checkUpdates }}</ion-button>
 
         <p v-if="updates.error">{{ updates.error }}</p>
-        <p v-else-if="updates.available">
-          <strong>{{formatText(Locale.updateAvailable).before}}</strong>
-          <a :href="updates.url" target="_blank" rel="noopener">{{updates.latest}}</a>
-          <strong>{{formatText(Locale.updateAvailable).after}}</strong>
-        </p>
+        <template v-else-if="updates.available">
+          <p>
+            <strong>{{formatText(Locale.updateAvailable).before}}</strong>
+            <a :href="updates.url" target="_blank" rel="noopener">{{updates.latest}}</a>
+            <strong>{{formatText(Locale.updateAvailable).after}}</strong>
+          </p>
+          <template v-if="canInstall">
+            <ion-button size="default" color="success" @click="install()" :disabled="updates.installing">
+              <ion-spinner v-if="updates.installing" name="crescent" slot="start"></ion-spinner>
+              {{ updates.installing ? installLabel : Locale.updateNow }}
+            </ion-button>
+            <p v-if="updates.installError" class="install-error">{{ updates.installError }}</p>
+          </template>
+        </template>
         <p v-else-if="updates.checked">{{ Locale.upToDate }}</p>
 
         <p v-if="updates.autoUpdate" class="small">
           {{ Locale.formatString(Locale.autoUpdateOn, updates.autoUpdate.installed || appVersion, lastRun) }}
         </p>
-        <p v-else class="small">
+        <p v-else-if="!canInstall" class="small">
           {{ Locale.autoUpdateOff }}
           <a :href="setupUrl" target="_blank" rel="noopener">{{ Locale.howToSetUp }}</a>
         </p>
@@ -61,7 +70,8 @@ import {
   IonButton,
   IonButtons,
   IonPage,
-  IonBackButton
+  IonBackButton,
+  IonSpinner
 } from '@ionic/vue';
 import { defineComponent } from 'vue';
 import { Locale } from "../services/Locale";
@@ -84,7 +94,8 @@ export default defineComponent({
     IonButton,
     IonButtons,
     IonPage,
-    IonBackButton
+    IonBackButton,
+    IonSpinner
   },
   setup() {
     Utils.pushState();
@@ -113,6 +124,13 @@ export default defineComponent({
       const t = this.updates.autoUpdate && this.updates.autoUpdate.lastRun;
       return t ? Utils.secondsToDate(t) : "";
     },
+    canInstall: function(): boolean {
+      return Updates.canInstall();
+    },
+    installLabel: function(): string {
+      const steps: Record<string, string> = (Locale as any).updateSteps || {};
+      return steps[this.updates.installStep] || steps.checking || "Updating…";
+    },
     isWebUI: function() {
       return !isPlatform("electron") && !isPlatform("capacitor")
     }
@@ -131,6 +149,9 @@ export default defineComponent({
     },
     async checkForUpdates() {
       await Updates.check();
+    },
+    install() {
+      Updates.install();
     }
   },
 });
@@ -142,7 +163,7 @@ h4 {
 }
 .small {
   font-size: var(--t-meta);
-  opacity: 0.8;
+  color: var(--ion-color-medium);
 }
 /* Text starts where the row labels start on the other screens. */
 .about {
@@ -151,6 +172,18 @@ h4 {
 }
 .updates ion-button {
   margin-inline: 0;
+}
+.updates ion-button + p,
+.updates p + ion-button {
+  margin-top: var(--s2);
+}
+.updates ion-spinner {
+  width: 16px;
+  height: 16px;
+  margin-inline-end: 8px;
+}
+.install-error {
+  color: var(--ion-color-danger);
 }
 .app-details {
   text-align: center;

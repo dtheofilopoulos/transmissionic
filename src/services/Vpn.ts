@@ -34,6 +34,8 @@ export interface VpnStatus {
   tx_bytes?: number;
   server_country?: string;
   error?: string;
+  /** What the helper offers beyond on/off and countries (newer helpers). */
+  features?: string[];
   transmission: { found: boolean; kind?: string; bound: boolean; notice?: string };
   updated: string;
 }
@@ -425,4 +427,29 @@ export function vpnState(): 'off' | 'on' | 'connecting' | 'switching' | 'disconn
 export function vpnWanted(): boolean {
   if (Vpn.pending) return Vpn.pending !== 'off';
   return !!Vpn.status?.enabled;
+}
+
+/** Whether the installed helper offers a feature (such as "rss"). */
+export function vpnHas(feature: string): boolean {
+  return Vpn.controllable && !!Vpn.status?.features?.includes(feature);
+}
+
+/** A JSON request to the helper's control service, with its error message on failure. */
+export async function vpnRequest(path: string, body?: Record<string, any>, ms = POST_TIMEOUT): Promise<any> {
+  const url = controlBase() + path;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(url, body === undefined
+      ? { headers: headers(false, isTransmissionHost(url), true), cache: 'no-store', signal: ctl.signal }
+      : { method: 'POST', headers: headers(true, isTransmissionHost(url), true), body: JSON.stringify(body), signal: ctl.signal });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+    return j;
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw new Error(vpnText('noAnswer') || 'The NAS didn\'t answer. Try again.');
+    throw e;
+  } finally {
+    clearTimeout(t);
+  }
 }

@@ -10,7 +10,6 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 
 import { FileHandler } from "./services/FileHandler";
 import { Shortcuts } from "./services/Shortcuts";
-import { Locale } from "./services/Locale";
 import { Utils } from "./services/Utils";
 
 /* Core CSS required for Ionic components to work properly */
@@ -67,3 +66,20 @@ Utils.backButtonHandle();
 router.isReady().then(() => {
   app.mount('#app');
 });
+// Icons next to text are decoration: screen readers read the text, not an
+// unnamed image for every icon. Icons that carry meaning on their own get an
+// aria-label where they're used, and those are left alone.
+function hideDecorativeIcons(root: ParentNode): void {
+  root.querySelectorAll('ion-icon:not([aria-label]):not([aria-hidden])').forEach((el) => el.setAttribute('aria-hidden', 'true'));
+}
+hideDecorativeIcons(document);
+new MutationObserver((records) => {
+  for (const r of records) {
+    r.addedNodes.forEach((n) => {
+      if (n.nodeType !== 1) return;
+      const el = n as Element;
+      if (el.tagName === 'ION-ICON' && !el.hasAttribute('aria-label') && !el.hasAttribute('aria-hidden')) el.setAttribute('aria-hidden', 'true');
+      else hideDecorativeIcons(el);
+    });
+  }
+}).observe(document.documentElement, { childList: true, subtree: true });

@@ -67,6 +67,17 @@
               </ion-item>
             </ion-menu-toggle>
           </ion-list>
+
+          <!-- Automation: offered by the NordVPN Transmission package's helper -->
+          <ion-list id="automation-list" v-if="vpnHas('rss')">
+            <ion-list-header>{{ (Locale as any).rss?.section || 'Automation' }}</ion-list-header>
+            <ion-menu-toggle :auto-hide="false">
+              <ion-item @click="openRss()" lines="none" :detail="false" button>
+                <ion-icon slot="start" :icon="logoRss"></ion-icon>
+                <ion-label>{{ (Locale as any).rss?.menu || 'RSS feeds' }}</ion-label>
+              </ion-item>
+            </ion-menu-toggle>
+          </ion-list>
         </ion-content>
 
         <!-- Tracker list -->
@@ -132,6 +143,7 @@
 import { defineComponent,computed } from 'vue';
 import { 
   modalController,
+  toastController,
   menuController,
   IonApp, 
   IonContent, 
@@ -183,13 +195,16 @@ import {
   checkmarkCircleOutline,
   checkmarkCircleSharp,
   reloadOutline,
-  reloadSharp
+  reloadSharp,
+  logoRss
 } from 'ionicons/icons';
 import Settings from './Settings.vue'
 import ServerDetails from './ServerDetails.vue'
 import List from './List.vue'
 import About from './About.vue'
 import TrackerHealth from './TrackerHealth.vue'
+import Rss from './Rss.vue'
+import { vpnHas } from '../services/Vpn'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
@@ -354,7 +369,9 @@ export default defineComponent({
       settingsOutline,
       settingsSharp,
       helpCircleOutline,
-      helpCircleSharp
+      helpCircleSharp,
+      logoRss,
+      vpnHas
     }
   },
   watch: {
@@ -390,11 +407,25 @@ export default defineComponent({
     SplashScreen.hide();
     document.body.classList.toggle("loading",false);
 
-    Updates.checkInBackground((version: string) => {
-      Toast.show({
-        text: Locale.formatString(Locale.updateAvailable, version) as string,
-        duration: "long"
+    Updates.checkInBackground(async (version: string) => {
+      const text = Locale.formatString(Locale.updateAvailable, version) as string;
+      // The VPN status loads in parallel: give it a moment to tell whether
+      // the NAS can install the update itself.
+      for (let i = 0; i < 20 && !Updates.canInstall(); i++) await new Promise((r) => setTimeout(r, 500));
+      if (!Updates.canInstall()) {
+        Toast.show({ text, duration: "long" });
+        return;
+      }
+      const toast = await toastController.create({
+        message: text,
+        duration: 15000,
+        position: "bottom",
+        buttons: [
+          { text: Locale.updateNow || "Update now", handler: () => { Updates.install(); this.openAboutModal(); } },
+          { text: Locale.actions.cancel, role: "cancel" },
+        ],
       });
+      toast.present();
     });
   },
   created() {
@@ -420,6 +451,7 @@ export default defineComponent({
     Emitter.on('swipe-enabled', (value: any) => this.privateState.swipeEnabled=value );
     Emitter.on('about', this.openAboutModal);
     Emitter.on('tracker-health', this.openTrackerHealth);
+    Emitter.on('rss-feeds', this.openRss);
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     Emitter.on('select-filter', (index: any) => {
@@ -557,6 +589,13 @@ export default defineComponent({
         .then(() => {
           this.refresh(false)
         })
+      return modal.present();
+    },
+
+    async openRss() {
+      this.closeTrackerList();
+      const modal = await modalController.create({ component: Rss });
+      modal.onDidDismiss().then(() => this.refresh(true));
       return modal.present();
     },
 

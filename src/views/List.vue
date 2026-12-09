@@ -124,17 +124,17 @@
 
       <template v-slot:fab>
         <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-          <ion-fab-button>
+          <ion-fab-button :aria-label="Locale.addTorrent" :title="Locale.addTorrent">
             <ion-icon :icon="add"></ion-icon>
           </ion-fab-button>
           <ion-fab-list side="top">
-            <ion-fab-button color="light" :data-desc="Locale.torrentFile" @click="inputFile()">
+            <ion-fab-button color="light" :data-desc="Locale.torrentFile" :aria-label="Locale.torrentFile" @click="inputFile()">
               <ion-icon :ios="documentOutline" :md="documentSharp"></ion-icon>
             </ion-fab-button>
-            <ion-fab-button color="light" :data-desc="Locale.magnet" @click="inputMagnet()">
+            <ion-fab-button color="light" :data-desc="Locale.magnet" :aria-label="Locale.magnet" @click="inputMagnet()">
               <ion-icon :ios="magnetOutline" :md="magnetSharp"></ion-icon>
             </ion-fab-button>
-            <ion-fab-button color="light" data-desc="URL" @click="inputURL()">
+            <ion-fab-button color="light" data-desc="URL" aria-label="URL" @click="inputURL()">
               <ion-icon :ios="linkOutline" :md="linkSharp"></ion-icon>
             </ion-fab-button>
           </ion-fab-list>
@@ -298,6 +298,7 @@ import {
   swapVerticalOutline as sortIcon,
   cloudDownloadOutline,
   pulseOutline,
+  logoRss,
 } from 'ionicons/icons';
 import CommandBar, { Command } from './components/CommandBar.vue';
 import ConnectionStatus from './components/ConnectionStatus.vue';
@@ -309,7 +310,7 @@ import Torrent from './components/Torrent.vue'
 import OrderPopover from './components/OrderPopover.vue'
 import StatsPopover from './components/StatsPopover.vue'
 import VpnPopover from './components/VpnPopover.vue'
-import { Vpn, vpnState, vpnWanted, startVpnPolling, setVpnEnabled } from '../services/Vpn'
+import { Vpn, vpnState, vpnWanted, vpnHas, startVpnPolling, setVpnEnabled } from '../services/Vpn'
 import { shieldCheckmarkOutline, shieldOutline, shieldHalfOutline } from 'ionicons/icons'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -471,6 +472,7 @@ export default defineComponent({
         { section: go, label: L.serverInformation, icon: informationCircleOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
         { section: go, label: L.settings, icon: settingsOutline, keys: ["Alt","S"], terms: "preferences", run: () => Emitter.emit("settings") },
         { section: go, label: L.trackerHealth, icon: pulseOutline, terms: "dead failing trackers", run: () => Emitter.emit("tracker-health") },
+        ...(vpnHas('rss') ? [{ section: go, label: L.rss?.menu || "RSS feeds", icon: logoRss, terms: "rss feed automatic subscribe", run: () => Emitter.emit("rss-feeds") }] : []),
         { section: go, label: L.about.about, icon: helpCircleOutline, keys: ["Alt","A"], run: () => Emitter.emit("about") },
       ];
       const filters = ["all","active","downloading","seeding","completed","stopped"];
@@ -949,6 +951,22 @@ export default defineComponent({
           text: Locale.actions.setLocation,
           handler: () => this.setLocation(selection)
         },
+        ...(TransmissionRPC.supportsLabels() ? [{
+          text: Locale.bulk?.labels || "Labels…",
+          handler: () => { this.bulkLabels(selection); }
+        }] : []),
+        {
+          text: Locale.bulk?.priority || "Priority…",
+          handler: () => { this.bulkPriority(selection); }
+        },
+        {
+          text: Locale.bulk?.queueTop || "Move to top of queue",
+          handler: () => this.torrentAction("queue-move-top", selection)
+        },
+        {
+          text: Locale.bulk?.queueBottom || "Move to bottom of queue",
+          handler: () => this.torrentAction("queue-move-bottom", selection)
+        },
         {
           text: Locale.actions.openInExplorer,
           handler: () => {
@@ -975,7 +993,7 @@ export default defineComponent({
       ];
 
       if(!isPlatform("electron") || selection.length>1){
-        buttons.splice(7, 1);
+        buttons = buttons.filter((b) => b.text !== Locale.actions.openInExplorer);
       }
 
       const actionSheet = await actionSheetController
@@ -984,6 +1002,72 @@ export default defineComponent({
           buttons
         });
       return actionSheet.present();
+    },
+    async bulkLabels(torrentIds: Array<number>) {
+      const list = this.getTorrentsByIds(torrentIds);
+      const B = Locale.bulk || {};
+      // Labels every selected torrent already has
+      const common = (list[0]?.labels || []).filter((l: string) => list.every((t: any) => (t.labels || []).includes(l)));
+      const parse = (v: string) => Array.from(new Set((v || "").split(",").map((x) => x.trim()).filter(Boolean)));
+      const apply = async (labels: string[], mode: "add"|"remove"|"replace") => {
+        try {
+          if(mode=="replace"){
+            await TransmissionRPC.torrentAction("set", torrentIds, { labels });
+          }
+          else {
+            // One call per distinct result, so torrents keep their other labels
+            const groups: Record<string, number[]> = {};
+            for(const t of list){
+              const cur: string[] = t.labels || [];
+              const next = mode=="add" ? Array.from(new Set([...cur, ...labels])) : cur.filter((l) => !labels.includes(l));
+              (groups[JSON.stringify(next)] = groups[JSON.stringify(next)] || []).push(t.id);
+            }
+            for(const [k, ids] of Object.entries(groups)){
+              await TransmissionRPC.torrentAction("set", ids, { labels: JSON.parse(k) });
+            }
+          }
+          Emitter.emit("refresh", true);
+        }
+        catch(e: any) {
+          Utils.responseToast(e?.message || String(e));
+        }
+      };
+      const alert = await alertController.create({
+        header: Locale.labels || "Labels",
+        subHeader: list.length + " " + LocaleController.getPlural("torrent", list.length),
+        message: B.labelsHelp || "Separate labels with commas.",
+        inputs: [{ name: "labels", type: "text", value: common.join(", "), placeholder: "movies, 4k" }],
+        cssClass: "bulk-alert",
+        buttons: [
+          { text: Locale.actions.cancel, role: "cancel" },
+          { text: B.removeThese || "Remove", handler: (d: any) => { apply(parse(d.labels), "remove"); } },
+          { text: B.addThese || "Add", handler: (d: any) => { apply(parse(d.labels), "add"); } },
+          { text: B.replace || "Replace", handler: (d: any) => { apply(parse(d.labels), "replace"); } },
+        ],
+      });
+      return alert.present();
+    },
+    async bulkPriority(torrentIds: Array<number>) {
+      const list = this.getTorrentsByIds(torrentIds);
+      const P = (Locale as any).priority || {};
+      const same = list.every((t: any) => t.bandwidthPriority === list[0]?.bandwidthPriority) ? list[0]?.bandwidthPriority : undefined;
+      const alert = await alertController.create({
+        header: P.priority || "Priority",
+        subHeader: list.length + " " + LocaleController.getPlural("torrent", list.length),
+        inputs: [[1, P.high || "High"], [0, P.normal || "Normal"], [-1, P.low || "Low"]].map(([v, l]) => ({
+          type: "radio" as const, label: l as string, value: v, checked: same === v,
+        })),
+        buttons: [
+          { text: Locale.actions.cancel, role: "cancel" },
+          { text: Locale.ok || "OK", handler: (v: any) => {
+            if(v === undefined) return;
+            TransmissionRPC.torrentAction("set", torrentIds, { bandwidthPriority: v })
+              .then(() => Emitter.emit("refresh", true))
+              .catch((e: any) => Utils.responseToast(e?.message || String(e)));
+          } },
+        ],
+      });
+      return alert.present();
     },
     async setLocation(torrentIds: Array<number>) {
       const list = this.getTorrentsByIds(torrentIds);
