@@ -11,11 +11,15 @@
         <ion-toggle slot="end" :checked="vpnWanted()" :disabled="!Vpn.controllable || busy || !!Vpn.pending"
           @ionChange="toggle($event)" :aria-label="t.useVpn"></ion-toggle>
       </ion-item>
-      <ion-item>
+      <ion-item v-if="Vpn.controllable">
+        <ion-label>{{ t.fastestServer }}</ion-label>
+        <ion-toggle slot="end" :checked="fastest" :disabled="busy || !!Vpn.pending"
+          @ionChange="fastestToggle($event)" :aria-label="t.fastestServer"></ion-toggle>
+      </ion-item>
+      <ion-item v-if="!Vpn.controllable || !fastest">
         <ion-label>{{ t.country }}</ion-label>
-        <ion-select v-if="Vpn.controllable" slot="end" interface="popover" :value="s?.country || ''"
-          :disabled="busy || !!Vpn.pending" @ionChange="country($event)" :aria-label="t.country">
-          <ion-select-option value="">{{ t.fastest }}</ion-select-option>
+        <ion-select v-if="Vpn.controllable" slot="end" interface="popover" :value="s?.country || undefined"
+          :placeholder="t.chooseCountry" :disabled="busy || !!Vpn.pending" @ionChange="country($event)" :aria-label="t.country">
           <ion-select-option v-for="c in countries" :key="c.code" :value="c.code">{{ c.name }}</ion-select-option>
         </ion-select>
         <span v-else slot="end" class="value">{{ countryName }}</span>
@@ -23,6 +27,14 @@
       <ion-item>
         <ion-label>{{ t.server }}</ion-label>
         <span slot="end" class="value">{{ serverText }}</span>
+      </ion-item>
+      <ion-item v-if="uptime">
+        <ion-label>{{ t.connectedFor }}</ion-label>
+        <span slot="end" class="value">{{ uptime }}</span>
+      </ion-item>
+      <ion-item v-if="uptime">
+        <ion-label>{{ t.throughVpn }}</ion-label>
+        <span slot="end" class="value">↓ {{ size(s.rx_bytes) }}&ensp;↑ {{ size(s.tx_bytes) }}</span>
       </ion-item>
       <ion-item>
         <ion-label>{{ t.address }}</ion-label>
@@ -39,28 +51,31 @@
     <p class="note warn" v-if="s?.transmission?.notice && s?.enabled">{{ s.transmission.notice }}</p>
     <p class="note" v-if="!Vpn.controllable">{{ readOnly }}</p>
 
-    <div class="actions" v-if="Vpn.controllable">
-      <ion-button fill="clear" size="small" :disabled="busy || !canSwitchServer()" @click="switchServer()">{{ t.switchServer }}</ion-button>
-      <ion-button fill="clear" size="small" :href="vpnPanelUrl()" target="_blank" rel="noopener">{{ t.allSettings }}</ion-button>
-    </div>
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
+import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption } from '@ionic/vue';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
-import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl, canSwitchServer } from '../../services/Vpn';
+import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, loadVpnCountries } from '../../services/Vpn';
+
+/** A country's flag from its two letters (GR → 🇬🇷), followed by a space. */
+function flag(cc?: string): string {
+  if (!cc || !/^[A-Z]{2}$/.test(cc)) return '';
+  return String.fromCodePoint(...[...cc].map((c) => 0x1F1A5 + c.charCodeAt(0))) + ' ';
+}
 
 export default defineComponent({
   name: 'VpnPopover',
-  components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton },
+  components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption },
   data() {
-    return { busy: false };
+    // picking: Fastest server switched off, waiting for a country to be chosen
+    return { busy: false, picking: false, now: Date.now(), clock: 0 as any };
   },
   setup() {
-    return { Vpn, Locale, vpnPanelUrl, vpnWanted, canSwitchServer };
+    return { Vpn, Locale, vpnWanted };
   },
   computed: {
     t(): Record<string, string> {
@@ -75,9 +90,14 @@ export default defineComponent({
     state(): string {
       return vpnState();
     },
+    /** The fastest server near you (no country), as requested or in use. */
+    fastest(): boolean {
+      if (this.picking) return false;
+      const code = Vpn.pending === 'switch' || (Vpn.pending === 'on' && Vpn.switchTo) ? Vpn.switchTo : (this.s?.country || '');
+      return !code;
+    },
     stateLabel(): string {
       if (this.state === 'switching') {
-        if (Vpn.pending === 'server') return this.t.switching || 'Switching…';
         const to = Vpn.switchTo ? this.countries.find((c) => c.code === Vpn.switchTo)?.name : '';
         return to ? (this.t.switchingTo || 'Switching to {0}…').replace('{0}', to) : (this.t.switching || 'Switching…');
       }
@@ -85,9 +105,13 @@ export default defineComponent({
     },
     serverText(): string {
       const s = this.s;
-      if (Vpn.pending === 'switch' || Vpn.pending === 'server') return '…';
+      if (Vpn.pending === 'switch') return '…';
       if (!s?.server) return '–';
-      return (s.server_city ? s.server_city + ' · ' : '') + s.server;
+      // The flag says the country, so: "🇬🇷 Athens · gr110"
+      const city = (s.server_city || '').split(',')[0].trim();
+      const host = s.server.replace(/\.nordvpn\.com$/, '');
+      return s.server_country ? flag(s.server_country) + (city ? city + ' · ' : '') + host
+        : (s.server_city ? s.server_city + ' · ' : '') + s.server;
     },
     countryName(): string {
       const code = this.s?.country;
@@ -100,14 +124,33 @@ export default defineComponent({
       if (tr.bound && this.s?.enabled) return this.t.usesVpn;
       return this.s?.enabled ? this.t.notYet : this.t.normalConnection;
     },
+    /** How long this connection has lasted (only while connected). */
+    uptime(): string {
+      const from = this.s?.connected && !Vpn.pending ? Date.parse(this.s?.connected_since || '') : NaN;
+      if (isNaN(from)) return '';
+      const sec = Math.max(0, Math.floor((this.now - from) / 1000));
+      const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+      const u = this.t;
+      if (d) return `${d} ${u.unitDay || 'd'} ${h} ${u.unitHour || 'h'}`;
+      if (h) return `${h} ${u.unitHour || 'h'} ${m} ${u.unitMinute || 'min'}`;
+      return m ? `${m} ${u.unitMinute || 'min'}` : (u.underMinute || 'under a minute');
+    },
     readOnly(): string {
       return (this.t.readOnly || '').replace('{0}', String(this.s?.api_port || 9095));
     },
   },
   mounted() {
     loadVpnCountries();
+    // Keeps "Connected for" current while the panel is open
+    this.clock = setInterval(() => { this.now = Date.now(); }, 15000);
+  },
+  unmounted() {
+    clearInterval(this.clock);
   },
   methods: {
+    size(n?: number): string {
+      return (Utils.formatBytes(n || 0, 1) as string) || '0 B';
+    },
     async run(fn: () => Promise<void>, undo?: () => void) {
       this.busy = true;
       try {
@@ -124,17 +167,29 @@ export default defineComponent({
       const el = ev.target as any;
       this.run(() => setVpnEnabled(on), () => { el.checked = vpnWanted(); });
     },
+    /** On: the fastest server near you, straight away. Off: choose a country. */
+    fastestToggle(ev: CustomEvent) {
+      const on = !!ev.detail.checked;
+      if (on === this.fastest || this.busy || Vpn.pending) return;
+      if (!on) {
+        this.picking = true; // nothing changes until a country is chosen
+        return;
+      }
+      this.picking = false;
+      if (!this.s?.country && this.s?.enabled) return; // already on the fastest
+      const el = ev.target as any;
+      this.run(() => setVpnCountry(''), () => { el.checked = this.fastest; });
+    },
     country(ev: CustomEvent) {
       const code = ev.detail.value || '';
       // Ionic also reports changes the app makes itself: only a new choice,
       // made while nothing else is under way, counts.
-      if (code === (this.s?.country || '') || this.busy || Vpn.pending) return;
+      if (!code || (code === (this.s?.country || '') && this.s?.enabled) || this.busy || Vpn.pending) return;
       const el = ev.target as any;
-      // On failure the picker goes back to the country actually in use.
-      this.run(() => setVpnCountry(code), () => { el.value = this.s?.country || ''; });
-    },
-    switchServer() {
-      this.run(() => switchVpnServer());
+      // Choosing a country connects to it (and turns the VPN on); on failure
+      // the picker goes back to the country actually in use.
+      this.run(() => setVpnCountry(code), () => { el.value = this.s?.country || undefined; });
+      this.picking = false;
     },
   },
 });
@@ -213,9 +268,5 @@ ion-select {
 }
 .note.bad { color: var(--ion-color-danger); }
 .note.warn { color: var(--ion-color-warning-shade, var(--ion-color-warning)); }
-.actions {
-  display: flex;
-  justify-content: space-between;
-  margin: var(--s3) calc(-1 * var(--s3)) calc(-1 * var(--s2));
-}
+
 </style>

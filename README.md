@@ -45,7 +45,7 @@
 * Server settings including seeding queue, default trackers, login protection and scripts
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
-* NordVPN status and controls (on/off, country, switch server) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
+* NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -82,7 +82,7 @@ Run it again (or pull `:latest` on a schedule) to update. For Transmission in Do
 
 ## NordVPN
 
-With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed, a shield in the status bar shows whether Transmission is protected; click it to turn the VPN on or off, pick a country or switch server. The updater task above also starts that package's root helper, so it needs no setup of its own.
+With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed, a shield in the status bar shows whether Transmission is protected; click it to turn the VPN on or off, and to use the fastest server near you or a country you choose (choosing one connects to it straight away). The updater task above also starts that package's root helper, so it needs no setup of its own.
 
 # Other installs
 
@@ -239,6 +239,12 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**1.9.4**
+
+* NordVPN: a Fastest server switch; turn it off to choose a country, which connects to it straight away (and turns the VPN on)
+* NordVPN: Switch server and All settings removed; choosing is all it takes
+* NordVPN: the server's flag, how long you've been connected and how much has gone through the VPN (NordVPN Transmission 1.3.2)
 
 **1.9.3**
 

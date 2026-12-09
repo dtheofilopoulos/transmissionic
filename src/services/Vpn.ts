@@ -29,12 +29,16 @@ export interface VpnStatus {
   exit_ip?: string;
   protected?: boolean;
   last_handshake_seconds?: number;
+  connected_since?: string;
+  rx_bytes?: number;
+  tx_bytes?: number;
+  server_country?: string;
   error?: string;
   transmission: { found: boolean; kind?: string; bound: boolean; notice?: string };
   updated: string;
 }
 
-type Pending = null | 'on' | 'off' | 'switch' | 'server';
+type Pending = null | 'on' | 'off' | 'switch';
 
 export const Vpn = reactive({
   installed: false,
@@ -42,8 +46,8 @@ export const Vpn = reactive({
   stale: false,
   status: null as VpnStatus | null,
   countries: [] as Array<{ code: string; name: string }>,
-  // A change the user asked for that the helper hasn't finished yet:
-  // 'switch' is a new country, 'server' is "Switch server".
+  // A change the user asked for that the helper hasn't finished yet
+  // ('switch' is a new country, or the fastest server).
   pending: null as Pending,
   // While switching: the server being left, and the country being switched to
   switchFrom: '',
@@ -169,8 +173,6 @@ function pendingDone(s: VpnStatus): boolean {
       return !s.enabled && !s.transmission?.bound;
     case 'switch':
       return age > 2500 && s.enabled && ((s.connected && (s.country || '') === Vpn.switchTo) || failed);
-    case 'server':
-      return age > 2500 && s.enabled && ((s.connected && !!s.server && (s.server !== Vpn.switchFrom || age > 20000)) || failed);
   }
   return true;
 }
@@ -380,7 +382,10 @@ export async function setVpnEnabled(on: boolean): Promise<void> {
   follow();
 }
 
-/** Choosing a country moves to it straight away (and turns the VPN on if it was off). */
+/**
+ * Choosing a country (or '' for the fastest server near you) moves to it
+ * straight away, and turns the VPN on if it was off.
+ */
 export async function setVpnCountry(code: string): Promise<void> {
   if (Vpn.pending && Vpn.switchTo === code) return; // already on its way
   const wasOn = !!Vpn.status?.enabled;
@@ -396,29 +401,6 @@ export async function setVpnCountry(code: string): Promise<void> {
   follow();
 }
 
-/** Another server in the same country. Only while the VPN is on. */
-export async function switchVpnServer(): Promise<void> {
-  if (!canSwitchServer()) return;
-  begin('server', Vpn.status?.country || '');
-  try {
-    await post('/vpn/reconnect', {});
-  } catch (e) {
-    Vpn.pending = null;
-    throw e;
-  }
-  follow();
-}
-
-export function canSwitchServer(): boolean {
-  return Vpn.controllable && !Vpn.pending && !!Vpn.status?.enabled;
-}
-
-/** The helper's full settings page (through the login proxy, or on its own port). */
-export function vpnPanelUrl(): string {
-  // The key rides in the #fragment, which the browser never sends anywhere.
-  return controlBase() + (sameOrigin ? '/vpn/' : '/') + (controlKey ? '#k=' + controlKey : '');
-}
-
 /**
  * off, on (protected: Transmission's traffic is on the VPN), connecting /
  * switching / disconnecting (a change in progress), blocked (on, but the
@@ -430,7 +412,7 @@ export function vpnState(): 'off' | 'on' | 'connecting' | 'switching' | 'disconn
   if (!Vpn.installed || !s) return 'none';
   if (Vpn.stale) return 'stale';
   if (Vpn.pending === 'off') return 'disconnecting';
-  if (Vpn.pending === 'switch' || Vpn.pending === 'server') return 'switching';
+  if (Vpn.pending === 'switch') return 'switching';
   if (Vpn.pending === 'on' && !isSecure(s)) return 'connecting';
   if (!s.enabled) return 'off';
   if (isSecure(s)) return 'on';
