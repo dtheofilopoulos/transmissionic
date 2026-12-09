@@ -395,7 +395,8 @@ export default defineComponent({
 }
 
 .annotation {
-  padding: 10px 16px 0px 16px;
+  /* Starts where the row labels start (16px, 20px on iPhone and iPad). */
+  padding: 10px 16px 0 var(--annotation-start, 16px);
   color:var(--ion-color-medium);
 }
 .annotation a {

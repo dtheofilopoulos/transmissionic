@@ -240,6 +240,10 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**1.9.5**
+
+* Alignment pass on phone and desktop: titles no longer run into the back button on iPhone, tabs share the width evenly (all five fit on a phone), every row, dropdown, switch, footnote and edge icon sits on the same lines
+
 **1.9.4**
 
 * NordVPN: a Fastest server switch; turn it off to choose a country, which connects to it straight away (and turns the VPN on)

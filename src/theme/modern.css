@@ -2304,3 +2304,66 @@ ion-alert.magnet-alert {
 .ios ion-item > [slot="end"] {
   margin-inline-end: 0;
 }
+
+
+/* ---- Alignment on iPhone and iPad (iOS mode) ----------------------------------- */
+
+/* Modal titles follow the back arrow, as on other platforms. iOS otherwise
+   pins the title across the whole toolbar, under the buttons. */
+ion-modal ion-header ion-toolbar ion-title.ios {
+  position: static;
+  padding-inline: 4px 0;
+  text-align: start;
+}
+
+/* A value with a switch beside it wraps its label and field in .left, which
+   Ionic's floating-label spacing doesn't reach: give it the same 10px. */
+ion-item.ios > .left {
+  padding-top: 10px;
+}
+
+/* Dropdowns end on the same edge as switches and values. */
+ion-modal ion-item > ion-select[slot="end"],
+ion-modal ion-item > ion-select:not([slot]) {
+  --padding-end: 0;
+  padding-inline-end: 0;
+}
+
+/* Footnotes start where the row labels start. */
+ion-modal.ios {
+  --annotation-start: 20px;
+}
+
+/* Tab bars: one underlined style everywhere, tabs sharing the width evenly
+   (five fit on a phone), without the rounded outlines of other styles. */
+ion-segment[mode="md"] {
+  width: 100%;
+}
+ion-segment[mode="md"] ion-segment-button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  --border-radius: 0;
+  --border-width: 0;
+  --padding-start: 4px;
+  --padding-end: 4px;
+}
+ion-segment[mode="md"] ion-segment-button ion-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Phone edges: everything on the 24px content margin. iOS buttons carry 4px
+   less padding than the other style, so the status bar starts 4px further in,
+   and the menu button's icon starts on the margin like the play buttons. */
+#footer.ios {
+  --padding-start: 14px;
+  --padding-end: 14px;
+}
+ion-header ion-toolbar ion-menu-button.ios {
+  margin-inline-start: 19px;
+}
+ion-header ion-toolbar ion-menu-button.md {
+  margin-inline-start: 8px;
+}

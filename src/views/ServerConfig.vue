@@ -12,7 +12,7 @@
       </ion-buttons>
     </ion-toolbar>
     <ion-toolbar>
-      <ion-segment ref="tabs" @ionChange="tabController.setTab($event.detail.value)" v-model="tabController.state.selectedTab" scrollable>
+      <ion-segment mode="md" ref="tabs" @ionChange="tabController.setTab($event.detail.value)" v-model="tabController.state.selectedTab" scrollable>
         <ion-segment-button :value="0" id="tab1">
           <ion-label>{{ Locale.download }}</ion-label>
         </ion-segment-button>

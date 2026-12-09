@@ -44,7 +44,10 @@ Shortcuts.listenKeys();
 const app = createApp(App)
   .use(IonicVue, {
     /*mode: "ios",*/
-    backButtonText: isPlatform('ios') ? Locale.actions.back : null
+    // Just the arrow: the title sits next to it on every platform, and the
+    // word "Back" ran into long titles on iPhone.
+    backButtonText: ''
+
   })
   .use(router)
   .use(VueVirtualScroller)

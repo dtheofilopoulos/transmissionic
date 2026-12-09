@@ -8,7 +8,7 @@
         <ion-title>{{ Locale.about.about }}</ion-title>
       </ion-toolbar>
     </ion-header>
-    <ion-content :fullscreen="true" class="ion-padding" ref="content">
+    <ion-content :fullscreen="true" class="ion-padding about" ref="content">
       <div class="app-details">
         <img :src="iconSrc" alt="Logo">
         <h4>Transmissionic {{appVersion}}</h4>
@@ -143,6 +143,14 @@ h4 {
 .small {
   font-size: var(--t-meta);
   opacity: 0.8;
+}
+/* Text starts where the row labels start on the other screens. */
+.about {
+  --padding-start: calc(16px + var(--annotation-start, 16px));
+  --padding-end: calc(16px + var(--annotation-start, 16px));
+}
+.updates ion-button {
+  margin-inline: 0;
 }
 .app-details {
   text-align: center;

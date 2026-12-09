@@ -462,7 +462,8 @@ export default defineComponent({
 .file,.back {
   height:64px;
   box-sizing: border-box;
-  padding-inline: 27px 7px;
+  /* checkbox on the row labels' line: 32px, 36px on iPhone and iPad */
+  padding-inline: calc(11px + var(--annotation-start, 16px)) 7px;
   border-bottom: 1px solid var(--ion-border-color);
   text-align:left;
 }
@@ -530,7 +531,7 @@ export default defineComponent({
   align-items: center;
   gap: var(--s2);
   height: 56px;
-  padding: 0 32px;
+  padding: 0 calc(16px + var(--annotation-start, 16px));
   border-top: 1px solid var(--app-hairline);
   overflow-x: auto;
   white-space: nowrap;
@@ -551,7 +552,7 @@ export default defineComponent({
   overflow: auto;
   white-space: nowrap;
   margin: 0;
-  padding:0px 32px;
+  padding: 0 calc(16px + var(--annotation-start, 16px));
   text-align: left;
   display: flex;
   align-items: center;
