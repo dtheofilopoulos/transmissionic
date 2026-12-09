@@ -45,7 +45,7 @@
 * Server settings including seeding queue, default trackers, login protection and scripts
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
-* NordVPN status and controls (on/off, country, switch server) with the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
+* NordVPN status and controls (on/off, country, switch server) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -82,7 +82,7 @@ Run it again (or pull `:latest` on a schedule) to update. For Transmission in Do
 
 ## NordVPN
 
-With the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed, a shield in the status bar shows whether Transmission is protected; click it to turn the VPN on or off, pick a country or switch server. The updater task above also starts that package's root helper, so it needs no setup of its own.
+With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed, a shield in the status bar shows whether Transmission is protected; click it to turn the VPN on or off, pick a country or switch server. The updater task above also starts that package's root helper, so it needs no setup of its own.
 
 # Other installs
 
@@ -240,6 +240,13 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**1.9.3**
+
+* NordVPN controls work with the browser's own Transmission login, and All settings opens already signed in
+* The shield says Protected only when Transmission's own traffic is on the VPN (NordVPN Transmission 1.3.0)
+* VPN switching never gets stuck, and status checks stay calm when the NAS can't be reached
+* Updater: installs in one step, rolls back properly, and keeps the original web interface after `--restore`
+
 **1.9.2**
 
 * Choosing a NordVPN country switches to it straight away ("Switching to …"), no need to press Switch server
@@ -270,7 +277,7 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 * Tracker names show again on Transmission 4
 * Click the speeds in the status bar to switch between Mb/s and MB/s
 * Download folder prefilled from Transmission's setting when adding or moving torrents; a relative path is caught before it reaches Transmission
-* NordVPN status in the status bar, with controls, for the [NordVPN for Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package; the updater task also starts that package's helper
+* NordVPN status in the status bar, with controls, for the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package; the updater task also starts that package's helper
 * The port check tests IPv4 and IPv6 separately, applies unsaved port settings first and explains a closed port
 * Piece map in the torrent details, and a live speed graph in the status bar
 * Free disk space shown when adding, with a warning when a torrent won't fit

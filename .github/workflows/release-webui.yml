@@ -33,6 +33,11 @@ permissions:
   contents: write
   packages: write
 
+# One release at a time per branch or tag; a newer push replaces a waiting one.
+concurrency:
+  group: release-webui-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -86,12 +91,24 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Only a version at least as new as the current latest release becomes
+          # "latest" (a manual run for an old tag must not make updaters go back).
+          CUR=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          LATEST=--latest=false
+          if [ -z "$CUR" ] || [ "$(printf '%s\n%s\n' "${CUR#v}" "${TAG#v}" | sort -V | tail -n 1)" = "${TAG#v}" ]; then LATEST=--latest; fi
+          # build.txt goes last: the updater installs when it changes, so it
+          # must never point at files that aren't all there yet.
+          FILES=$(ls release/* | grep -v '/build.txt$')
           for i in 1 2 3; do
             if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" release/* --clobber && gh release edit "$TAG" --notes-file notes.md && break
+              gh release upload "$TAG" $FILES --clobber && gh release edit "$TAG" --notes-file notes.md && break
             else
-              gh release create "$TAG" release/* --title "$TAG" --notes-file notes.md --target "$(git rev-parse HEAD)" --latest && break
+              gh release create "$TAG" $FILES --title "$TAG" --notes-file notes.md --target "$(git rev-parse HEAD)" $LATEST && break
             fi
+            [ $i = 3 ] && exit 1; sleep 20
+          done
+          for i in 1 2 3; do
+            gh release upload "$TAG" release/build.txt --clobber && break
             [ $i = 3 ] && exit 1; sleep 20
           done
 

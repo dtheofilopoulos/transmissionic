@@ -309,7 +309,7 @@ import Torrent from './components/Torrent.vue'
 import OrderPopover from './components/OrderPopover.vue'
 import StatsPopover from './components/StatsPopover.vue'
 import VpnPopover from './components/VpnPopover.vue'
-import { Vpn, vpnState, vpnWanted, startVpnPolling, setVpnEnabled, switchVpnServer } from '../services/Vpn'
+import { Vpn, vpnState, vpnWanted, startVpnPolling, setVpnEnabled, switchVpnServer, canSwitchServer } from '../services/Vpn'
 import { shieldCheckmarkOutline, shieldOutline, shieldHalfOutline } from 'ionicons/icons'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -463,8 +463,8 @@ export default defineComponent({
         { section: actions, label: Locale.actions.selectAll, icon: checkmarkDoneOutline, keys: ["Ctrl","A"], run: () => this.selectAll() },
         { section: actions, label: L.altSpeed, icon: speedometerOutline, terms: "turtle limit", hint: this.altSpeedEnabled() ? (C.on || "On") : (C.off || "Off"), run: () => this.switchAltSpeed() },
         ...(vpnState()!='none' && Vpn.controllable ? [
-          { section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: vpnWanted() ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!vpnWanted()) },
-          { section: actions, label: L.vpn?.switchServer || "Switch VPN server", icon: shieldHalfOutline, terms: "nordvpn vpn reconnect server", run: () => switchVpnServer() },
+          ...(!Vpn.pending ? [{ section: actions, label: L.vpn?.useVpn || "VPN", icon: shieldOutline, terms: "nordvpn vpn tunnel", hint: vpnWanted() ? (C.on || "On") : (C.off || "Off"), run: () => setVpnEnabled(!vpnWanted()).catch((e: any) => Utils.responseToast(e?.message || String(e))) }] : []),
+          ...(canSwitchServer() ? [{ section: actions, label: L.vpn?.switchServer || "Switch VPN server", icon: shieldHalfOutline, terms: "nordvpn vpn reconnect server", run: () => switchVpnServer().catch((e: any) => Utils.responseToast(e?.message || String(e))) }] : []),
         ] as Array<Command> : []),
         { section: actions, label: UserSettings.state.useBits ? L.showInBytes : L.showInBits, icon: speedometerOutline, terms: "speed unit bits bytes mbit mbyte mb/s", run: () => this.toggleSpeedUnit() },
         { section: actions, label: this.privateState.isDark ? L.lightMode : L.darkMode, icon: contrastOutline, terms: "theme", run: () => this.toggleTheme() },

@@ -10,7 +10,8 @@
 #   webui-updater.sh            install or update if a newer release exists
 #   webui-updater.sh --force    reinstall the latest release
 #   webui-updater.sh --check    only report whether an update is available
-#   webui-updater.sh --restore  put back Transmission's original web UI
+#   webui-updater.sh --restore  put back Transmission's original web UI and
+#                               keep it (later runs leave it alone until --force)
 #
 # Settings (environment variables, all optional):
 #   WEBUI_DIR   Transmission's web folder. Detected automatically if unset.
@@ -93,19 +94,25 @@ EOF
     chmod 644 "$WEBUI_DIR/updater.json"
 }
 
-# --- NordVPN for Transmission (optional) ---------------------------------------
+# --- NordVPN Transmission (optional) -----------------------------------------
 # DSM 7 doesn't let packages run anything as root. This task already runs as
 # root, so it keeps the VPN package's helper installed as a boot service.
-NORDVPN_HELPER=/var/packages/NordVPNTransmission/target/bin/root-helper.sh
-if [ -f "$NORDVPN_HELPER" ]; then
-    sh "$NORDVPN_HELPER" || log "NordVPN helper setup failed"
-elif [ -f /etc/systemd/system/nordvpnd.service ]; then
-    # The package was removed: remove its boot service too.
-    systemctl disable --now nordvpnd >/dev/null 2>&1 || true
-    rm -f /etc/systemd/system/nordvpnd.service
-    systemctl daemon-reload >/dev/null 2>&1 || true
-    log "NordVPN helper removed"
-fi
+NORDVPN_PKG=/var/packages/NordVPNTransmission
+nordvpn_helper() {
+    [ "$(id -u)" = 0 ] || return 0
+    if [ -f "$NORDVPN_PKG/target/bin/root-helper.sh" ]; then
+        sh "$NORDVPN_PKG/target/bin/root-helper.sh" || log "NordVPN helper setup failed"
+    elif [ ! -f "$NORDVPN_PKG/INFO" ] && [ -f /etc/systemd/system/nordvpnd.service ]; then
+        # The package was removed (not just being upgraded): remove its boot
+        # service too.
+        systemctl disable --now nordvpnd >/dev/null 2>&1 || true
+        rm -f /etc/systemd/system/nordvpnd.service
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        log "NordVPN helper removed"
+    fi
+}
+
+KEEP_ORIGINAL="${WEBUI_DIR}.keep-original"
 
 # --- Restore -----------------------------------------------------------------
 if [ "$MODE" = "--restore" ]; then
@@ -114,8 +121,22 @@ if [ "$MODE" = "--restore" ]; then
     rm -rf "${WEBUI_DIR}.transmissionic"
     mv "$WEBUI_DIR" "${WEBUI_DIR}.transmissionic"
     mv "$BACKUP_DIR" "$WEBUI_DIR"
-    log "Original web UI restored in $WEBUI_DIR (Transmissionic kept in ${WEBUI_DIR}.transmissionic)"
+    : > "$KEEP_ORIGINAL"
+    log "Original web UI restored in $WEBUI_DIR (Transmissionic kept in ${WEBUI_DIR}.transmissionic). Scheduled runs leave it alone; run with --force to install Transmissionic again."
     exit 0
+fi
+
+if [ "$MODE" != "--check" ]; then
+    nordvpn_helper
+fi
+
+if [ -f "$KEEP_ORIGINAL" ]; then
+    if [ "$MODE" = "--force" ]; then
+        rm -f "$KEEP_ORIGINAL"
+    else
+        log "The original web UI was restored on purpose; nothing to do (run with --force to install Transmissionic)"
+        exit 0
+    fi
 fi
 
 # --- Check GitHub --------------------------------------------------------------
@@ -123,7 +144,7 @@ latest_from_redirect() { # prints the tag the "latest release" page redirects to
     if command -v curl >/dev/null 2>&1; then
         curl -fsSL --retry 3 -o /dev/null -w '%{url_effective}' "$LATEST_URL" 2>/dev/null
     elif command -v wget >/dev/null 2>&1; then
-        wget -S --spider --max-redirect=0 "$LATEST_URL" 2>&1 | sed -n 's/^ *[Ll]ocation: *\([^ ]*\).*/\1/p' | tr -d '\r' | tail -n 1
+        wget -S --spider "$LATEST_URL" 2>&1 | sed -n 's/^ *[Ll]ocation: *\([^ ]*\).*/\1/p' | tr -d '\r' | tail -n 1
     fi | sed -n 's|.*/releases/tag/\([^/?#]*\).*|\1|p'
 }
 
@@ -162,8 +183,11 @@ fi
 need_write_access
 
 # --- Download and install ------------------------------------------------------
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/transmissionic.XXXXXX")"
-trap 'rm -rf "$TMP"' EXIT INT TERM
+# Unpacked next to the web folder, on the same disk, so the swap below is a
+# rename that happens at once.
+TMP="$(mktemp -d "$PARENT_DIR/.transmissionic.XXXXXX")" || fail "Couldn't create a work folder in $PARENT_DIR"
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 1' INT TERM HUP
 
 log "Downloading $ASSET_URL"
 fetch "$ASSET_URL" "$TMP/webui.tar.gz" || fail "Download failed"
@@ -182,18 +206,22 @@ if [ -f "$WEBUI_DIR/default.json" ] && [ "$(tr -d ' \r\n' < "$WEBUI_DIR/default.
     cp "$WEBUI_DIR/default.json" "$TMP/new/default.json"
 fi
 
+# The VPN package's status file, so the VPN shield shows straight away
+if [ -f "$WEBUI_DIR/vpn.json" ]; then cp -p "$WEBUI_DIR/vpn.json" "$TMP/new/vpn.json" 2>/dev/null || true; fi
+
 # Same owner and permissions as the current folder
 OWNER="$(stat -c '%u:%g' "$WEBUI_DIR" 2>/dev/null || echo '')"
 if [ -n "$OWNER" ]; then chown -R "$OWNER" "$TMP/new" 2>/dev/null || true; fi
 find "$TMP/new" -type d -exec chmod 755 {} + 2>/dev/null || true
 find "$TMP/new" -type f -exec chmod 644 {} + 2>/dev/null || true
 
-# Swap folders (quick, so the UI is never half-installed)
+# Swap folders: two renames on the same disk, so the UI is never half-installed
 rm -rf "${WEBUI_DIR}.previous"
 mv "$WEBUI_DIR" "${WEBUI_DIR}.previous"
 if mv "$TMP/new" "$WEBUI_DIR"; then
-    rm -rf "${WEBUI_DIR}.previous"
+    rm -rf "${WEBUI_DIR}.previous" "${WEBUI_DIR}.transmissionic"
 else
+    rm -rf "$WEBUI_DIR"
     mv "${WEBUI_DIR}.previous" "$WEBUI_DIR"
     fail "Couldn't install into $WEBUI_DIR; previous version kept"
 fi

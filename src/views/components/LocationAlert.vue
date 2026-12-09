@@ -86,11 +86,11 @@ export default defineComponent({
       modalController.dismiss();
     },
     confirm() {
-      if(UserSettings.state.rememberDownloadDir && this.location){
-        DownloadDirs.remember(this.location);
-      }
       const location = this.location.trim();
       if(!Utils.isAbsolutePath(location)) return;
+      if(UserSettings.state.rememberDownloadDir){
+        DownloadDirs.remember(location);
+      }
       modalController.dismiss({location,move:this.move});
     },
     forget(directory: string) {

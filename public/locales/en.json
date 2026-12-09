@@ -365,7 +365,8 @@
         "disconnecting": "Turning off…",
         "switching": "Switching…",
         "switchingTo": "Switching to {0}…",
-        "portForwardingHint": "While the VPN is on, Transmission's traffic goes through NordVPN, which doesn't forward ports, so this has no effect. It's kept as you set it for when the VPN is off."
+        "portForwardingHint": "While the VPN is on, Transmission's traffic goes through NordVPN, which doesn't forward ports, so this has no effect. It's kept as you set it for when the VPN is off.",
+        "noAnswer": "The NAS didn't answer. Try again."
     },
     "pathMustBeAbsolute": "Use a full path that starts with /, for example /volume1/downloads",
     "showInBytes": "Show speeds in MB/s",

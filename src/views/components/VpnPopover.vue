@@ -14,7 +14,7 @@
       <ion-item>
         <ion-label>{{ t.country }}</ion-label>
         <ion-select v-if="Vpn.controllable" slot="end" interface="popover" :value="s?.country || ''"
-          :disabled="busy" @ionChange="country($event)" :aria-label="t.country">
+          :disabled="busy || !!Vpn.pending" @ionChange="country($event)" :aria-label="t.country">
           <ion-select-option value="">{{ t.fastest }}</ion-select-option>
           <ion-select-option v-for="c in countries" :key="c.code" :value="c.code">{{ c.name }}</ion-select-option>
         </ion-select>
@@ -40,7 +40,7 @@
     <p class="note" v-if="!Vpn.controllable">{{ readOnly }}</p>
 
     <div class="actions" v-if="Vpn.controllable">
-      <ion-button fill="clear" size="small" :disabled="busy || !!Vpn.pending || !s?.enabled" @click="switchServer()">{{ t.switchServer }}</ion-button>
+      <ion-button fill="clear" size="small" :disabled="busy || !canSwitchServer()" @click="switchServer()">{{ t.switchServer }}</ion-button>
       <ion-button fill="clear" size="small" :href="vpnPanelUrl()" target="_blank" rel="noopener">{{ t.allSettings }}</ion-button>
     </div>
   </div>
@@ -51,7 +51,7 @@ import { defineComponent } from 'vue';
 import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonButton } from '@ionic/vue';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
-import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl } from '../../services/Vpn';
+import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, switchVpnServer, loadVpnCountries, vpnPanelUrl, canSwitchServer } from '../../services/Vpn';
 
 export default defineComponent({
   name: 'VpnPopover',
@@ -60,7 +60,7 @@ export default defineComponent({
     return { busy: false };
   },
   setup() {
-    return { Vpn, Locale, vpnPanelUrl, vpnWanted };
+    return { Vpn, Locale, vpnPanelUrl, vpnWanted, canSwitchServer };
   },
   computed: {
     t(): Record<string, string> {
@@ -77,6 +77,7 @@ export default defineComponent({
     },
     stateLabel(): string {
       if (this.state === 'switching') {
+        if (Vpn.pending === 'server') return this.t.switching || 'Switching…';
         const to = Vpn.switchTo ? this.countries.find((c) => c.code === Vpn.switchTo)?.name : '';
         return to ? (this.t.switchingTo || 'Switching to {0}…').replace('{0}', to) : (this.t.switching || 'Switching…');
       }
@@ -84,7 +85,7 @@ export default defineComponent({
     },
     serverText(): string {
       const s = this.s;
-      if (Vpn.pending === 'switch') return '…';
+      if (Vpn.pending === 'switch' || Vpn.pending === 'server') return '…';
       if (!s?.server) return '–';
       return (s.server_city ? s.server_city + ' · ' : '') + s.server;
     },
@@ -96,7 +97,7 @@ export default defineComponent({
     trText(): string {
       const tr = this.s?.transmission;
       if (!tr?.found) return '–';
-      if (tr.bound) return this.t.usesVpn;
+      if (tr.bound && this.s?.enabled) return this.t.usesVpn;
       return this.s?.enabled ? this.t.notYet : this.t.normalConnection;
     },
     readOnly(): string {
@@ -107,24 +108,30 @@ export default defineComponent({
     loadVpnCountries();
   },
   methods: {
-    async run(fn: () => Promise<void>) {
+    async run(fn: () => Promise<void>, undo?: () => void) {
       this.busy = true;
       try {
         await fn();
       } catch (e: any) {
+        if (undo) undo();
         Utils.responseToast(e?.message || String(e));
       }
       this.busy = false;
     },
     toggle(ev: CustomEvent) {
       const on = !!ev.detail.checked;
-      if (on === vpnWanted()) return;
-      this.run(() => setVpnEnabled(on));
+      if (on === vpnWanted() || this.busy || Vpn.pending) return;
+      const el = ev.target as any;
+      this.run(() => setVpnEnabled(on), () => { el.checked = vpnWanted(); });
     },
     country(ev: CustomEvent) {
       const code = ev.detail.value || '';
-      if (code === (this.s?.country || '')) return;
-      this.run(() => setVpnCountry(code));
+      // Ionic also reports changes the app makes itself: only a new choice,
+      // made while nothing else is under way, counts.
+      if (code === (this.s?.country || '') || this.busy || Vpn.pending) return;
+      const el = ev.target as any;
+      // On failure the picker goes back to the country actually in use.
+      this.run(() => setVpnCountry(code), () => { el.value = this.s?.country || ''; });
     },
     switchServer() {
       this.run(() => switchVpnServer());
