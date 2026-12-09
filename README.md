@@ -243,6 +243,11 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.2.0**
+
+* Notifications on this device from the NAS (Settings → This device), and an icon badge with the number of active downloads
+* Web app manifest and icons for the Home Screen
+
 **2.1.0**
 
 * With NordVPN Transmission 2.1: Sorting & cleanup (Jellyfin sorting, pause while streaming, cleanup rules), Search (Prowlarr, Jackett), Usage history, Siri Shortcuts and a widget page

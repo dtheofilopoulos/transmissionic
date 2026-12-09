@@ -87,6 +87,26 @@
         </div>
       </ion-list>
 
+      <!-- This device: notifications from the NAS and the app icon's badge -->
+      <ion-list v-if="pushOffered">
+        <ion-list-header>
+          <ion-label>{{ P.title }}</ion-label>
+        </ion-list-header>
+        <ion-item>
+          <ion-label class="ion-text-wrap">{{ P.notifications }}<p>{{ pushHint }}</p></ion-label>
+          <ion-toggle slot="end" :checked="push.state == 'on'" :disabled="push.busy || !['on','off'].includes(push.state)"
+            @ionChange="togglePush($event.detail.checked)" :aria-label="P.notifications"></ion-toggle>
+        </ion-item>
+        <ion-item v-if="push.state == 'on'" button :detail="false" @click="sendTest()">
+          <ion-label>{{ P.test }}</ion-label>
+        </ion-item>
+        <ion-item v-if="badgeSupported">
+          <ion-label class="ion-text-wrap">{{ P.badge }}<p>{{ P.badgeHelp }}</p></ion-label>
+          <ion-toggle slot="end" v-model="sharedState.iconBadge" :aria-label="P.badge"></ion-toggle>
+        </ion-item>
+        <p v-if="push.error" class="small ion-padding-horizontal rss-err">{{ push.error }}</p>
+      </ion-list>
+
       <ion-list>
         <ion-list-header>
           <ion-label>
@@ -231,6 +251,8 @@ import { Utils } from "../services/Utils";
 import { Locale } from "../services/Locale";
 import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from '../services/FileHandler';
+import { Push, refreshPush, enablePush, disablePush, testPush, setBadge } from '../services/Push';
+import { vpnHas } from '../services/Vpn';
 
 declare global {
   interface Window {
@@ -270,7 +292,8 @@ export default defineComponent({
   data() {
     return {
       sharedState: UserSettings.state,
-      privateState: {}
+      privateState: {},
+      push: Push
     }
   },
   components: { 
@@ -294,6 +317,13 @@ export default defineComponent({
     IonCheckbox
   },
   computed: {
+    P(): Record<string, string> { return (Locale as any).push || {}; },
+    pushOffered(): boolean { return vpnHas('push') && this.bookmarkletEnabled; },
+    badgeSupported(): boolean { return 'setAppBadge' in navigator && window.isSecureContext; },
+    pushHint(): string {
+      const P: any = (Locale as any).push || {};
+      return ({ 'needs-https': P.needsHttps, 'needs-home-screen': P.needsHomeScreen, denied: P.denied, unsupported: P.unsupported, on: P.on, off: P.help } as any)[this.push.state] || '';
+    },
     bookmarkletEnabled(): boolean {
       return !isPlatform("electron") && !isPlatform("capacitor")
     },
@@ -317,8 +347,20 @@ export default defineComponent({
   },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
+    refreshPush();
+  },
+  watch: {
+    'sharedState.iconBadge'(on: boolean) { if (!on) setBadge(0); },
   },
   methods: {
+    async togglePush(on: boolean) {
+      if (on && this.push.state !== 'on') await enablePush();
+      else if (!on && this.push.state === 'on') await disablePush();
+    },
+    async sendTest() {
+      try { await testPush(); Utils.responseToast((Locale as any).push?.testSent || 'Sent'); }
+      catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+    },
     saveSettings () {
       UserSettings.saveSettings();
       Utils.responseToast("success");

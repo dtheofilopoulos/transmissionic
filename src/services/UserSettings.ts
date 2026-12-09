@@ -21,6 +21,7 @@ const defaultSettings: Record<string,any> = {
   rememberSelectedPreset:false,
   rememberDownloadDir:true,
   checkForUpdates:true,
+  iconBadge:true,
   compactMode: false,
   showTrackerList: false
 }

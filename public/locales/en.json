@@ -540,5 +540,19 @@
         "renew": "Make a new key",
         "renewConfirm": "Shortcuts and widgets using the current addresses will stop working until you paste the new ones.",
         "renewed": "New key made: copy the addresses again"
+    },
+    "push": {
+        "title": "This device",
+        "notifications": "Notifications",
+        "help": "VPN lost and back, finished downloads, and what RSS and cleanup do, as set in the NordVPN Transmission settings.",
+        "on": "On for this device.",
+        "needsHttps": "Open the web UI over HTTPS (https://…) to turn these on.",
+        "needsHomeScreen": "On iPhone and iPad: add the web UI to the Home Screen (Share → Add to Home Screen) and open it from there.",
+        "denied": "Notifications are blocked for this page. Allow them in the device's settings, then come back.",
+        "unsupported": "This browser can't receive notifications from the NAS.",
+        "test": "Send a test",
+        "testSent": "Test sent",
+        "badge": "Icon badge",
+        "badgeHelp": "The app icon shows how many torrents are downloading."
     }
 }

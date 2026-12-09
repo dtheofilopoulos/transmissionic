@@ -213,6 +213,7 @@ import Search from './Search.vue'
 import Usage from './Usage.vue'
 import Shortcuts from './Shortcuts.vue'
 import { vpnHas } from '../services/Vpn'
+import { setBadge, refreshPush } from '../services/Push'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
@@ -464,6 +465,8 @@ export default defineComponent({
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
+    // Keep this device's notification sign-up current (and its worker running)
+    setTimeout(() => { refreshPush().catch(() => undefined); }, 4000);
     // Back on screen: catch up straight away instead of waiting for the timer.
     document.addEventListener("visibilitychange", () => {
       if(!document.hidden && this.privateState.serverList.length>0 && !this.privateState.connectionStatus.loading) {
@@ -781,6 +784,14 @@ export default defineComponent({
       }
     },
 
+    // The app icon's number: torrents downloading right now
+    updateBadge() {
+      if (!UserSettings.state.iconBadge) return;
+      let n = 0;
+      for (const t of this.privateState.torrentList as Array<any>) if (t.status === 4) n++;
+      setBadge(n);
+    },
+
     parseTorrentListResponse(response: Record<string,Array<any>>, clean: boolean, refresh: boolean) {
       if(refresh){
         this.privateState.torrentList = _.unionBy(response.torrents, this.privateState.torrentList, 'id');
@@ -790,11 +801,13 @@ export default defineComponent({
         }
         if(response.torrents.length>0 || response.removed.length>0){
           this.getTorrentFilters();
+          this.updateBadge();
         }
       }
       else {
         this.privateState.torrentList = response.torrents;
         this.getTorrentFilters();
+        this.updateBadge();
       }
     }
   }
