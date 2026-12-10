@@ -1,8 +1,8 @@
 <template>
   <div :class="['torrent', stateClass, { condensed, transferring: torrent.rateDownload > 0 && torrent.percentDone < 1, 'no-anim': !animate }]" tabindex="0">
     <div v-if="orderByPosition" class="order">
-      <ion-icon :md="caretUpSharp" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
-      <ion-icon :md="caretDownSharp" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
+      <ion-icon :md="caretUpOutline" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
+      <ion-icon :md="caretDownOutline" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
     </div>
     <button v-else type="button" class="control" :class="{ paused: (torrent.status==0) }"
       :aria-label="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
@@ -51,7 +51,7 @@
 
           <!-- Time remaining -->
           <span class="bloc truncate" v-if="torrent.status==4 && show('eta')">
-            <ion-icon :md="timeSharp" :ios="timeOutline"></ion-icon>
+            <ion-icon :md="timeOutline" :ios="timeOutline"></ion-icon>
             {{ Utils.durationToString(torrent.eta*1000) }}
           </span>
 
@@ -62,13 +62,13 @@
           
           <!-- Queued -->
           <span class="bloc truncate" v-else-if="torrent.status==3">
-            <ion-icon :md="hourglassSharp" :ios="hourglassOutline"></ion-icon>
+            <ion-icon :md="hourglassOutline" :ios="hourglassOutline"></ion-icon>
             {{Locale.filters.queued}}
           </span>
 
           <!-- Error -->
           <span class="bloc truncate error" v-else-if="torrent.errorString!=''" :title="Utils.localizeError(torrent.errorString)">
-            <ion-icon :md="warningSharp" :ios="warningOutline"></ion-icon>
+            <ion-icon :md="warningOutline" :ios="warningOutline"></ion-icon>
             {{ Utils.localizeError(torrent.errorString) }}
           </span>
 
@@ -380,7 +380,7 @@ img.icon {
 }
 
 .torrent .details .verifying {
-  color:var(--ion-color-warning);
+  color:var(--text-warn);
 }
 
 .torrent .details .bloc {

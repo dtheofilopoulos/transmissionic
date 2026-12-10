@@ -4,7 +4,7 @@
       <template v-slot:start >
         <div class="breadcrumb swiper-no-swiping" ref="breadcrumb">
             <div :class="{ active: breadcrumb.length==0 }">
-              <a @click="selectDirectory(0)"><ion-icon class="home" :ios="homeOutline" :md="homeSharp"></ion-icon></a>
+              <a @click="selectDirectory(0)"><ion-icon class="home" :ios="homeOutline" :md="homeOutline"></ion-icon></a>
               <ion-icon class="chevron" :icon="chevronForwardOutline"></ion-icon>
             </div>
             <div v-for="(dir,index) in breadcrumb" v-bind:key="dir" :class="{ active: index == breadcrumb.length-1 }">
@@ -14,7 +14,7 @@
         </div>
         <div v-if="currentDirectory!=''" class="back click" @click="selectDirectory(-1)">
           <div class="side">
-            <ion-icon :ios="returnUpBackOutline" :md="returnUpBackSharp"></ion-icon>
+            <ion-icon :ios="returnUpBackOutline" :md="returnUpBackOutline"></ion-icon>
           </div>
           ..
         </div>
@@ -30,12 +30,12 @@
               {{item.name}}
             </div>
             <div class="details">
-              <ion-icon v-if="getPriority(item.ids)==1" color="success" :ios="caretUpOutline" :md="caretUpSharp"></ion-icon>
-              <ion-icon v-if="getPriority(item.ids)==-1" color="danger" :ios="caretDownOutline" :md="caretDownSharp"></ion-icon>
+              <ion-icon v-if="getPriority(item.ids)==1" color="success" :ios="caretUpOutline" :md="caretUpOutline"></ion-icon>
+              <ion-icon v-if="getPriority(item.ids)==-1" color="danger" :ios="caretDownOutline" :md="caretDownOutline"></ion-icon>
               <ion-icon 
                 color="medium"
                 :ios="item.folder ? folderOpenOutline : documentOutline"
-                :md="item.folder ? folderOpenSharp : documentSharp">
+                :md="item.folder ? folderOpenOutline : documentOutline">
               </ion-icon>
 
               <template v-if="item.bytesCompleted!=undefined && item.bytesCompleted!=item.length">
@@ -48,7 +48,7 @@
             </div>
           </div>
           <div v-if="actions" class="side click" @click="fileActions(item)">
-            <ion-icon :ios="ellipsisVerticalOutline" :md="ellipsisVerticalSharp">
+            <ion-icon :ios="ellipsisVerticalOutline" :md="ellipsisVerticalOutline">
             </ion-icon>
           </div>
         </div>
@@ -57,7 +57,7 @@
       <template v-slot:end>
         <div class="chips swiper-no-swiping">
           <ion-chip v-for="(wanted, ext) in extList" :key="ext" :color="wanted ? 'primary' : undefined" @click="selectExt(ext, !wanted)">
-            <ion-icon :color="wanted ? 'primary' : undefined" :ios="documentOutline" :md="documentSharp"></ion-icon>
+            <ion-icon :color="wanted ? 'primary' : undefined" :ios="documentOutline" :md="documentOutline"></ion-icon>
             <ion-label>{{ext}}</ion-label>
           </ion-chip>
         </div>

@@ -1,6 +1,19 @@
 import { Emitter } from "./Emitter";
 
 let isKeyPressed = {"ctrl":false,"alt":false} as Record<string,any>
+let typing = false;
+
+/**
+ * The key as on a Latin keyboard. On a Greek (or any non-Latin) layout, and
+ * with Alt on a Mac, the letter keys produce other characters ("τ", "†");
+ * the shortcuts go by the key's position then, so they work on every layout.
+ */
+export function latinKey(event: KeyboardEvent): string {
+    const m = /^Key([A-Z])$/.exec(event.code || "");
+    if(m && !/^[a-zA-Z]$/.test(event.key)) return m[1].toLowerCase();
+    if(event.code=="Slash" && event.key.length==1 && event.key!="/" && event.key!="?") return "/";
+    return event.key;
+}
 
 export const Shortcuts = {
     listenKeys(): void {
@@ -9,13 +22,18 @@ export const Shortcuts = {
     },
 
     keyEventHandler(event: KeyboardEvent, pressed: boolean): void {
+        // Alt+F is ours (Search); without this the browser's menu opens too
+        if(pressed && event.altKey && !event.ctrlKey && !event.metaKey && latinKey(event).toLowerCase()=="f") event.preventDefault();
+        if(pressed && event.repeat) return; // a key held down acts once
         if(!pressed){
             isKeyPressed = {"ctrl":false,"alt":false};
         }
         if(event.key!="Control" && event.key!="Alt"){
             isKeyPressed["ctrl"] = event.ctrlKey || event.metaKey;
             isKeyPressed["alt"] = event.altKey;
-            isKeyPressed[event.key] = pressed;
+            isKeyPressed[latinKey(event)] = pressed;
+            const el = event.target as HTMLElement | null;
+            typing = !!el && (el.tagName=="INPUT" || el.tagName=="TEXTAREA" || el.isContentEditable);
             if(pressed){
                 this.checkShortcuts();
             }
@@ -62,7 +80,10 @@ export const Shortcuts = {
                 this.call("settings");
                 break;
             case "ctrl,a":
-                this.call("select-all");
+                if(!typing) this.call("select-all"); // in a text field it selects the text
+                break;
+            case "alt,f":
+                this.call("open-search");
                 break;
             case "Escape":
                 this.call("clear-selection");

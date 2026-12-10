@@ -33,6 +33,12 @@
 
 /* ---- Light palette ------------------------------------------------------ */
 
+/* Green and amber as text: the status colours are too light to read as
+ * small text on white (2.5:1 and 2.2:1), so text gets its own, deeper pair
+ * (5.5:1 and 5:1); on dark the bright ones read well. */
+:root { --text-good: #047857; --text-warn: #b45309; }
+body.dark { --text-good: #34d399; --text-warn: #fbbf24; }
+
 body:not(.dark) {
   /* Deep enough for 4.5:1 text contrast on the page and card backgrounds */
   --ion-color-primary: #4363ee;
@@ -501,7 +507,7 @@ ion-header .inline-search {
 }
 
 #footer .speed.down ion-icon {
-  color: var(--ion-color-success);
+  color: var(--text-good);
 }
 
 #footer .speed.up ion-icon {
@@ -2485,7 +2491,7 @@ html, body { overscroll-behavior-x: none; }
 .auto-files { color: var(--ion-color-medium); white-space: nowrap; }
 .auto-test { flex: 1; min-width: 0; align-self: center; color: var(--ion-color-medium); overflow-wrap: anywhere; }
 .search-title { line-height: 1.3; }
-.search-seeds { color: var(--ion-color-success-shade); font-weight: 600; }
+.search-seeds { color: var(--text-good); font-weight: 600; }
 .search-seeds.none { color: var(--ion-color-medium); font-weight: 400; }
 
 /* ---- Radarr / Sonarr results: poster, title, a short overview ------------------ */
@@ -2504,7 +2510,7 @@ html, body { overscroll-behavior-x: none; }
   white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .arr-state { margin-top: 4px; font-size: var(--t-meta, 12px); font-weight: 600; color: var(--ion-color-primary); }
-.arr-state.ok { color: var(--ion-color-success-shade); }
+.arr-state.ok { color: var(--text-good); }
 .arr-state.lib { color: var(--ion-color-medium); font-weight: 500; }
 
 /* ---- About: an "i" (a question mark read as Help). Its circle has more empty
@@ -2534,9 +2540,11 @@ body.keyboard-open ion-content::part(scroll) {
 #vpn .srv-row.on ion-label { color: var(--ion-color-primary); font-weight: 600; }
 #vpn .srv-name { display: flex; flex-direction: column; }
 #vpn .srv-city { color: var(--ion-color-medium); font-size: 12px; font-weight: 400; }
-#vpn .srv-good { color: var(--ion-color-success-shade) !important; }
-#vpn .srv-slow { color: var(--ion-color-warning-shade) !important; }
+#vpn .srv-good { color: var(--text-good) !important; }
+#vpn .srv-slow { color: var(--text-warn) !important; }
 #vpn .srv-bad { color: var(--ion-color-medium) !important; }
+#vpn .leak-bad { color: var(--ion-color-danger) !important; font-weight: 600; }
+#vpn .leak-row ion-label p { font-size: var(--t-meta, 13px); color: var(--ion-color-medium); margin-top: 2px; white-space: normal; }
 
 /* ---- Logs, create torrent -------------------------------------------------------- */
 .log-view {
@@ -2545,7 +2553,7 @@ body.keyboard-open ion-content::part(scroll) {
   color: var(--ion-text-color);
 }
 .log-view .log-bad { color: var(--ion-color-danger); }
-.log-view .log-warn { color: var(--ion-color-warning-shade); }
+.log-view .log-warn { color: var(--text-warn); }
 .mk-bar { height: 6px; border-radius: 3px; background: var(--app-hairline, rgba(127,127,127,.2)); overflow: hidden; margin: var(--s2) 0; }
 .mk-bar i { display: block; height: 100%; background: var(--ion-color-primary); transition: width .3s; }
 .auto-mode { max-width: 150px; font-size: var(--t-meta, 13px); }
@@ -2583,3 +2591,31 @@ body.keyboard-open ion-content::part(scroll) {
   color: var(--ion-text-color); background: var(--ion-color-light, rgba(127,127,127,.08)); border: 1px solid var(--app-hairline, rgba(127,127,127,.2));
 }
 .tr-f select:focus { outline: 2px solid var(--ion-color-primary); outline-offset: -1px; }
+
+
+/* ---- Touch: every small control answers on at least 44x44 ------------------
+ * The controls keep their size; on touch screens the area that answers a
+ * tap grows around them (an invisible layer), so nothing moves.
+ */
+@media (pointer: coarse) {
+  ion-header ion-buttons ion-button,
+  ion-footer ion-buttons ion-button,
+  .torrent .control,
+  .tr-rule ion-button,
+  .auto-rule ion-button {
+    position: relative;
+  }
+  ion-header ion-buttons ion-button::after,
+  ion-footer ion-buttons ion-button::after,
+  .torrent .control::after,
+  .tr-rule ion-button::after,
+  .auto-rule ion-button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}

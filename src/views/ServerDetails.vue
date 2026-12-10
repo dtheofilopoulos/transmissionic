@@ -10,7 +10,7 @@
           <ion-button @click="deleteSettings()" fill="clear" v-if="!add" :aria-label="Locale.actions.delete">
             <ion-icon slot="icon-only" :icon="trashOutline"></ion-icon>
           </ion-button>
-          <ion-button @click="saveSettings()" fill="clear" aria-label="Save">
+          <ion-button @click="saveSettings()" fill="clear" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" v-if="!add" :icon="checkmarkOutline"></ion-icon>
             <ion-icon slot="icon-only" v-if="add" :icon="checkmarkOutline"></ion-icon>
           </ion-button>

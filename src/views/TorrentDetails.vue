@@ -16,10 +16,10 @@
               :icon="privateState.details.status==0 ? playOutline : pauseOutline">
             </ion-icon>
           </ion-button>
-          <ion-button @click="saveDetails()" fill="clear" v-if="privateState.modified" aria-label="Save">
+          <ion-button @click="saveDetails()" fill="clear" v-if="privateState.modified" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
-          <ion-button @click="torrentActions()" fill="clear" v-else aria-label="Actions">
+          <ion-button @click="torrentActions()" fill="clear" v-else :aria-label="Locale.actions.more" :title="Locale.actions.more">
             <ion-icon slot="icon-only" :icon="ellipsisVerticalOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -264,6 +264,11 @@ export default defineComponent({
           this.privateState.connectionStatus.error="";
           this.privateState.connectionStatus.connected=true;
           this.privateState.details = response
+          if(UserSettings.state.useBits){
+            // Bytes to bits, once per answer (never again on a failed refresh)
+            this.privateState.details.downloadLimit = this.privateState.details.downloadLimit*8;
+            this.privateState.details.uploadLimit = this.privateState.details.uploadLimit*8;
+          }
         })
         .catch((error) => {
           if(error.message){
@@ -271,12 +276,6 @@ export default defineComponent({
             this.privateState.connectionStatus.error=error.message;
           }
         })
-
-      if(UserSettings.state.useBits){
-        // Bytes to bits
-        this.privateState.details.downloadLimit = this.privateState.details.downloadLimit*8;
-        this.privateState.details.uploadLimit = this.privateState.details.uploadLimit*8;
-      }
 
       if(!this.privateState.modified){
         this.privateState.newOptions = _.cloneDeep(this.privateState.details);
@@ -462,7 +461,7 @@ export default defineComponent({
               role: 'cancel'
             },
             {
-              text: Locale.prompt.confirm,
+              text: Locale.actions.remove,
               handler: async (data) => {
                 TransmissionRPC.torrentAction("remove",[this.id],{'delete-local-data':data.includes("deleteData")})
                   .then(async (response) => {

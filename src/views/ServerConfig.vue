@@ -6,7 +6,7 @@
       </ion-buttons>
       <ion-title>{{ Locale.serverConfig }}</ion-title>
       <ion-buttons slot="end">
-        <ion-button @click="saveSettings()" fill="clear" aria-label="Save">
+        <ion-button @click="saveSettings()" fill="clear" :aria-label="Locale.save" :title="Locale.save">
           <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
         </ion-button>
       </ion-buttons>
@@ -379,7 +379,7 @@
 
             <ion-item>
               <ion-label>{{ Locale.encryption }}</ion-label>
-              <ion-select placeholder="Select One" v-model="config.encryption" :okText="Locale.ok" :cancelText="Locale.actions.cancel"> 
+              <ion-select v-model="config.encryption" :okText="Locale.ok" :cancelText="Locale.actions.cancel"> 
                 <ion-select-option value="required">{{ Locale.required }}</ion-select-option>
                 <ion-select-option value="preferred">{{ Locale.preferred }}</ion-select-option>
                 <ion-select-option value="tolerated">{{ Locale.tolerated }}</ion-select-option>
@@ -880,11 +880,15 @@ export default defineComponent({
         }
       }
       
-      await TransmissionRPC.setSession(args)
-        .then((response)=> {
-          Utils.responseToast(response.result)
-        })
-      loading.dismiss()
+      // The spinner always goes away, also when the save didn't get through.
+      try {
+        const response = await TransmissionRPC.setSession(args);
+        Utils.responseToast(response.result);
+      } catch (e: any) {
+        Utils.responseToast(e?.message || '');
+      } finally {
+        loading.dismiss();
+      }
     }
     
   },
@@ -925,7 +929,7 @@ export default defineComponent({
 .port-pill.open i { background: var(--ion-color-success); }
 .port-pill.closed i { background: var(--ion-color-danger); }
 .port-hint.warn {
-  color: var(--ion-color-warning-shade, var(--ion-color-warning));
+  color: var(--text-warn);
   margin: 0 0 var(--s3);
 }
 .port-hint {

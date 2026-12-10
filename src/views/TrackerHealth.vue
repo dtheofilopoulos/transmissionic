@@ -40,7 +40,7 @@
 
       <div class="ion-padding-horizontal th-actions" v-if="counts.fail>0">
         <ion-button color="danger" fill="outline" @click="removeFailing()">
-          <ion-icon slot="start" :ios="trashOutline" :md="trashSharp"></ion-icon>
+          <ion-icon slot="start" :ios="trashOutline" :md="trashOutline"></ion-icon>
           {{ Locale.removeFailingTrackers }}
         </ion-button>
         <p class="small">{{ Locale.removeFailingHelp }}</p>
@@ -114,7 +114,9 @@ export default defineComponent({
     },
     async load() {
       this.loading = true;
-      const r = await TransmissionRPC.rpcCall("torrent-get", { fields: ["id", "trackerStats"] }, true, true);
+      let r: any;
+      try { r = await TransmissionRPC.rpcCall("torrent-get", { fields: ["id", "trackerStats"] }, true, true); }
+      catch (e: any) { this.loading = false; Utils.responseToast(e?.message || ""); return; }
       const map: Record<string, TrackerRow & { okCount: number, failCount: number }> = {};
       for(const t of (r?.arguments?.torrents || [])){
         for(const s of (t.trackerStats || [])){
@@ -160,8 +162,10 @@ export default defineComponent({
       failing.forEach((t) => t.refs.forEach((r) => (perTorrent[r.torrent] = perTorrent[r.torrent] || []).push(r.tracker)));
       let ok = true;
       for(const id of Object.keys(perTorrent)){
-        const res = await TransmissionRPC.rpcCall("torrent-set", { ids: [Number(id)], trackerRemove: perTorrent[Number(id)] }, true, true);
-        if(res?.result!="success") ok = false;
+        try {
+          const res = await TransmissionRPC.rpcCall("torrent-set", { ids: [Number(id)], trackerRemove: perTorrent[Number(id)] }, true, true);
+          if(res?.result!="success") ok = false;
+        } catch (e) { ok = false; }
       }
       Utils.responseToast(ok ? "success" : "error");
       TransmissionRPC.invalidatePersitentData();

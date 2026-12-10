@@ -30,12 +30,12 @@
             <strong>{{ Locale.announce }}</strong><br>
             {{ Locale.state }} :
             <template v-if="tracker.announceState==3">
-              <ion-icon color="warning" :ios="syncCircleOutline" :md="syncCircleSharp"></ion-icon>
+              <ion-icon color="warning" :ios="syncCircleOutline" :md="syncCircleOutline"></ion-icon>
               {{ Locale.updating }}
             </template>
             <template v-else>
               <template v-if="tracker.lastAnnounceSucceeded">
-                <ion-icon color="success" :ios="checkmarkCircleOutline" :md="checkmarkCircleSharp"></ion-icon>
+                <ion-icon color="success" :ios="checkmarkCircleOutline" :md="checkmarkCircleOutline"></ion-icon>
                 {{ Locale.working }}
               </template>
               <span v-else class="error selectable">
@@ -54,12 +54,12 @@
             <strong>{{ Locale.scrape }}</strong><br>
             {{ Locale.state }} :
             <template v-if="tracker.scrapeState==3">
-              <ion-icon color="warning" :ios="syncCircleOutline" :md="syncCircleSharp"></ion-icon>
+              <ion-icon color="warning" :ios="syncCircleOutline" :md="syncCircleOutline"></ion-icon>
               {{ Locale.updating }}
             </template>
             <template v-else>
               <template v-if="tracker.lastScrapeSucceeded">
-                <ion-icon color="success" :ios="checkmarkCircleOutline" :md="checkmarkCircleSharp"></ion-icon>
+                <ion-icon color="success" :ios="checkmarkCircleOutline" :md="checkmarkCircleOutline"></ion-icon>
                 {{ Locale.working }}
               </template>
               <span v-else-if="tracker.lastScrapeResult.length>0" class="error selectable">
@@ -183,9 +183,10 @@ export default defineComponent({
     Utils.customScrollbar(this.$refs.content);
 
     Emitter.on('add-tracker', this.addTracker);
-    Emitter.on("unmount-torrent-details", () => {
-      Emitter.off('add-tracker', this.addTracker);
-    })
+  },
+  beforeUnmount() {
+    // The tab is unmounted and mounted again while swiping: one listener at a time.
+    Emitter.off('add-tracker', this.addTracker);
   },
   computed: {
     displayedTrackerList: function(): Array<any> {

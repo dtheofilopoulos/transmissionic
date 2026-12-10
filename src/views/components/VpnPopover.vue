@@ -59,6 +59,18 @@
         <ion-label>{{ t.transmission }}</ion-label>
         <span slot="end" class="value">{{ trText }}</span>
       </ion-item>
+      <template v-if="Vpn.controllable && vpnHas('leak-test') && s?.enabled">
+        <ion-item button :detail="false" @click="leakTest()" :disabled="leaking">
+          <ion-label>{{ t.leakTest || 'Check for leaks' }}</ion-label>
+          <span slot="end" class="value" :class="leak ? (leak.ok ? 'srv-good' : 'leak-bad') : ''">{{ leaking ? (t.leakRunning || 'Checking…') : (leak ? (leak.ok ? (leak.unknown ? (t.leakUnknown || 'Fine, address not checked') : (t.leakOk || 'No leaks found')) : (t.leakBad || 'Problem found')) : (t.leakRun || 'Run')) }}</span>
+        </ion-item>
+        <template v-if="leak">
+          <ion-item v-for="c in leak.checks" :key="c.id" class="srv-row leak-row" lines="none">
+            <ion-label class="ion-text-wrap">{{ t['leak_' + c.id] || c.id }}<p v-if="!c.ok || c.id == 'address'">{{ c.detail }}</p></ion-label>
+            <span slot="end" class="value" :class="c.ok ? 'srv-good' : 'leak-bad'" :aria-label="c.ok ? (t.leakPass || 'fine') : (t.leakFail || 'problem')">{{ c.ok ? '✓' : '✗' }}</span>
+          </ion-item>
+        </template>
+      </template>
     </ion-list>
 
     <p class="note bad" v-if="Vpn.stale">{{ t.stale }}</p>
@@ -87,7 +99,7 @@ export default defineComponent({
   components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption },
   data() {
     // picking: Fastest server switched off, waiting for a country to be chosen
-    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null };
+    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null, leaking: false, leak: null as any };
   },
   setup() {
     return { Vpn, Locale, vpnWanted, vpnHas };
@@ -169,6 +181,13 @@ export default defineComponent({
       try { this.tested = (await vpnRequest('/vpn/servers/test', undefined, 30000)).servers || []; }
       catch (e: any) { Utils.responseToast(e?.message || String(e)); }
       this.testing = false;
+    },
+    /** Looks, from the NAS, at where Transmission's traffic really goes. */
+    async leakTest() {
+      this.leaking = true;
+      try { this.leak = await vpnRequest('/vpn/leak-test', {}, 45000); }
+      catch (e: any) { this.leak = null; Utils.responseToast(e?.message || String(e)); }
+      this.leaking = false;
     },
     async pin(host: string) {
       await this.run(async () => {
@@ -297,6 +316,6 @@ ion-select {
   color: var(--ion-color-medium);
 }
 .note.bad { color: var(--ion-color-danger); }
-.note.warn { color: var(--ion-color-warning-shade, var(--ion-color-warning)); }
+.note.warn { color: var(--text-warn); }
 
 </style>

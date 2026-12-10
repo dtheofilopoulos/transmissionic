@@ -151,7 +151,7 @@ async function post(path: string, body: Record<string, any>): Promise<void> {
       throw new Error(j.error || 'HTTP ' + r.status);
     }
   } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error(vpnText('noAnswer') || 'The NAS didn\'t answer. Try again.');
+    if (e?.name === 'AbortError' || e instanceof TypeError) throw new Error(vpnText('nasNoAnswer') || 'The NAS didn\'t answer. Try again.');
     throw e;
   } finally {
     clearTimeout(t);
@@ -453,7 +453,7 @@ export async function vpnRequest(path: string, body?: Record<string, any>, ms = 
     if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
     return j;
   } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error(vpnText('noAnswer') || 'The NAS didn\'t answer. Try again.');
+    if (e?.name === 'AbortError' || e instanceof TypeError) throw new Error(vpnText('nasNoAnswer') || 'The NAS didn\'t answer. Try again.');
     throw e;
   } finally {
     clearTimeout(t);

@@ -52,12 +52,12 @@
 
                 <ion-chip @click="addPreset()">
                   <ion-label>{{ Locale.add }}</ion-label>
-                  <ion-icon :ios="addCircleOutline" :md="addCircleSharp"></ion-icon>
+                  <ion-icon :ios="addCircleOutline" :md="addCircleOutline"></ion-icon>
                 </ion-chip>
 
                 <ion-chip v-for="(preset,name) in presets" :key="name" @click="selectPreset(name)" :color="selectedPreset==name ? 'primary' : undefined">
                   <ion-label>{{name}}</ion-label>
-                  <ion-icon :ios="closeCircleOutline" :md="closeCircleSharp" @click="removePreset(name,$event)"></ion-icon>
+                  <ion-icon :ios="closeCircleOutline" :md="closeCircleOutline" @click="removePreset(name,$event)"></ion-icon>
                 </ion-chip>
               </div>
             </ion-list>
@@ -114,7 +114,7 @@
                 <ion-label>
                   {{ Locale.priority.priority }}
                 </ion-label>
-                <ion-select placeholder="Select One" v-model="settings.bandwidthPriority" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
+                <ion-select v-model="settings.bandwidthPriority" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
                   <ion-select-option :value="1">{{ Locale.priority.high }}</ion-select-option>
                   <ion-select-option :value="0">{{ Locale.priority.normal }}</ion-select-option>
                   <ion-select-option :value="-1">{{ Locale.priority.low }}</ion-select-option>
@@ -216,7 +216,7 @@
                     {{item.data.name || item.torrent}}
                   </div>
                   <div class="details">
-                    <ion-icon color="medium" :ios="documentOutline" :md="documentSharp"></ion-icon>
+                    <ion-icon color="medium" :ios="documentOutline" :md="documentOutline"></ion-icon>
 
                     {{ Utils.formatBytes(item.data.length) }}
                   </div>

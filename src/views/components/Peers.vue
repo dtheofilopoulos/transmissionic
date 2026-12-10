@@ -16,7 +16,7 @@
           <div class="bloc fit">
             <img v-if="flagEnabled" class="flag" v-bind="flagAttributes(item.address)" @click="countryName(item.address)" alt="">
             {{item.address}}
-            <ion-icon v-if="item.isEncrypted" :ios="lockClosedOutline" :md="lockClosedSharp"></ion-icon>
+            <ion-icon v-if="item.isEncrypted" :ios="lockClosedOutline" :md="lockClosedOutline"></ion-icon>
           </div>
           <div class="bloc right truncate">
             <span class="selectable">{{ item.clientName }}</span>

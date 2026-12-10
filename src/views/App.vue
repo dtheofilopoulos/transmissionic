@@ -17,13 +17,13 @@
               <ion-item @click="selectServer(i)" class="hydrated" lines="none" :detail="false" :class="{ selected: privateState.selectedServer === i }" button>
                 <span slot="start" class="server-status" :class="serverStatus(i)" :title="serverStatusLabel(i)"></span>
                 <ion-label>{{ s.name }}</ion-label>
-                <ion-icon slot="end" class="edit" :ios="pencilOutline" :md="pencilSharp" @click="openServerDetailsModal(i,$event)" tabindex="0" :aria-label="Locale.serverDetails" :title="Locale.serverDetails"></ion-icon>
+                <ion-icon slot="end" class="edit" :ios="pencilOutline" :md="pencilOutline" @click="openServerDetailsModal(i,$event)" tabindex="0" :aria-label="Locale.serverDetails" :title="Locale.serverDetails"></ion-icon>
               </ion-item>
             </ion-menu-toggle>
 
             <ion-menu-toggle :auto-hide="false">
               <ion-item @click="addServer($event)" class="hydrated" lines="none" :detail="false" button>
-                <ion-icon slot="start" :ios="addOutline" :md="addSharp"></ion-icon>
+                <ion-icon slot="start" :ios="addOutline" :md="addOutline"></ion-icon>
                 <ion-label>{{ Locale.add }}</ion-label>
               </ion-item>
             </ion-menu-toggle>
@@ -36,7 +36,7 @@
               <ion-item @click="openTrackerList($event)" id="tracker-dropdown" lines="none" :detail="false" button>
                 <ion-label>{{ privateState.selectedTracker ? Utils.trackerDomain(privateState.selectedTracker).protocol+"://"+Utils.trackerDomain(privateState.selectedTracker).domain : Locale.filters.all }}</ion-label>
                 <div slot="end">
-                  <ion-icon :ios="caretDownOutline" :md="caretDownSharp"></ion-icon>
+                  <ion-icon :ios="caretDownOutline" :md="caretDownOutline"></ion-icon>
                 </div>
               </ion-item>
             </ion-menu-toggle>
@@ -61,7 +61,7 @@
             <ion-list-header>{{ Locale.labels }}</ion-list-header>
             <ion-menu-toggle :auto-hide="false" v-for="l in labelList" :key="l.name">
               <ion-item @click="selectLabel(l.name)" lines="none" :class="{ selected: privateState.selectedLabel===l.name }" button>
-                <ion-icon slot="start" :ios="pricetagOutline" :md="pricetagSharp"></ion-icon>
+                <ion-icon slot="start" :ios="pricetagOutline" :md="pricetagOutline"></ion-icon>
                 <ion-label>{{ l.name }}</ion-label>
                 <span slot="end" class="count">{{ l.count }}</span>
               </ion-item>
@@ -76,7 +76,7 @@
             <ion-list-header>{{ LocaleController.getForm("tracker","other") }}</ion-list-header>
             <ion-menu-toggle :auto-hide="false">
               <ion-item @click="openTrackerHealth()" lines="none" :detail="false" button>
-                <ion-icon slot="start" :ios="pulseOutline" :md="pulseSharp"></ion-icon>
+                <ion-icon slot="start" :ios="pulseOutline" :md="pulseOutline"></ion-icon>
                 <ion-label>{{ Locale.trackerHealth }}</ion-label>
               </ion-item>
             </ion-menu-toggle>
@@ -146,25 +146,15 @@ import {
   settingsOutline,
   settingsSharp,
   layersOutline,
-  layersSharp,
   flashOutline,
-  flashSharp,
   cloudDownloadOutline,
-  cloudDownloadSharp,
   cloudUploadOutline,
-  cloudUploadSharp,
   cloudDoneOutline,
-  cloudDoneSharp,
   cloudOfflineOutline,
-  cloudOfflineSharp,
   warningOutline,
-  warningSharp,
   hourglassOutline,
-  hourglassSharp,
   checkmarkCircleOutline,
-  checkmarkCircleSharp,
   reloadOutline,
-  reloadSharp,
   logoRss
 } from 'ionicons/icons';
 import Settings from './Settings.vue'
@@ -194,6 +184,9 @@ import { SplashScreen } from '@capacitor/splash-screen';
 import { Toast } from '@capacitor/toast';
 import { Updates } from "../services/Updates";
 import * as _ from 'lodash';
+
+/** Retries after the server couldn't be reached: how many, since when. */
+const retryState = { n: 0, at: 0, failing: false };
 
 export default defineComponent({
   name: 'App',
@@ -241,70 +234,70 @@ export default defineComponent({
             value:"all",
             label:() => Locale.filters.all,
             iosIcon: layersOutline,
-            mdIcon: layersSharp
+            mdIcon: layersOutline
           },
           {
             id:1,
             value:"active",
             label:() => Locale.filters.active,
             iosIcon: flashOutline,
-            mdIcon: flashSharp
+            mdIcon: flashOutline
           },
           {
             id:2,
             value:"downloading",
             label:() => Locale.filters.downloading,
             iosIcon: cloudDownloadOutline,
-            mdIcon: cloudDownloadSharp
+            mdIcon: cloudDownloadOutline
           },
           {
             id:3,
             value:"seeding",
             label:() => Locale.filters.seeding,
             iosIcon: cloudUploadOutline,
-            mdIcon: cloudUploadSharp
+            mdIcon: cloudUploadOutline
           },
           {
             id:4,
             value:"completed",
             label:() => Locale.filters.completed,
             iosIcon: cloudDoneOutline,
-            mdIcon: cloudDoneSharp
+            mdIcon: cloudDoneOutline
           },
           {
             id:5,
             value:"stopped",
             label:() => Locale.filters.stopped,
             iosIcon: cloudOfflineOutline,
-            mdIcon: cloudOfflineSharp
+            mdIcon: cloudOfflineOutline
           },
           {
             id:6,
             value:"error",
             label:() => Locale.error.error,
             iosIcon: warningOutline,
-            mdIcon: warningSharp
+            mdIcon: warningOutline
           },
           {
             id:7,
             value:"queued",
             label:() => Locale.filters.queued,
             iosIcon: hourglassOutline,
-            mdIcon: hourglassSharp
+            mdIcon: hourglassOutline
           },
           {
             id:8,
             value:"verifying",
             label:() => Locale.filters.verifying,
             iosIcon: reloadOutline,
-            mdIcon: reloadSharp
+            mdIcon: reloadOutline
           },
           {
             id:9,
             value:"selected",
             label:() => LocaleController.getPlural("selected",1),
             iosIcon: checkmarkCircleOutline,
-            mdIcon: checkmarkCircleSharp
+            mdIcon: checkmarkCircleOutline
           }
         ]
       }
@@ -429,6 +422,7 @@ export default defineComponent({
     Emitter.on('tracker-health', this.openTrackerHealth);
     Emitter.on('rss-feeds', this.openRss);
     Emitter.on('open-tool', (id: any) => { this.openTool(id) });
+    Emitter.on('open-search', () => { if (vpnHas('search')) this.openTool('search'); });
     this.shortcutAction();
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
@@ -497,14 +491,29 @@ export default defineComponent({
 
     setRefreshInterval() {
       clearInterval(this.privateState.refresh);
+      // How the retries stand is kept outside this timer, which is started
+      // afresh along the way.
+      const rt = retryState;
       this.privateState.refresh = setInterval(() => {
         // Nothing is polled while the page is hidden (another tab, the phone
         // locked, the app in the background): it's caught up on return.
         if(document.hidden) return;
-        if(!this.privateState.connectionStatus.loading && this.privateState.connectionStatus.error=="") { 
+        const st = this.privateState.connectionStatus;
+        if(st.loading) return;
+        if(st.error=="") {
+          rt.n = 0; rt.failing = false;
           this.getTorrents(false, true)
+          return;
         }
-      },this.sharedState.refreshInterval*1000);
+        if(!rt.failing) { rt.failing = true; rt.at = Date.now(); } // the first wait starts when the error appears
+        // Not reachable: tried again on its own (after 10 s, 20 s, 40 s,
+        // then every minute), so the list comes back without a tap.
+        if(Date.now() - rt.at >= Math.min(60, 10 * Math.pow(2, rt.n)) * 1000) {
+          rt.at = Date.now(); rt.n++;
+          if(st.sessionArguments) this.getTorrents(false, false)
+          else this.selectServer(Number(this.privateState.selectedServer) || 0);
+        }
+      },Math.max(1, Number(this.sharedState.refreshInterval) || 5)*1000);
     },
 
     refresh(clean=false) {
@@ -582,6 +591,14 @@ export default defineComponent({
         })
       modal.onDidDismiss()
         .then(() => {
+          // What was changed is kept without a second tap, and takes effect
+          // now: sensible limits first (an empty or zero interval would
+          // mean requests back to back, a zero timeout none that succeed).
+          const n = (v: any, min: number, def: number) => { const x = Number(v); return Number.isFinite(x) && x >= min ? x : (x > 0 ? min : def); };
+          this.sharedState.refreshInterval = n(this.sharedState.refreshInterval, 1, 5);
+          this.sharedState.timeout = n(this.sharedState.timeout, 2, 10);
+          if(TransmissionRPC.options) TransmissionRPC.options.timeout = this.sharedState.timeout;
+          UserSettings.saveSettings();
           this.refresh(false)
         })
       return modal.present();
@@ -655,21 +672,21 @@ export default defineComponent({
       const component = ({ auto: Auto, search: Search, usage: Usage, shortcuts: Shortcuts, files: Files, create: Create, backups: Backups, logs: Logs } as any)[id];
       if (!component) return;
       const modal = await modalController.create({ component });
-      modal.onDidDismiss().then(() => this.refresh(true));
+      modal.onDidDismiss().then(() => this.refresh(false));
       return modal.present();
     },
 
     async openRss() {
       this.closeTrackerList();
       const modal = await modalController.create({ component: Rss });
-      modal.onDidDismiss().then(() => this.refresh(true));
+      modal.onDidDismiss().then(() => this.refresh(false));
       return modal.present();
     },
 
     async openTrackerHealth() {
       this.closeTrackerList();
       const modal = await modalController.create({ component: TrackerHealth });
-      modal.onDidDismiss().then(() => this.refresh(true));
+      modal.onDidDismiss().then(() => this.refresh(false));
       return modal.present();
     },
 
@@ -708,6 +725,7 @@ export default defineComponent({
 
     selectServer(serverId=0) {
       Emitter.emit("clear-selection");
+      Emitter.emit("server-changed");
       UserSettings.setValue("selectedServer",serverId,true);
       this.privateState.torrentList=[];
       this.privateState.selectedIds=[];
@@ -725,6 +743,8 @@ export default defineComponent({
           TransmissionRPC.getPersistentData('trackers').then(trackers => this.privateState.fullTrackerList=trackers);
         })
         .catch((error) => {
+          this.privateState.connectionStatus.sessionArguments = null; // not signed in yet: the retry starts here again
+          this.setRefreshInterval();
           if(error.message){
             this.privateState.connectionStatus.loading=false;
             this.privateState.connectionStatus.error=error.message;

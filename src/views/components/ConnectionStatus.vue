@@ -4,14 +4,14 @@
       <template v-if="connectionStatus.error!=''">
         <strong>{{ Locale.error.error }}</strong>
         <p>{{ Utils.localizeError(connectionStatus.error) }}</p>
-        <a @click="$emit('retry')">{{ Locale.retry }}</a>
+        <a href="#" role="button" @click.prevent="$emit('retry')">{{ Locale.retry }}</a>
       </template>
       <template v-else-if="connectionStatus.loading">
         <ion-spinner></ion-spinner>
       </template>
       <template v-else-if="serverCount==0">
         <strong>{{ Locale.empty }}</strong>
-        <p>{{addServerText().before}}<a @click='addServer()'>{{addServerText().link}}</a>{{addServerText().after}}</p>
+        <p>{{addServerText().before}}<a href="#" role="button" @click.prevent='addServer()'>{{addServerText().link}}</a>{{addServerText().after}}</p>
       </template>
     </div>
   </ion-content>

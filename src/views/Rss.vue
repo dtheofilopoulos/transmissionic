@@ -35,14 +35,14 @@
               <div class="th-host">{{ f.name }}</div>
               <div class="th-meta" :class="{ 'rss-err': state(f).error }">{{ meta(f) }}</div>
             </ion-label>
-            <ion-toggle slot="end" :checked="f.enabled" @ionChange="toggle(f, $event.detail.checked)" :aria-label="(f.enabled ? T.pause : T.resume) + ': ' + f.name"></ion-toggle>
+            <ion-toggle slot="end" :checked="f.enabled" @ionChange="toggle(f, $event.detail.checked, $event.target)" :aria-label="(f.enabled ? T.pause : T.resume) + ': ' + f.name"></ion-toggle>
           </ion-item>
         </ion-list>
         <p v-else-if="loaded" class="ion-padding-horizontal small">{{ T.none }}</p>
 
         <div class="ion-padding-horizontal rss-actions">
           <ion-button fill="outline" @click="add()" :disabled="!loaded">
-            <ion-icon slot="start" :ios="addOutline" :md="addSharp"></ion-icon>
+            <ion-icon slot="start" :ios="addOutline" :md="addOutline"></ion-icon>
             {{ T.addFeed }}
           </ion-button>
         </div>
@@ -50,7 +50,7 @@
         <ion-list>
           <ion-list-header><ion-label>{{ T.loginTitle }}</ion-label></ion-list-header>
           <ion-item lines="none" class="rss-login-state">
-            <ion-icon slot="start" :ios="login ? lockClosedOutline : lockOpenOutline" :md="login ? lockClosedSharp : lockOpenSharp" :color="login ? 'success' : 'medium'"></ion-icon>
+            <ion-icon slot="start" :ios="login ? lockClosedOutline : lockOpenOutline" :md="login ? lockClosedOutline : lockOpenOutline" :color="login ? 'success' : 'medium'"></ion-icon>
             <ion-label class="ion-text-wrap small">{{ login ? T.loginSaved : T.loginNone }}</ion-label>
             <ion-button slot="end" fill="clear" size="small" v-if="!askLogin" @click="askLogin = true">{{ login ? T.change : T.enter }}</ion-button>
           </ion-item>
@@ -193,7 +193,7 @@ export default defineComponent({
       loaded: false,
       busy: false,
       editing: null as Feed | null,
-      isNew: false,
+      isNew: false, editingClean: '',
       items: null as Item[] | null,
       previewError: '',
       previewedUrl: '',
@@ -264,8 +264,10 @@ export default defineComponent({
       const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
       const V = (Locale as any).vpn || {};
       if (s < 60) return this.T.justNow;
-      if (s < 3600) return Math.floor(s / 60) + ' ' + (V.unitMinute || 'min') + ' ' + this.T.ago;
-      if (s < 86400) return Math.floor(s / 3600) + ' ' + (V.unitHour || 'h') + ' ' + this.T.ago;
+      // "{0} ago" / "πριν από {0}": the word order is the language's own
+      const say = (n: string) => String(Locale.formatString((Locale as any).ago || '{0} ago', n));
+      if (s < 3600) return say(Math.floor(s / 60) + ' ' + (V.unitMinute || 'min'));
+      if (s < 86400) return say(Math.floor(s / 3600) + ' ' + (V.unitHour || 'h'));
       return new Date(iso).toLocaleDateString();
     },
     every(m: number): string {
@@ -285,28 +287,43 @@ export default defineComponent({
         this.busy = false;
       }
     },
-    async toggle(f: Feed, on: boolean) {
+    async toggle(f: Feed, on: boolean, el?: any) {
       if (f.enabled === on) return;
       const next = this.feeds.map((x) => x.id === f.id ? { ...x, enabled: on } : x);
-      if (!await this.push(next)) f.enabled = !on;
+      // Not saved: the switch goes back to what is really set.
+      if (!await this.push(next)) { f.enabled = !on; if (el) el.checked = !on; }
     },
     add() {
       this.editing = { id: newId(), name: '', url: '', include: '', exclude: '', download_dir: '', interval: 15, enabled: true };
       this.isNew = true;
+      this.editingClean = JSON.stringify(this.editing);
       this.items = null;
       this.previewError = '';
       this.previewedUrl = '';
     },
     edit(f: Feed) {
       this.editing = { ...f };
+      this.editingClean = JSON.stringify(this.editing);
       this.isNew = false;
       this.items = null;
       this.previewError = '';
       this.previewedUrl = '';
       this.preview();
     },
-    back() {
+    async back() {
       if (this.editing) {
+        if (JSON.stringify(this.editing) != this.editingClean) {
+          const leave = await new Promise<boolean>((done) => {
+            alertController.create({
+              message: (Locale as any).unsaved || 'Leave without saving your changes?',
+              buttons: [
+                { text: Locale.actions.cancel, role: 'cancel', handler: () => done(false) },
+                { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => done(true) },
+              ],
+            }).then((a) => { a.onDidDismiss().then(() => done(false)); a.present(); });
+          });
+          if (!leave) return;
+        }
         this.editing = null;
         this.load(true);
       } else {

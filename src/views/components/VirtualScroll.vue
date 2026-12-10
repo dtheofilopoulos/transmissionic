@@ -1,6 +1,10 @@
 <template>
   <ion-content :fullscreen="fullscreen" ref="virtualscroll">
     <slot name="fab"></slot>
+    <div slot="fixed" class="pull" :class="{ on: refreshing, ready: pull >= 60 }" aria-hidden="true"
+      :style="{ transform: 'translate(-50%, ' + (pull - 48) + 'px)', opacity: Math.min(1, pull / 50) }">
+      <ion-spinner name="crescent" :paused="!refreshing"></ion-spinner>
+    </div>
 
     <RecycleScroller
       :class="{ scroller:true, bottom }"
@@ -35,7 +39,8 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import { 
-  IonContent, 
+  IonContent,
+  IonSpinner,
 } from '@ionic/vue';
 import { Locale } from "../../services/Locale";
 import { Utils } from "../../services/Utils";
@@ -44,14 +49,18 @@ import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 
 export default defineComponent({
   props: ['items','itemSize',"keyField","fullscreen","bottom"],
+  emits: ['pull'],
   data() {
     return {
+      pull:0,
+      refreshing:false,
       scrollIndex:0,
       lastScrollTop:0
     }
   },
   components: {
     IonContent,
+    IonSpinner,
   },
   setup() {
     return {
@@ -64,8 +73,35 @@ export default defineComponent({
     Utils.customScrollbar(scroller, true, false);
 
     scroller.$el.addEventListener("scroll", () => this.handleScroll(scroller), false);
+    this.pullToRefresh(scroller.$el);
   },
   methods: {
+    // Pulling the list down from its top refreshes it (touch screens)
+    pullToRefresh(el: HTMLElement) {
+      let x0 = 0, y0 = 0, on = false;
+      el.addEventListener("touchstart", (e: TouchEvent) => {
+        on = e.touches.length==1 && el.scrollTop<=0 && !this.refreshing;
+        if(on){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }
+      }, { passive: true });
+      el.addEventListener("touchmove", (e: TouchEvent) => {
+        if(!on) return;
+        const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+        // Up, sideways (the menu's swipe) or a list that has scrolled: not a pull
+        if(dy<0 || el.scrollTop>0 || (this.pull==0 && Math.abs(dx)>Math.abs(dy))){ on = false; this.pull = 0; return; }
+        this.pull = Math.min(84, dy * 0.45);
+      }, { passive: true });
+      const end = () => {
+        if(on && this.pull>=60){
+          this.refreshing = true; this.pull = 60;
+          this.$emit('pull');
+          setTimeout(() => { this.refreshing = false; this.pull = 0; }, 800);
+        }
+        else this.pull = 0;
+        on = false;
+      };
+      el.addEventListener("touchend", end, { passive: true });
+      el.addEventListener("touchcancel", end, { passive: true });
+    },
     // Scroll just enough to show row `index` (keyboard navigation)
     scrollToIndex(index: number) {
       const el = (this.$refs.scroller as any).$el as HTMLElement;
@@ -84,6 +120,25 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.pull {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ion-card-background, var(--ion-background-color));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18);
+  color: var(--ion-color-medium);
+  pointer-events: none;
+  z-index: 5;
+}
+.pull.ready, .pull.on { color: var(--ion-color-primary); }
+.pull.on, .pull:not(.ready) { transition: transform .2s ease, opacity .2s ease; }
+.pull ion-spinner { width: 20px; height: 20px; }
 .scroller {
   height:100%;
 }

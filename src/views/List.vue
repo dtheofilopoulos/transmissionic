@@ -67,16 +67,20 @@
       @didDismiss="privateState.addMenu.open=false">
       <ion-list lines="none">
         <ion-item button :detail="false" @click="inputFile()">
-          <ion-icon slot="start" :ios="documentOutline" :md="documentSharp"></ion-icon>
+          <ion-icon slot="start" :ios="documentOutline" :md="documentOutline"></ion-icon>
           <ion-label>{{ Locale.torrentFile }}</ion-label>
         </ion-item>
         <ion-item button :detail="false" @click="inputMagnet()">
-          <ion-icon slot="start" :ios="magnetOutline" :md="magnetSharp"></ion-icon>
+          <ion-icon slot="start" :ios="magnetOutline" :md="magnetOutline"></ion-icon>
           <ion-label>{{ Locale.magnetLink }}</ion-label>
         </ion-item>
         <ion-item button :detail="false" @click="inputURL()">
-          <ion-icon slot="start" :ios="linkOutline" :md="linkSharp"></ion-icon>
+          <ion-icon slot="start" :ios="linkOutline" :md="linkOutline"></ion-icon>
           <ion-label>URL</ion-label>
+        </ion-item>
+        <ion-item v-if="canPaste" button :detail="false" @click="pasteAdd()">
+          <ion-icon slot="start" :icon="clipboardOutline"></ion-icon>
+          <ion-label>{{ (Locale as any).pasteAdd || 'Paste from clipboard' }}</ion-label>
         </ion-item>
         <ion-item v-if="vpnHas('search')" button :detail="false" @click="Emitter.emit('open-tool', 'search')">
           <ion-icon slot="start" :icon="searchOutline"></ion-icon>
@@ -94,7 +98,7 @@
       v-on:retry="retry()">
     </ConnectionStatus>
 
-    <VirtualScroll v-else ref="list" id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id">
+    <VirtualScroll v-else ref="list" id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id" @pull="pullRefresh">
       <template v-slot:start>
       </template>
 
@@ -120,7 +124,7 @@
         <div class="empty-state">
           <div class="empty-icon">
             <img v-if="privateState.search=='' && torrentList.length==0" :src="logoSrc" alt="">
-            <ion-icon v-else :ios="searchOutline" :md="searchSharp"></ion-icon>
+            <ion-icon v-else :ios="searchOutline" :md="searchOutline"></ion-icon>
           </div>
           <template v-if="privateState.search!=''">
             <h2>{{ Locale.noResult }}</h2>
@@ -148,13 +152,16 @@
           </ion-fab-button>
           <ion-fab-list side="top">
             <ion-fab-button color="light" :data-desc="Locale.torrentFile" :aria-label="Locale.torrentFile" @click="inputFile()">
-              <ion-icon :ios="documentOutline" :md="documentSharp"></ion-icon>
+              <ion-icon :ios="documentOutline" :md="documentOutline"></ion-icon>
             </ion-fab-button>
             <ion-fab-button color="light" :data-desc="Locale.magnet" :aria-label="Locale.magnet" @click="inputMagnet()">
-              <ion-icon :ios="magnetOutline" :md="magnetSharp"></ion-icon>
+              <ion-icon :ios="magnetOutline" :md="magnetOutline"></ion-icon>
             </ion-fab-button>
             <ion-fab-button color="light" data-desc="URL" aria-label="URL" @click="inputURL()">
-              <ion-icon :ios="linkOutline" :md="linkSharp"></ion-icon>
+              <ion-icon :ios="linkOutline" :md="linkOutline"></ion-icon>
+            </ion-fab-button>
+            <ion-fab-button v-if="canPaste" color="light" :data-desc="(Locale as any).pasteAdd || 'Paste from clipboard'" :aria-label="(Locale as any).pasteAdd || 'Paste from clipboard'" @click="pasteAdd()">
+              <ion-icon :icon="clipboardOutline"></ion-icon>
             </ion-fab-button>
             <ion-fab-button v-if="vpnHas('search')" color="light" :data-desc="(Locale as any).indexerSearch?.menu || 'Search'" :aria-label="(Locale as any).indexerSearch?.menu || 'Search'" @click="Emitter.emit('open-tool', 'search')">
               <ion-icon :icon="searchOutline"></ion-icon>
@@ -259,6 +266,7 @@ import {
   popoverController,
   actionSheetController,
   alertController,
+  toastController,
   IonButtons, 
   IonHeader, 
   IonMenuButton, 
@@ -290,6 +298,7 @@ import {
   documentOutline,
   documentSharp,
   magnetOutline,
+  clipboardOutline,
   magnetSharp,
   closeOutline,
   closeSharp,
@@ -348,7 +357,7 @@ import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from "../services/FileHandler";
 import { LocaleController } from "../services/LocaleController";
-import { Shortcuts } from '../services/Shortcuts';
+import { Shortcuts, latinKey } from '../services/Shortcuts';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
 import { Emitter } from "../services/Emitter";
@@ -359,6 +368,9 @@ import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/a
 import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.leave';
 
 import * as _ from 'lodash';
+
+/** A removal waiting out its Undo time. */
+let pendingRemoval: { send: () => void, toast: any } | null = null;
 
 export default defineComponent({
   name: 'list',
@@ -567,6 +579,15 @@ export default defineComponent({
     }
   },
   watch: {
+    // A removed torrent is hidden until the server stops listing it; after
+    // that its number is forgotten, so a new torrent given the same number
+    // (Transmission restarted, another server) is never hidden by mistake.
+    torrentList(list: Array<any>) {
+      if(this.privateState.removed.length==0) return;
+      const ids = new Set(list.map((t) => t.id));
+      const still = this.privateState.removed.filter((id) => ids.has(id));
+      if(still.length!=this.privateState.removed.length) this.privateState.removed = still;
+    },
     doneSignature() {
       const seen = Object.keys(this.privateState.lastDone).length > 0;
       for(const t of this.torrentList as Array<any>){
@@ -601,6 +622,8 @@ export default defineComponent({
       documentOutline,
       documentSharp,
       magnetOutline,
+      clipboardOutline,
+      canPaste: !!(navigator.clipboard && (navigator.clipboard as any).readText),
       magnetSharp,
       closeOutline,
       closeSharp,
@@ -663,6 +686,10 @@ export default defineComponent({
     Emitter.on('command-bar', () => { if(!this.overlayOpen()) this.privateState.palette = true });
     Emitter.on('switch', (id: any) => this.switchTorrentState(id) )
     Emitter.on('clear-selection', this.cancelSelection)
+    Emitter.on('server-changed', this.forgetRows)
+    // Leaving the page: a removal still waiting for Undo is carried out.
+    window.addEventListener('pagehide', this.flushRemoval);
+    document.addEventListener('visibilitychange', () => { if(document.hidden) this.flushRemoval(); });
     Emitter.on('torrent-position', (data: any) => this.changeTorrentPosition(data.id,data.up));
     Emitter.on('add-torrent', this.inputFile);
     Emitter.on('add-magnet', this.inputMagnet);
@@ -800,7 +827,7 @@ export default defineComponent({
         ? [...this.privateState.selection]
         : (at>=0 ? [ids[at]] : []);
 
-      switch(e.key){
+      switch(latinKey(e)){
         case "ArrowDown": case "j": move(at<0 ? 0 : at+1); break;
         case "ArrowUp": case "k": move(at<0 ? 0 : at-1); break;
         case "Home": move(0); break;
@@ -879,12 +906,22 @@ export default defineComponent({
       }
       return this.privateState.altSpeedEnabled;
     },
+    /** Another server: what was remembered about the old one's rows goes. */
+    forgetRows(){
+      // A removal still inside its Undo time is dropped, never sent to the
+      // server that has just been selected: the torrent stays where it was.
+      const p = pendingRemoval; pendingRemoval = null;
+      p?.toast.dismiss().catch(() => undefined);
+      this.privateState.removed = [];
+      this.privateState.lastDone = {};
+    },
     switchAltSpeed(){
       TransmissionRPC.setSession({"alt-speed-enabled":!this.altSpeedEnabled()})
         .then((response) => {
           Utils.responseToast(response.result)
           this.privateState.altSpeedEnabled=!this.privateState.altSpeedEnabled;
         })
+        .catch((e) => Utils.responseToast(e?.message || ''))
     },
     torrentAction(action: string, torrentIds: Array<number>){
       TransmissionRPC.torrentAction(action,torrentIds)
@@ -944,9 +981,16 @@ export default defineComponent({
               role: 'cancel'
             },
             {
-              text: Locale.prompt.confirm,
+              text: Locale.actions.remove,
+              role: 'destructive',
               handler: (data: Array<string>) => {
-                TransmissionRPC.torrentAction("remove",torrentIds,{'delete-local-data':data.includes("deleteData")})
+                if(!data.includes("deleteData")){
+                  // The files stay, so this can be taken back: the rows go
+                  // at once and the removal itself waits a few seconds.
+                  this.removeWithUndo(selectedTorrents.map((t) => t.id), name);
+                  return;
+                }
+                TransmissionRPC.torrentAction("remove",torrentIds,{'delete-local-data':true})
                   .then((response) => {
                     Utils.responseToast(response.result);
                     for (const torrent of selectedTorrents) {
@@ -963,6 +1007,57 @@ export default defineComponent({
         });
       return alert.present();
     },
+    /** Removes torrents (never their files) after a few seconds in which Undo takes it back. */
+    async removeWithUndo(ids: number[], name: string) {
+      this.flushRemoval(); // one at a time: an earlier one still waiting goes now
+      this.privateState.removed.push(...ids);
+      this.cancelSelection();
+      const send = () => {
+        TransmissionRPC.torrentAction("remove", ids, {'delete-local-data':false})
+          .catch((error) => {
+            this.privateState.removed = this.privateState.removed.filter((id) => !ids.includes(id));
+            Utils.responseToast(error?.message || "");
+          });
+      };
+      const toast = await toastController.create({
+        message: Locale.formatString((Locale as any).removedUndo || "{0} removed", name) as string,
+        duration: 5000,
+        position: "bottom",
+        cssClass: "undo-toast",
+        buttons: [{ text: (Locale as any).undo || "Undo", role: "cancel" }],
+      });
+      pendingRemoval = { send, toast };
+      toast.onDidDismiss().then((r) => {
+        if(pendingRemoval?.toast !== toast) return; // already sent
+        pendingRemoval = null;
+        if(r.role === "cancel") this.privateState.removed = this.privateState.removed.filter((id) => !ids.includes(id));
+        else send();
+      });
+      await toast.present();
+    },
+    /** A removal still inside its Undo time is sent now (the page is going away, or another one starts). */
+    flushRemoval() {
+      const p = pendingRemoval;
+      if(!p) return;
+      pendingRemoval = null;
+      p.send();
+      p.toast.dismiss().catch(() => undefined);
+    },
+    /** What is on the clipboard: a magnet link, an info hash or a link to a .torrent file. */
+    async pasteAdd() {
+      this.privateState.addMenu.open = false;
+      let text = "";
+      try { text = (await navigator.clipboard.readText()).trim(); }
+      catch (e) { Utils.responseToast((Locale as any).pasteDenied || "The browser didn't allow reading the clipboard"); return; }
+      if(/^magnet:\?/i.test(text) || /^[0-9a-f]{40}$/i.test(text) || /^[a-z2-7]{32}$/i.test(text)) FileHandler.readHashOrMagnet(text);
+      else if(/^https?:\/\/\S+$/i.test(text)) {
+        const loading = await loadingController.create({});
+        await loading.present();
+        FileHandler.readURL(text).catch((e: any) => Utils.responseToast(e?.message || "")).then(() => loading.dismiss());
+      }
+      else Utils.responseToast((Locale as any).pasteNothing || "No magnet link, hash or .torrent link on the clipboard");
+    },
+    pullRefresh() { Emitter.emit('refresh', false); },
     async findCrossSeeds(torrent: any) {
       const L: any = (Locale as any).crossSeed || {};
       Utils.responseToast(Locale.formatString(L.looking || "Looking for {0} on your indexers…", torrent.name) as string);
@@ -1265,7 +1360,7 @@ export default defineComponent({
       const alert = await alertController
         .create({
           header: Locale.magnet,
-          message: "BitTorrent info hash (BTIH)",
+          message: (Locale as any).pasteMagnet || "Paste a magnet link or an info hash",
           cssClass: "magnet-alert",
           inputs: [
             {

@@ -143,7 +143,7 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 | `Home` `End` `PgUp` `PgDn`   | Jump through the list                     |
 | `Enter`                      | Open the torrent                          |
 | `Space`                      | Start or stop the selection (or the torrent you're on) |
-| `Delete`                     | Remove the selection (asks first)         |
+| `Delete`                     | Remove the selection (asks first; without its files, Undo for 5 seconds) |
 | `X`                          | Select or deselect the torrent you're on  |
 | `Shift` `↑` `↓`              | Extend the selection                      |
 | `Shift` `Click`              | Select a range                            |
@@ -151,6 +151,8 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 | `Ctrl` `A`                   | Select all                                |
 | `Esc`                        | Clear the selection                       |
 | `Alt` `T` / `M` / `U`        | Add a torrent file / magnet / URL         |
+| `Alt` `F`                    | Search (with NordVPN Transmission)        |
+| `Ctrl` `Alt` `S`             | Search the list                           |
 | `Alt` `1`-`9`                | Select filter                             |
 | `Alt` `S` / `C` / `I` / `A`  | Settings / server configuration / server information / about |
 | `Alt` `N`                    | New server                                |
@@ -242,6 +244,14 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.5.0**
+
+* Check for leaks in the VPN panel; saved API keys show their last four characters; a low-disk guard and "Removed in the last two weeks" with Put back in Sorting & cleanup (with NordVPN Transmission 2.5)
+* Undo after removing a torrent (when its files stay); pull down to refresh; Paste from clipboard in the Add menu (on https)
+* The list comes back by itself after the NAS was unreachable; settings are kept when you leave the page; a question before unsaved changes are lost
+* Shortcuts work on a Greek keyboard; `Alt` `F` opens Search; touch targets of at least 44 px; readable green and amber text in light mode; one icon style
+* Many fixes: see the release notes
 
 **2.4.1**
 

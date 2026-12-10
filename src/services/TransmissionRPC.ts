@@ -89,10 +89,12 @@ class TRPC {
     clearInterval(freeSpaceRefreshInterval);
     freeSpaceRefreshInterval = setInterval(async () => {
       if (document.hidden) return; // nothing to show while the page is hidden
-      const response = await this.rpcCall("free-space",{path:this.sessionArguments["download-dir"]})
-      if(response.result=="success"){
-        this.sessionArguments["download-dir-free-space"]=response.arguments["size-bytes"];
-      }
+      try {
+        const response = await this.rpcCall("free-space",{path:this.sessionArguments["download-dir"]})
+        if(response.result=="success"){
+          this.sessionArguments["download-dir-free-space"]=response.arguments["size-bytes"];
+        }
+      } catch (e) { /* offline: the next round asks again */ }
     },60000);
   }
 
@@ -158,7 +160,7 @@ class TRPC {
           }
           resolutionFunc(response);
         })
-        .catch(() => rejectionFunc())
+        .catch((e) => rejectionFunc(e instanceof Error ? e : new Error(String(e || "Unable to reach host"))))
     });
   }
 
@@ -227,6 +229,7 @@ class TRPC {
         'recheckProgress',
         'queuePosition',
         'downloadDir',
+        'bandwidthPriority',
         ...(this.supportsLabels() ? ['labels'] : [])
       ]
     }
@@ -555,7 +558,9 @@ class TRPC {
         result=error as Record<string, any>;
       }
       else {
-        result.errorMessage=(error=="TypeError: Failed to fetch") ? "Unable to reach host" : error;
+        // Every browser words a failed connection differently ("Failed to
+        // fetch", "Load failed", "NetworkError…"); they are all a TypeError.
+        result.errorMessage=(error instanceof TypeError || String(error).startsWith("TypeError")) ? "Unable to reach host" : error;
       }
     });
 
@@ -599,7 +604,9 @@ class TRPC {
         result=response as Record<string, any>;
       })
       .catch((error) => {
-        result.errorMessage=(error=="TypeError: Failed to fetch") ? "Unable to reach host" : error;
+        // Every browser words a failed connection differently ("Failed to
+        // fetch", "Load failed", "NetworkError…"); they are all a TypeError.
+        result.errorMessage=(error instanceof TypeError || String(error).startsWith("TypeError")) ? "Unable to reach host" : error;
       });
 
     if(result.json && result.ok){

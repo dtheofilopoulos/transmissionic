@@ -41,7 +41,7 @@
           </ion-item>
           <div class="ion-padding-horizontal rss-actions">
             <ion-button fill="clear" size="small" @click="addSort()">
-              <ion-icon slot="start" :ios="addOutline" :md="addSharp"></ion-icon>{{ T.addRule }}
+              <ion-icon slot="start" :ios="addOutline" :md="addOutline"></ion-icon>{{ T.addRule }}
             </ion-button>
           </div>
         </ion-list>
@@ -51,11 +51,11 @@
           <ion-list-header><ion-label>Jellyfin</ion-label></ion-list-header>
           <ion-item>
             <ion-label position="floating">{{ T.address }}</ion-label>
-            <ion-input v-model="cfg.jellyfin_url" @ionInput="jellyMsg = ''; jellyErr = false" type="url" inputmode="url" placeholder="http://10.27.27.100:8096"></ion-input>
+            <ion-input v-model="cfg.jellyfin_url" @ionInput="jellyMsg = ''; jellyErr = false" type="url" inputmode="url" placeholder="http://192.168.1.10:8096"></ion-input>
           </ion-item>
           <ion-item>
             <ion-label position="floating">{{ T.apiKey }}</ion-label>
-            <ion-input v-model="jellyKey" @ionInput="jellyMsg = ''; jellyErr = false" type="password" :placeholder="hasJellyKey ? T.keySaved : T.jellyKeyHint" autocomplete="off"></ion-input>
+            <ion-input v-model="jellyKey" @ionInput="jellyMsg = ''; jellyErr = false" type="password" :placeholder="hasJellyKey ? masked('jellyfin') : T.jellyKeyHint" :aria-label="hasJellyKey ? savedLabel('jellyfin') : undefined" :title="hasJellyKey ? savedLabel('jellyfin') : undefined" autocomplete="new-password"></ion-input>
           </ion-item>
           <div class="ion-padding-horizontal rss-actions">
             <span class="small auto-test" :class="{ 'rss-err': jellyErr }">{{ jellyMsg }}</span>
@@ -104,7 +104,7 @@
           <p class="small ion-padding-horizontal rss-help">{{ T.cleanupRules }} {{ T.unlinkedHelp || '"Once out of the library" waits until your library no longer has its own hard link to the files.' }}</p>
           <div class="ion-padding-horizontal rss-actions">
             <ion-button fill="clear" size="small" @click="cfg.cleanup.push({ label: '', ratio: 2, days: 0, delete_data: false })">
-              <ion-icon slot="start" :ios="addOutline" :md="addSharp"></ion-icon>{{ T.addRule }}
+              <ion-icon slot="start" :ios="addOutline" :md="addOutline"></ion-icon>{{ T.addRule }}
             </ion-button>
             <ion-button fill="clear" size="small" @click="preview()" :disabled="busy || !cfg.cleanup.length">{{ T.preview }}</ion-button>
           </div>
@@ -114,7 +114,7 @@
           <template v-if="previewList">
             <p class="small ion-padding-horizontal rss-help">{{ previewList.length ? Locale.formatString(T.wouldRemove, previewList.length) : T.nothingToRemove }}</p>
             <ion-item v-for="t in previewList" :key="t.id" lines="none">
-              <ion-label class="th-label"><div class="th-host">{{ t.name }}</div><div class="th-meta">{{ t.why }}{{ t.delete_data ? ' · ' + T.withFiles : '' }}</div></ion-label>
+              <ion-label class="th-label"><div class="th-host">{{ t.name }}</div><div class="th-meta">{{ t.why }}{{ t.delete_data ? ' · ' + T.withFiles : '' }}{{ deadWhen(t) }}</div></ion-label>
             </ion-item>
           </template>
         </ion-list>
@@ -136,9 +136,21 @@
           <template v-if="deadList">
             <p class="small ion-padding-horizontal rss-help">{{ deadList.length ? Locale.formatString(T.wouldRemove, deadList.length) : T.nothingToRemove }}</p>
             <ion-item v-for="t in deadList" :key="'d'+t.id" lines="none">
-              <ion-label class="th-label"><div class="th-host ion-text-wrap">{{ t.name }}</div><div class="th-meta ion-text-wrap">{{ t.why }}{{ t.delete_data ? ' · ' + T.withFiles : '' }}</div></ion-label>
+              <ion-label class="th-label"><div class="th-host ion-text-wrap">{{ t.name }}</div><div class="th-meta ion-text-wrap">{{ t.why }}{{ t.delete_data ? ' · ' + T.withFiles : '' }}{{ deadWhen(t) }}</div></ion-label>
             </ion-item>
           </template>
+        </ion-list>
+
+        <!-- Low disk space -->
+        <ion-list v-if="has('disk-guard')">
+          <ion-list-header><ion-label>{{ T.disk || 'Disk space' }}</ion-label></ion-list-header>
+          <ion-item>
+            <ion-label class="ion-text-wrap">{{ T.diskKeep || 'Keep free' }}<p>{{ T.diskHelp || 'Downloads pause when the download volume has less than this free, and start again by themselves when there is room. Seeding goes on.' }}</p></ion-label>
+            <ion-select slot="end" v-model="cfg.disk_min_gb" interface="popover" :aria-label="T.diskKeep || 'Keep free'">
+              <ion-select-option :value="0">{{ T.off || 'Off' }}</ion-select-option>
+              <ion-select-option v-for="g in diskChoices" :key="g" :value="g">{{ g }} GB</ion-select-option>
+            </ion-select>
+          </ion-item>
         </ion-list>
 
         <!-- Stuck downloads -->
@@ -195,11 +207,11 @@
           <template v-if="cfg.search_kind">
             <ion-item>
               <ion-label position="floating">{{ T.address }}</ion-label>
-              <ion-input v-model="cfg.search_url" type="url" inputmode="url" :placeholder="cfg.search_kind == 'prowlarr' ? 'http://10.27.27.100:9696' : 'http://10.27.27.100:9117'"></ion-input>
+              <ion-input v-model="cfg.search_url" type="url" inputmode="url" :placeholder="cfg.search_kind == 'prowlarr' ? 'http://192.168.1.10:9696' : 'http://192.168.1.10:9117'"></ion-input>
             </ion-item>
             <ion-item>
               <ion-label position="floating">{{ T.apiKey }}</ion-label>
-              <ion-input v-model="searchKey" type="password" :placeholder="hasSearchKey ? T.keySaved : T.searchKeyHint" autocomplete="off"></ion-input>
+              <ion-input v-model="searchKey" type="password" :placeholder="hasSearchKey ? masked('search') : T.searchKeyHint" :aria-label="hasSearchKey ? savedLabel('search') : undefined" :title="hasSearchKey ? savedLabel('search') : undefined" autocomplete="new-password"></ion-input>
             </ion-item>
             <ion-item>
               <ion-label class="ion-text-wrap">{{ T.crossSeed || 'Cross-seed' }}<p>{{ T.crossSeedHelp || 'Finished torrents are looked up on your other indexers; an identical release is added and seeded from the files already here, labelled cross-seed.' }}</p></ion-label>
@@ -219,7 +231,7 @@
             </ion-item>
             <ion-item>
               <ion-label position="floating">{{ a.name }} · {{ T.apiKey }}</ion-label>
-              <ion-input v-model="arrKey[a.app]" @ionInput="arr[a.app].msg = ''; arr[a.app].err = false" type="password" :placeholder="arrHasKey[a.app] ? T.keySaved : T.arrKeyHint" autocomplete="off"></ion-input>
+              <ion-input v-model="arrKey[a.app]" @ionInput="arr[a.app].msg = ''; arr[a.app].err = false" type="password" :placeholder="arrHasKey[a.app] ? masked(a.app) : T.arrKeyHint" :aria-label="arrHasKey[a.app] ? savedLabel(a.app) : undefined" :title="arrHasKey[a.app] ? savedLabel(a.app) : undefined" autocomplete="new-password"></ion-input>
             </ion-item>
             <div class="ion-padding-horizontal rss-actions arr-test">
               <span class="small auto-test" :class="{ 'rss-err': arr[a.app].err }">{{ arr[a.app].msg || (cfg[a.app + '_url'] && !arr[a.app].opts ? T.testFirst : '') }}</span>
@@ -261,6 +273,15 @@
           <ion-button fill="clear" size="small" @click="manual = true">{{ T.addByHand || 'Add by hand' }}</ion-button>
         </div>
 
+        <!-- Removed by cleanup, to put back -->
+        <ion-list v-if="removed.length">
+          <ion-list-header><ion-label>{{ T.removedTitle || 'Removed in the last two weeks' }}</ion-label></ion-list-header>
+          <ion-item v-for="r in removed" :key="'u'+r.hash" lines="none">
+            <ion-label class="th-label"><div class="th-host ion-text-wrap">{{ r.name }}</div><div class="th-meta ion-text-wrap">{{ r.why }} · {{ when(r.at) }}{{ r.data_deleted ? ' · ' + (T.removedNoFiles || 'files deleted: it would download again') : '' }}</div></ion-label>
+            <ion-button slot="end" fill="clear" size="small" @click="putBack(r)" :disabled="busy">{{ T.putBack || 'Put back' }}</ion-button>
+          </ion-item>
+        </ion-list>
+
         <!-- Activity -->
         <ion-list v-if="events.length">
           <ion-list-header><ion-label>{{ T.activity }}</ion-label></ion-list-header>
@@ -277,7 +298,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import {
-  modalController,
+  modalController, alertController,
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon,
   IonContent, IonList, IonListHeader, IonItem, IonLabel, IonInput, IonToggle, IonSelect, IonSelectOption,
 } from '@ionic/vue';
@@ -296,13 +317,13 @@ export default defineComponent({
     return {
       cfg: { sort_on: false, sort: [], jellyfin_url: '', jellyfin_rescan: true, stream_guard: '', cleanup_on: false, cleanup: [], search_kind: '', search_url: '' } as any,
       loaded: false, busy: false, error: '', login: true,
-      hasJellyKey: false, hasSearchKey: false, jellyKey: '', searchKey: '',
+      hasJellyKey: false, hasSearchKey: false, jellyKey: '', searchKey: '', clean: '', removed: [] as any[],
       jellyMsg: '', jellyErr: false, playing: '',
       events: [] as any[], previewList: null as any[] | null, deadList: null as any[] | null,
-      detectMsg: '', detectErr: false, found: [] as any[], manual: false,
+      detectMsg: '', detectErr: false, found: [] as any[], manual: false, hints: {} as Record<string, string>,
       arrApps: [
-        { app: 'radarr', name: 'Radarr', placeholder: 'http://10.27.27.100:7878' },
-        { app: 'sonarr', name: 'Sonarr', placeholder: 'http://10.27.27.100:8989' },
+        { app: 'radarr', name: 'Radarr', placeholder: 'http://192.168.1.10:7878' },
+        { app: 'sonarr', name: 'Sonarr', placeholder: 'http://192.168.1.10:8989' },
       ],
       arrKey: { radarr: '', sonarr: '' } as Record<string, string>,
       arrHasKey: { radarr: false, sonarr: false } as Record<string, boolean>,
@@ -313,6 +334,11 @@ export default defineComponent({
     return { Locale, Vpn, checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp }
   },
   computed: {
+    /** Sizes to choose from, with the saved one when it isn't among them. */
+    diskChoices(): number[] {
+      const base = [5, 10, 20, 50, 100, 200], cur = Number(this.cfg?.disk_min_gb) || 0;
+      return cur > 0 && !base.includes(cur) ? [...base, cur].sort((a, b) => a - b) : base;
+    },
     T(): Record<string, string> { return (Locale as any).auto || {}; },
     L(): any { return Locale as any; },
     /** Services found on the NAS that aren't set up yet. */
@@ -338,8 +364,27 @@ export default defineComponent({
     this.load();
   },
   methods: {
-    close() { modalController.dismiss(); },
+    /** What is on the page compared with what was last loaded or saved. */
+    dirty(): boolean {
+      return !!this.clean && (JSON.stringify(this.cfg) != this.clean || !!this.jellyKey || !!this.searchKey || !!this.arrKey.radarr || !!this.arrKey.sonarr);
+    },
+    async close() {
+      if (!this.dirty()) { modalController.dismiss(); return; }
+      const alert = await alertController.create({
+        message: (Locale as any).unsaved || 'Leave without saving your changes?',
+        buttons: [
+          { text: Locale.actions.cancel, role: 'cancel' },
+          { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => { modalController.dismiss(); } },
+          { text: this.T.save, handler: () => { this.save().then((ok) => { if (ok) modalController.dismiss(); }); } },
+        ],
+      });
+      await alert.present();
+    },
     has(f: string): boolean { return vpnHas(f); },
+    /** A saved key, shown by its last characters (typing replaces it). */
+    masked(k: string): string { return '••••••••••••' + (this.hints[k] || ''); },
+    /** The same, in words, for screen readers and the tooltip. */
+    savedLabel(k: string): string { return this.T.keySaved + (this.hints[k] ? ' · …' + this.hints[k] : ''); },
     openTool(id: string) { Emitter.emit('open-tool', id); },
     configured(app: string): boolean {
       const c = this.cfg;
@@ -355,8 +400,10 @@ export default defineComponent({
       this.cfg.tracker_rules = this.cfg.tracker_rules || [];
       this.cfg.stall_hours = this.cfg.stall_hours || 6;
       this.cfg.dns_filter = this.cfg.dns_filter || '';
+      this.cfg.disk_min_gb = this.cfg.disk_min_gb || 0;
       this.hasJellyKey = !!v.jellyfin_key;
       this.hasSearchKey = !!v.search_key;
+      this.hints = v.key_hints || {};
       this.arrHasKey = { radarr: !!v.radarr_key, sonarr: !!v.sonarr_key };
       this.cfg.radarr_profile = this.cfg.radarr_profile || 0; this.cfg.radarr_root = this.cfg.radarr_root || '';
       this.cfg.sonarr_profile = this.cfg.sonarr_profile || 0; this.cfg.sonarr_root = this.cfg.sonarr_root || '';
@@ -365,10 +412,29 @@ export default defineComponent({
       this.error = v.error || '';
       this.playing = v.playing || '';
       this.loaded = true;
+      // Compared on leaving; taken once the page's controls have settled.
+      this.clean = '';
+      this.$nextTick(() => { this.clean = JSON.stringify(this.cfg); });
+    },
+    async loadRemoved() {
+      if (!this.has('undo-removed')) return;
+      try { this.removed = (await vpnRequest('/vpn/auto/removed')).removed || []; } catch (e) { this.removed = []; }
+    },
+    /** A torrent that cleanup removed goes back into the list, where it was. */
+    async putBack(r: any) {
+      this.busy = true;
+      try {
+        await vpnRequest('/vpn/auto/removed/restore', { hash: r.hash }, 60000);
+        Utils.responseToast(String(Locale.formatString(this.T.putBackDone || '{0} is back in the list', r.name)));
+        Emitter.emit('refresh', false);
+      } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+      this.busy = false;
+      this.loadRemoved();
     },
     async load() {
       try { this.apply(await vpnRequest('/vpn/auto')); }
       catch (e: any) { this.error = e?.message || String(e); return; }
+      this.loadRemoved();
       try { this.found = (await vpnRequest('/vpn/auto/found', undefined, 30000)).found || []; } catch (e) { this.found = []; }
       // Fill the profile and folder lists of what's already set up.
       for (const a of ['radarr', 'sonarr']) {
@@ -403,6 +469,12 @@ export default defineComponent({
     },
     cleanMode(r: any) { return !r.delete_data ? '' : r.unlinked ? 'unlinked' : 'files'; },
     setCleanMode(r: any, v: any) { r.delete_data = v !== ''; r.unlinked = v === 'unlinked'; },
+    /** When a dead torrent goes: after its day of waiting, or not while removal is on hold. */
+    deadWhen(t: any): string {
+      if (t.held) return ' · ' + (this.T.deadHeld || 'on hold: too many at once');
+      if (t.wait_hours > 0) return ' · ' + String(Locale.formatString(this.T.deadWait || 'in {0} h', t.wait_hours));
+      return '';
+    },
     async deadPreview() {
       this.busy = true;
       try { this.deadList = (await vpnRequest('/vpn/auto/dead-preview', {}, 60000)).torrents || []; }
@@ -434,7 +506,7 @@ export default defineComponent({
         Utils.responseToast(e?.message || String(e));
       } finally { this.busy = false; }
     },
-    async save() {
+    async save(): Promise<boolean> {
       this.busy = true;
       try {
         const config = {
@@ -452,8 +524,10 @@ export default defineComponent({
         this.apply(await vpnRequest('/vpn/auto/save', body));
         this.jellyKey = ''; this.searchKey = ''; this.arrKey = { radarr: '', sonarr: '' };
         Utils.responseToast(this.T.saved);
+        return true;
       } catch (e: any) {
         Utils.responseToast(e?.message || String(e));
+        return false;
       } finally { this.busy = false; }
     },
   },

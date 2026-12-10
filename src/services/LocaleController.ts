@@ -48,7 +48,7 @@ export const LocaleController = {
         Locale.setLanguage(code);
     },
     loadLanguages(code: string): Promise<Record<string,any>> {
-        return fetch(`locales/${code}.json`)
+        return fetch(`locales/${code}.json?v=${process.env.PACKAGE_VERSION || ""}`)
             .then((response) => response.json())
     },
     getLanguageCode(language: string, short=false): string {
@@ -75,6 +75,6 @@ export const LocaleController = {
         return this.getForm(key, form);
     },
     getForm(key: string, form: string): string {
-        return (Object(Locale)[key][form]) ? Object(Locale)[key][form] : Object(Locale)[key]["one"];
+        return (Object(Locale)[key][form]) ? Object(Locale)[key][form] : (Object(Locale)[key]["other"] || Object(Locale)[key]["one"]);
     }
 }

@@ -79,7 +79,7 @@ export default defineComponent({
   components: { IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonIcon, IonSearchbar, IonContent, IonList, IonItem, IonLabel, IonSegment, IonSegmentButton },
   data() {
     return {
-      query: '', results: null as any[] | null, busy: false, error: '',
+      query: '', results: null as any[] | null, busy: false, runId: 0, error: '',
       added: {} as Record<number, boolean>, done: {} as Record<number, string>, adding: -1,
       sources: [] as string[], source: 'torrents', kind: '',
     }
@@ -123,6 +123,7 @@ export default defineComponent({
       if (s == this.source) return;
       this.source = String(s);
       try { localStorage.setItem(LAST, this.source); } catch (e) { /* private mode */ }
+      this.runId++; this.busy = false; // whatever is still on its way belongs to the other tab
       this.results = null; this.error = '';
       if (this.query.trim()) this.run();
     },
@@ -130,18 +131,23 @@ export default defineComponent({
     day(d: string) { const t = new Date(d); return isNaN(t.getTime()) ? '' : t.toLocaleDateString(); },
     async run() {
       const q = this.query.trim();
-      if (!q || this.busy) return;
+      if (!q) return;
+      // Each search has a number: an answer that arrives after the tab or
+      // the words have changed is dropped, never shown under the wrong tab.
+      const mine = ++this.runId, source = this.source;
       this.busy = true; this.error = ''; this.added = {}; this.done = {};
       try {
-        if (this.source == 'torrents') {
-          this.results = (await vpnRequest('/vpn/search', { query: q }, 70000)).results || [];
+        let found: any[];
+        if (source == 'torrents') {
+          found = (await vpnRequest('/vpn/search', { query: q }, 70000)).results || [];
         } else {
-          const app = this.source == 'movies' ? 'radarr' : 'sonarr';
-          this.results = (await vpnRequest('/vpn/arr/lookup', { app, query: q }, 50000)).results || [];
+          const app = source == 'movies' ? 'radarr' : 'sonarr';
+          found = (await vpnRequest('/vpn/arr/lookup', { app, query: q }, 50000)).results || [];
         }
+        if (mine == this.runId) this.results = found;
       }
-      catch (e: any) { this.error = e?.message || String(e); this.results = null; }
-      finally { this.busy = false; }
+      catch (e: any) { if (mine == this.runId) { this.error = e?.message || String(e); this.results = null; } }
+      finally { if (mine == this.runId) this.busy = false; }
     },
     async add(r: any) {
       const i = this.results ? this.results.indexOf(r) : -1;

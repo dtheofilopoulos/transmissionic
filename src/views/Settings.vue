@@ -23,7 +23,7 @@
 
         <ion-item>
           <ion-label>{{ Locale.language }}</ion-label>
-          <ion-select placeholder="Select One" v-model="sharedState.language" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
+          <ion-select v-model="sharedState.language" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
             <ion-select-option value="default">{{ Locale.default }}</ion-select-option>
             <ion-select-option value="cs">Čeština</ion-select-option>
             <ion-select-option value="de">Deutsch</ion-select-option>
@@ -51,7 +51,7 @@
           
         <ion-item>
           <ion-label>{{ Locale.theme }}</ion-label>
-          <ion-select placeholder="Select One" v-model="sharedState.colorScheme" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
+          <ion-select v-model="sharedState.colorScheme" :okText="Locale.ok" :cancelText="Locale.actions.cancel">
             <ion-select-option value="default">{{ Locale.default }}</ion-select-option>
             <ion-select-option value="light">{{ Locale.light }}</ion-select-option>
             <ion-select-option value="dark">{{ Locale.dark }}</ion-select-option>
@@ -95,7 +95,7 @@
         <ion-item>
           <ion-label class="ion-text-wrap">{{ P.notifications }}<p>{{ pushHint }}</p></ion-label>
           <ion-toggle slot="end" :checked="push.state == 'on'" :disabled="push.busy || !['on','off'].includes(push.state)"
-            @ionChange="togglePush($event.detail.checked)" :aria-label="P.notifications"></ion-toggle>
+            @ionChange="togglePush($event.detail.checked, $event.target)" :aria-label="P.notifications"></ion-toggle>
         </ion-item>
         <ion-item v-if="push.state == 'on'" button :detail="false" @click="sendTest()">
           <ion-label>{{ P.test }}</ion-label>
@@ -404,9 +404,13 @@ export default defineComponent({
     tool(id: string) { Emitter.emit(id == 'rss' ? 'rss-feeds' : 'open-tool', id == 'rss' ? undefined : id); },
     rowList(key: string): string[] { return String(this.sharedState[key] || '').split(',').filter(Boolean); },
     setRows(key: string, v: any) { this.sharedState[key] = (Array.isArray(v) ? v : []).join(','); },
-    async togglePush(on: boolean) {
-      if (on && this.push.state !== 'on') await enablePush();
-      else if (!on && this.push.state === 'on') await disablePush();
+    async togglePush(on: boolean, el?: any) {
+      try {
+        if (on && this.push.state !== 'on') await enablePush();
+        else if (!on && this.push.state === 'on') await disablePush();
+      } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+      // Whatever happened, the switch shows what is really set.
+      if (el) el.checked = this.push.state === 'on';
     },
     async sendTest() {
       try { await testPush(); Utils.responseToast((Locale as any).push?.testSent || 'Sent'); }
