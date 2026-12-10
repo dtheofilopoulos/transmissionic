@@ -2512,3 +2512,10 @@ ion-header ion-button.about-toggle .update-dot {
   background: var(--ion-color-danger); box-shadow: 0 0 0 2px var(--ion-toolbar-background, var(--ion-background-color));
   pointer-events: none;
 }
+
+/* ---- On-screen keyboard: room to scroll the focused field into view -------------- */
+
+body.keyboard-open ion-content::part(scroll) {
+  padding-bottom: calc(var(--keyboard-height, 0px) + 16px);
+  scroll-padding-bottom: calc(var(--keyboard-height, 0px) + 16px);
+}

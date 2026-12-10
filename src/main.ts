@@ -2,6 +2,7 @@
 import './polyfills/webcrypto';
 import { IonicVue, isPlatform } from '@ionic/vue';
 import { createApp } from 'vue'
+import { watchKeyboard } from './services/Keyboard';
 import App from './views/App.vue'
 import router from './router';
 import VueVirtualScroller from 'vue-virtual-scroller'
@@ -65,6 +66,7 @@ Utils.backButtonHandle();
 
 router.isReady().then(() => {
   app.mount('#app');
+  watchKeyboard();
 });
 // Icons next to text are decoration: screen readers read the text, not an
 // unnamed image for every icon. Icons that carry meaning on their own get an
