@@ -126,6 +126,42 @@
           </template>
         </ion-list>
 
+        <!-- Radarr & Sonarr -->
+        <ion-list>
+          <ion-list-header><ion-label>{{ T.arr }}</ion-label></ion-list-header>
+          <p class="small ion-padding-horizontal rss-help">{{ T.arrHelp }}</p>
+          <template v-for="a in arrApps" :key="a.app">
+            <ion-item>
+              <ion-label position="floating">{{ a.name }} · {{ T.address }}</ion-label>
+              <ion-input v-model="cfg[a.app + '_url']" type="url" inputmode="url" :placeholder="a.placeholder"></ion-input>
+            </ion-item>
+            <ion-item>
+              <ion-label position="floating">{{ a.name }} · {{ T.apiKey }}</ion-label>
+              <ion-input v-model="arrKey[a.app]" type="password" :placeholder="arrHasKey[a.app] ? T.keySaved : T.arrKeyHint" autocomplete="off"></ion-input>
+            </ion-item>
+            <ion-item lines="none">
+              <span class="small auto-test" :class="{ 'rss-err': arr[a.app].err }">{{ arr[a.app].msg || (cfg[a.app + '_url'] && !arr[a.app].opts ? T.testFirst : '') }}</span>
+              <ion-button fill="clear" size="small" @click="testArr(a.app)" :disabled="busy || !cfg[a.app + '_url']">{{ T.test }}</ion-button>
+            </ion-item>
+            <template v-if="arr[a.app].opts">
+              <ion-item>
+                <ion-label>{{ T.profile }}</ion-label>
+                <ion-select slot="end" v-model="cfg[a.app + '_profile']" interface="popover" :aria-label="a.name + ' ' + T.profile">
+                  <ion-select-option :value="0">{{ T.firstOne }}</ion-select-option>
+                  <ion-select-option v-for="p in arr[a.app].opts.profiles" :key="p.id" :value="p.id">{{ p.name }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+              <ion-item>
+                <ion-label>{{ T.rootFolder }}</ion-label>
+                <ion-select slot="end" v-model="cfg[a.app + '_root']" interface="popover" :aria-label="a.name + ' ' + T.rootFolder">
+                  <ion-select-option value="">{{ T.firstOne }}</ion-select-option>
+                  <ion-select-option v-for="r in arr[a.app].opts.roots" :key="r.path" :value="r.path">{{ r.path }}</ion-select-option>
+                </ion-select>
+              </ion-item>
+            </template>
+          </template>
+        </ion-list>
+
         <!-- Activity -->
         <ion-list v-if="events.length">
           <ion-list-header><ion-label>{{ T.activity }}</ion-label></ion-list-header>
@@ -163,6 +199,13 @@ export default defineComponent({
       hasJellyKey: false, hasSearchKey: false, jellyKey: '', searchKey: '',
       jellyMsg: '', jellyErr: false, playing: '',
       events: [] as any[], previewList: null as any[] | null,
+      arrApps: [
+        { app: 'radarr', name: 'Radarr', placeholder: 'http://10.27.27.100:7878' },
+        { app: 'sonarr', name: 'Sonarr', placeholder: 'http://10.27.27.100:8989' },
+      ],
+      arrKey: { radarr: '', sonarr: '' } as Record<string, string>,
+      arrHasKey: { radarr: false, sonarr: false } as Record<string, boolean>,
+      arr: { radarr: { msg: '', err: false, opts: null }, sonarr: { msg: '', err: false, opts: null } } as Record<string, any>,
     }
   },
   setup() {
@@ -183,6 +226,9 @@ export default defineComponent({
       this.cfg.cleanup = this.cfg.cleanup || [];
       this.hasJellyKey = !!v.jellyfin_key;
       this.hasSearchKey = !!v.search_key;
+      this.arrHasKey = { radarr: !!v.radarr_key, sonarr: !!v.sonarr_key };
+      this.cfg.radarr_profile = this.cfg.radarr_profile || 0; this.cfg.radarr_root = this.cfg.radarr_root || '';
+      this.cfg.sonarr_profile = this.cfg.sonarr_profile || 0; this.cfg.sonarr_root = this.cfg.sonarr_root || '';
       this.login = !!v.login;
       this.events = v.events || [];
       this.error = v.error || '';
@@ -191,7 +237,22 @@ export default defineComponent({
     },
     async load() {
       try { this.apply(await vpnRequest('/vpn/auto')); }
-      catch (e: any) { this.error = e?.message || String(e); }
+      catch (e: any) { this.error = e?.message || String(e); return; }
+      // Fill the profile and folder lists of what's already set up.
+      for (const a of ['radarr', 'sonarr']) {
+        if (this.cfg[a + '_url'] && this.arrHasKey[a]) this.testArr(a, true);
+      }
+    },
+    async testArr(app: string, quiet = false) {
+      const st = this.arr[app];
+      if (!quiet) { st.msg = ''; st.err = false; }
+      try {
+        const o = await vpnRequest('/vpn/arr/test', { app, url: this.cfg[app + '_url'], key: this.arrKey[app] }, 50000);
+        st.opts = o; st.err = false;
+        st.msg = Locale.formatString(this.T.connected, o.version) as string;
+      } catch (e: any) {
+        st.opts = null; st.msg = e?.message || String(e); st.err = true;
+      }
     },
     addSort() {
       this.cfg.sort.push({ label: '', folder: '' });
@@ -228,8 +289,12 @@ export default defineComponent({
         const body: any = { config };
         if (this.jellyKey) body.jellyfin_key = this.jellyKey;
         if (this.searchKey) body.search_key = this.searchKey;
+        for (const a of ['radarr', 'sonarr']) {
+          if (this.arrKey[a]) body[a + '_key'] = this.arrKey[a];
+          if (!this.cfg[a + '_url']) { config[a + '_profile'] = 0; config[a + '_root'] = ''; }
+        }
         this.apply(await vpnRequest('/vpn/auto/save', body));
-        this.jellyKey = ''; this.searchKey = '';
+        this.jellyKey = ''; this.searchKey = ''; this.arrKey = { radarr: '', sonarr: '' };
         Utils.responseToast(this.T.saved);
       } catch (e: any) {
         Utils.responseToast(e?.message || String(e));
