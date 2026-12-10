@@ -33,23 +33,105 @@ log() { echo "[transmissionic-updater] $*"; }
 fail() { log "ERROR: $*"; exit 1; }
 
 # --- Find Transmission's web folder ------------------------------------------
-detect_webui_dir() {
-    if [ -n "${WEBUI_DIR:-}" ]; then echo "$WEBUI_DIR"; return; fi
-    if [ -n "${TRANSMISSION_WEB_HOME:-}" ]; then echo "$TRANSMISSION_WEB_HOME"; return; fi
-    for d in \
-        /var/packages/transmission/target/share/transmission/public_html \
-        /var/packages/transmission/target/share/transmission/web \
-        /usr/local/transmission/share/transmission/public_html \
-        /usr/local/transmission/share/transmission/web \
-        /usr/share/transmission/public_html \
-        /usr/share/transmission/web \
-        /usr/local/share/transmission/public_html \
-        /usr/local/share/transmission/web
-    do
-        if [ -f "$d/index.html" ]; then echo "$d"; return; fi
+# Transmission serves the first of these folders that has an index.html
+# (libtransmission's tr_getWebClientDir): CLUTCH_HOME, TRANSMISSION_WEB_HOME,
+# $XDG_DATA_HOME (default ~/.local/share), the share folder it was built for
+# (the package's own on DSM), $XDG_DATA_DIRS, /usr/local/share, /usr/share.
+# The environment is read from the running transmission-daemon.
+tr_pid() {
+    for p in $(pidof transmission-daemon 2>/dev/null) $(pgrep -x transmission-da 2>/dev/null); do
+        echo "$p"; return
     done
 }
 
+tr_env() { # tr_env NAME
+    if [ -n "$TR_PID" ] && [ -r "/proc/$TR_PID/environ" ]; then
+        tr '\0' '\n' < "/proc/$TR_PID/environ" | sed -n "s/^$1=//p" | head -n 1
+    fi
+    return 0
+}
+
+web_candidates() {
+    for k in CLUTCH_HOME TRANSMISSION_WEB_HOME; do
+        v="$(tr_env "$k")"
+        if [ -n "$v" ]; then echo "$v"; fi
+    done
+    data_home="$(tr_env XDG_DATA_HOME)"
+    if [ -z "$data_home" ]; then
+        h="$(tr_env HOME)"
+        if [ -n "$h" ]; then data_home="$h/.local/share"; fi
+    fi
+    pkg_share=""
+    if [ -n "$TR_PID" ]; then
+        exe="$(readlink "/proc/$TR_PID/exe" 2>/dev/null)"
+        if [ -n "$exe" ]; then pkg_share="$(dirname "$(dirname "$exe")")/share"; fi
+    fi
+    if [ -z "$pkg_share" ]; then pkg_share=/var/packages/transmission/target/share; fi
+    {
+        if [ -n "$data_home" ]; then echo "$data_home"; fi
+        echo "$pkg_share"
+        tr_env XDG_DATA_DIRS | tr ':' '\n'
+        echo /usr/local/transmission/share
+        echo /usr/local/share
+        echo /usr/share
+    } | while read -r d; do
+        if [ -n "$d" ]; then
+            echo "${d%/}/transmission/public_html"
+            echo "${d%/}/transmission/web"
+        fi
+    done
+    return 0
+}
+
+is_transmissionic() { grep -qi transmissionic "$1/index.html" 2>/dev/null; }
+
+# Every folder Transmission would consider that has a web interface, served first.
+found_webui_dirs() {
+    web_candidates | awk '!seen[$0]++' | while read -r d; do
+        if [ -f "$d/index.html" ]; then echo "$d"; fi
+    done
+    return 0
+}
+
+# A copy of the default interface ahead of Transmissionic hides it (a
+# Transmission update can leave one in its home folder). Rename it to
+# <folder>.stock-<date> and restart Transmission so it serves Transmissionic.
+archive_stray_webui() {
+    dirs="$(found_webui_dirs)"
+    first="$(echo "$dirs" | head -n 1)"
+    if [ -z "$first" ] || is_transmissionic "$first"; then return 0; fi
+    ours=""
+    for d in $dirs; do
+        if is_transmissionic "$d"; then ours="$d"; break; fi
+    done
+    if [ -z "$ours" ]; then return 0; fi
+    for d in $dirs; do
+        [ "$d" = "$ours" ] && break
+        if [ -e "$d.keep-original" ]; then log "Keeping the default web UI in $d (.keep-original)"; return 0; fi
+        to="$d.stock-$(date +%Y%m%d)"
+        if [ -e "$to" ]; then to="$to-$$"; fi
+        if mv "$d" "$to"; then
+            log "Archived the default web UI that hid Transmissionic: $d -> $(basename "$to")"
+            ARCHIVED=1
+        fi
+    done
+    if [ "${ARCHIVED:-0}" = 1 ]; then
+        if command -v synopkg >/dev/null 2>&1 && synopkg status transmission >/dev/null 2>&1; then
+            synopkg restart transmission >/dev/null 2>&1 && log "Restarted Transmission"
+        else
+            log "Restart Transmission to see Transmissionic"
+        fi
+    fi
+}
+
+detect_webui_dir() {
+    if [ -n "${WEBUI_DIR:-}" ]; then echo "$WEBUI_DIR"; return; fi
+    if [ -n "${TRANSMISSION_WEB_HOME:-}" ]; then echo "$TRANSMISSION_WEB_HOME"; return; fi
+    found_webui_dirs | head -n 1
+}
+
+TR_PID="$(tr_pid)"
+[ -n "${WEBUI_DIR:-}${TRANSMISSION_WEB_HOME:-}" ] || archive_stray_webui
 WEBUI_DIR="$(detect_webui_dir)"
 [ -n "$WEBUI_DIR" ] || fail "Transmission's web folder wasn't found. Set WEBUI_DIR to it, e.g. WEBUI_DIR=/var/packages/transmission/target/share/transmission/public_html"
 WEBUI_DIR="${WEBUI_DIR%/}"
