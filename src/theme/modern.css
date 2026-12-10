@@ -2420,8 +2420,8 @@ ion-alert.ios .alert-head,
 ion-alert.ios .alert-message {
   text-align: start;
 }
-ion-alert.ios .alert-button-inner {
-  justify-content: center;
+ion-alert .alert-button-inner {
+  justify-content: center !important;
 }
 
 /* Side panel on a phone slides over the page: its header is exactly as tall as
@@ -2483,7 +2483,7 @@ html, body { overscroll-behavior-x: none; }
 .auto-arrow { color: var(--ion-color-medium); padding: 0 8px; }
 .auto-clean ion-checkbox { margin-inline: 8px 4px; flex: 0 0 auto; }
 .auto-files { color: var(--ion-color-medium); white-space: nowrap; }
-.auto-test { flex: 1; align-self: center; color: var(--ion-color-medium); }
+.auto-test { flex: 1; min-width: 0; align-self: center; color: var(--ion-color-medium); overflow-wrap: anywhere; }
 .search-title { line-height: 1.3; }
 .search-seeds { color: var(--ion-color-success-shade); font-weight: 600; }
 .search-seeds.none { color: var(--ion-color-medium); font-weight: 400; }
@@ -2507,15 +2507,16 @@ html, body { overscroll-behavior-x: none; }
 .arr-state.ok { color: var(--ion-color-success-shade); }
 .arr-state.lib { color: var(--ion-color-medium); font-weight: 500; }
 
-/* ---- About: an "i" (a question mark read as Help), drawn 2px larger than the
-   other header icons so its circle looks as big as the gear; a dot on it while an
+/* ---- About: an "i" (a question mark read as Help). Its circle has more empty
+   space around it than the gear or the moon, so it is drawn at 27px to come out
+   just as tall (measured: about 17px of ink, like the gear). A dot on it while an
    update is available. */
 
-ion-header ion-button.about-toggle .about-icon { position: relative; display: flex; width: 22px; height: 22px; }
-ion-header ion-button.about-toggle .about-icon ion-icon { width: 22px !important; height: 22px !important; font-size: 22px !important; }
+ion-header ion-button.about-toggle .about-icon { position: relative; display: flex; width: 27px; height: 27px; }
+ion-header ion-button.about-toggle .about-icon ion-icon { width: 27px !important; height: 27px !important; font-size: 27px !important; }
 ion-header ion-button.about-toggle { overflow: visible; }
 ion-header ion-button.about-toggle .update-dot {
-  position: absolute; top: -1px; right: -2px; width: 8px; height: 8px; border-radius: 50%;
+  position: absolute; top: 1px; right: 0; width: 8px; height: 8px; border-radius: 50%;
   background: var(--ion-color-danger); box-shadow: 0 0 0 2px var(--ion-toolbar-background, var(--ion-background-color));
 }
 
@@ -2525,3 +2526,54 @@ body.keyboard-open ion-content::part(scroll) {
   padding-bottom: calc(var(--keyboard-height, 0px) + 16px);
   scroll-padding-bottom: calc(var(--keyboard-height, 0px) + 16px);
 }
+
+.arr-test { margin-bottom: var(--s4); }
+
+/* ---- NordVPN: server latency list ---------------------------------------------- */
+#vpn .srv-row { --min-height: 40px; font-size: var(--t-meta, 13px); }
+#vpn .srv-row.on ion-label { color: var(--ion-color-primary); font-weight: 600; }
+#vpn .srv-name { display: flex; flex-direction: column; }
+#vpn .srv-city { color: var(--ion-color-medium); font-size: 12px; font-weight: 400; }
+#vpn .srv-good { color: var(--ion-color-success-shade) !important; }
+#vpn .srv-slow { color: var(--ion-color-warning-shade) !important; }
+#vpn .srv-bad { color: var(--ion-color-medium) !important; }
+
+/* ---- Logs, create torrent -------------------------------------------------------- */
+.log-view {
+  margin: 0 var(--s4); padding: var(--s3); border-radius: var(--r); background: var(--ion-color-light, rgba(127,127,127,.08));
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--ion-text-color);
+}
+.log-view .log-bad { color: var(--ion-color-danger); }
+.log-view .log-warn { color: var(--ion-color-warning-shade); }
+.mk-bar { height: 6px; border-radius: 3px; background: var(--app-hairline, rgba(127,127,127,.2)); overflow: hidden; margin: var(--s2) 0; }
+.mk-bar i { display: block; height: 100%; background: var(--ion-color-primary); transition: width .3s; }
+.auto-mode { max-width: 150px; font-size: var(--t-meta, 13px); }
+.auto-tracker ion-input.auto-num { max-width: 72px; }
+.torrent .bloc.muted { color: var(--ion-color-medium); }
+
+/* ---- Torrent details: speed graph ------------------------------------------------- */
+.spg { margin: 0 var(--s4) var(--s3); }
+.spg-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--t-meta, 13px); color: var(--ion-color-medium); }
+.spg-title { font-weight: 600; }
+.spg-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin: 0 4px 0 10px; }
+.spg-legend i.d, .spg polyline.d { background: #0e9f6e; stroke: #0e9f6e; }
+.spg-legend i.u, .spg polyline.u { background: #4363ee; stroke: #4363ee; }
+.dark .spg-legend i.d, .dark .spg polyline.d { background: #2bb886; stroke: #2bb886; }
+.dark .spg-legend i.u, .dark .spg polyline.u { background: #7896ff; stroke: #7896ff; }
+.spg svg { display: block; width: 100%; height: 60px; margin-top: 4px; }
+.spg polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.spg line.grid { stroke: var(--app-hairline, rgba(127,127,127,.2)); stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.spg-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--ion-color-medium); }
+
+/* ---- Tracker rules: two rows of labelled fields ----------------------------------- */
+.tr-rule { margin: 0 var(--s4) var(--s3); padding-bottom: var(--s3); border-bottom: 1px solid var(--app-hairline, rgba(127,127,127,.2)); }
+.tr-row { display: flex; gap: var(--s3); align-items: flex-end; margin-top: var(--s2); }
+.tr-f { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tr-f span { font-size: 12px; color: var(--ion-color-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-f input {
+  width: 100%; min-width: 0; height: 36px; padding: 0 10px; border-radius: var(--r, 8px); font: inherit; font-size: var(--t-body, 15px);
+  color: var(--ion-text-color); background: var(--ion-color-light, rgba(127,127,127,.08)); border: 1px solid var(--app-hairline, rgba(127,127,127,.2));
+}
+.tr-f input:focus { outline: 2px solid var(--ion-color-primary); outline-offset: -1px; }
+.tr-del { margin: 0; flex: 0 0 auto; }

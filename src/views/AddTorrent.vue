@@ -7,10 +7,10 @@
         <ion-title>{{ multiple ? Locale.addTorrents : Locale.addTorrent }}</ion-title>
         <ion-buttons slot="end">
           <ion-button @click="serverList()" fill="clear" :aria-label="Locale.servers">
-            <ion-icon slot="icon-only" :ios="serverOutline" :md="serverSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="serverOutline"></ion-icon>
           </ion-button>
           <ion-button @click="add()" fill="clear" :disabled="!connectionStatus.connected || !!dirError" :aria-label="Locale.add">
-            <ion-icon slot="icon-only" :ios="checkmarkOutline" :md="checkmarkSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>

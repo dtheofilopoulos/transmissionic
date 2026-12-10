@@ -28,10 +28,10 @@
               {{ Locale.commands?.add || "Add" }}
             </ion-button>
             <ion-button class="search-toggle" @click="toggleSearch()" fill="clear" :aria-label="Locale.search" :title="Locale.search+' (/)'">
-              <ion-icon slot="icon-only" :ios="searchOutline" :md="searchSharp"></ion-icon>
+              <ion-icon slot="icon-only" :icon="searchOutline"></ion-icon>
             </ion-button>
             <ion-button class="sort-toggle" @click="openOrderPopover($event)" fill="clear" :aria-label="Locale.sort" :title="Locale.sort">
-              <ion-icon slot="icon-only" :ios="swapVerticalOutline" :md="swapVerticalSharp"></ion-icon>
+              <ion-icon slot="icon-only" :icon="swapVerticalOutline"></ion-icon>
             </ion-button>
             <ion-button class="theme-toggle" @click="toggleTheme()" fill="clear"
               :aria-label="privateState.isDark ? Locale.lightMode : Locale.darkMode"
@@ -157,7 +157,7 @@
       <ion-toolbar v-if="privateState.selection.length>0" id="footer" color="primary">
         <ion-buttons slot="start">
           <ion-button fill="clear" @click="cancelSelection()">
-            <ion-icon slot="icon-only" :ios="closeOutline" :md="closeSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="closeOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
         <div class="text">
@@ -166,16 +166,16 @@
         </div>
         <ion-buttons slot="end">
           <ion-button fill="clear" @click="torrentAction('start',privateState.selection)" :aria-label="Locale.actions.start" :title="Locale.actions.start+' (Space)'">
-            <ion-icon slot="icon-only" :ios="playOutline" :md="playSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="playOutline"></ion-icon>
           </ion-button>
           <ion-button fill="clear" @click="torrentAction('stop',privateState.selection)" :aria-label="Locale.actions.stop" :title="Locale.actions.stop+' (Space)'">
-            <ion-icon slot="icon-only" :ios="pauseOutline" :md="pauseSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="pauseOutline"></ion-icon>
           </ion-button>
           <ion-button fill="clear" @click="removeTorrents(privateState.selection)" :aria-label="Locale.actions.remove" :title="Locale.actions.remove+' (Delete)'">
-            <ion-icon slot="icon-only" :ios="trashOutline" :md="trashSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="trashOutline"></ion-icon>
           </ion-button>
           <ion-button fill="clear" @click="torrentActions(privateState.selection[0])" :aria-label="Locale.actions.more" :title="Locale.actions.more">
-            <ion-icon slot="icon-only" :ios="ellipsisVerticalOutline" :md="ellipsisVerticalSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="ellipsisVerticalOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -183,18 +183,17 @@
       <ion-toolbar v-else id="footer">
         <ion-buttons slot="start">
           <ion-button fill="clear" @click="serverConfiguration()" :aria-label="Locale.serverConfig" :title="Locale.serverConfig">
-            <ion-icon slot="icon-only" :ios="constructOutline" :md="constructSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="constructOutline"></ion-icon>
           </ion-button>
           <ion-button fill="clear" id="alt-speed" :class="{ active: altSpeedEnabled() }" @click="switchAltSpeed()" :aria-label="Locale.altSpeed" :title="Locale.altSpeed" :aria-pressed="altSpeedEnabled()">
             <ion-icon 
               slot="icon-only"
               :color="altSpeedEnabled() ? 'primary' : undefined"
-              :ios="altSpeedEnabled() ? speedometer : speedometerOutline"
-              :md="speedometerSharp">
+              :icon="altSpeedEnabled() ? speedometer : speedometerOutline">
             </ion-icon>
           </ion-button>
           <ion-button fill="clear" @click="serverInformations()" :aria-label="Locale.serverInformation" :title="Locale.serverInformation">
-            <ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="serverOutline"></ion-icon>
           </ion-button>
           <ion-button v-if="vpnState()!='none'" fill="clear" id="vpn-status" :class="'vpn-'+vpnState()"
             @click="openVpnPopover" :aria-label="vpnTitle" :title="vpnTitle">
@@ -221,7 +220,7 @@
             </span>
           </div>
           <ion-button fill="clear" @click="openStatsPopover" :aria-label="Locale.statistics" :title="Locale.statistics">
-            <ion-icon slot="icon-only" :ios="analyticsOutline" :md="analyticsSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="analyticsOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -303,7 +302,12 @@ import {
   trashSharp,
   checkmarkDoneOutline,
   settingsOutline,
-  helpCircleOutline,
+  serverOutline,
+  serverSharp,
+  fileTrayFullOutline,
+  cubeOutline,
+  archiveOutline,
+  documentTextOutline,
   contrastOutline,
   funnelOutline,
   swapVerticalOutline as sortIcon,
@@ -324,7 +328,7 @@ import Torrent from './components/Torrent.vue'
 import OrderPopover from './components/OrderPopover.vue'
 import StatsPopover from './components/StatsPopover.vue'
 import VpnPopover from './components/VpnPopover.vue'
-import { Vpn, vpnState, vpnWanted, vpnHas, startVpnPolling, setVpnEnabled } from '../services/Vpn'
+import { Vpn, vpnState, vpnWanted, vpnHas, startVpnPolling, setVpnEnabled, vpnRequest } from '../services/Vpn'
 import { shieldCheckmarkOutline, shieldOutline, shieldHalfOutline } from 'ionicons/icons'
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
@@ -487,7 +491,7 @@ export default defineComponent({
         { section: actions, label: UserSettings.state.useBits ? L.showInBytes : L.showInBits, icon: speedometerOutline, terms: "speed unit bits bytes mbit mbyte mb/s", run: () => this.toggleSpeedUnit() },
         { section: actions, label: this.privateState.isDark ? L.lightMode : L.darkMode, icon: contrastOutline, terms: "theme", run: () => this.toggleTheme() },
         { section: go, label: L.serverConfig, icon: constructOutline, keys: ["Alt","C"], terms: "settings", run: () => this.serverConfiguration() },
-        { section: go, label: L.serverInformation, icon: informationCircleOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
+        { section: go, label: L.serverInformation, icon: serverOutline, keys: ["Alt","I"], run: () => this.serverInformations() },
         { section: go, label: L.settings, icon: settingsOutline, keys: ["Alt","S"], terms: "preferences", run: () => Emitter.emit("settings") },
         { section: go, label: L.trackerHealth, icon: pulseOutline, terms: "dead failing trackers", run: () => Emitter.emit("tracker-health") },
         ...(vpnHas('rss') ? [{ section: go, label: L.rss?.menu || "RSS feeds", icon: logoRss, terms: "rss feed automatic subscribe", run: () => Emitter.emit("rss-feeds") }] : []),
@@ -495,7 +499,11 @@ export default defineComponent({
         ...(vpnHas('automation') ? [{ section: go, label: L.auto?.menu || "Sorting & cleanup", icon: colorWandOutline, terms: "jellyfin sort move cleanup remove ratio automation", run: () => Emitter.emit("open-tool", "auto") }] : []),
         ...(vpnHas('usage') ? [{ section: go, label: L.usage?.menu || "Usage", icon: barChartOutline, terms: "statistics data traffic history chart", run: () => Emitter.emit("open-tool", "usage") }] : []),
         ...(vpnHas('shortcuts') ? [{ section: go, label: L.shortcuts?.menu || "Shortcuts & widget", icon: phonePortraitOutline, terms: "siri shortcut widget", run: () => Emitter.emit("open-tool", "shortcuts") }] : []),
-        { section: go, label: L.about.about, icon: helpCircleOutline, keys: ["Alt","A"], run: () => Emitter.emit("about") },
+        ...(vpnHas('orphans') ? [{ section: go, label: L.leftovers?.menu || "Leftover files", icon: fileTrayFullOutline, terms: "orphan unused files cleanup disk", run: () => Emitter.emit("open-tool", "files") }] : []),
+        ...(vpnHas('create-torrent') ? [{ section: go, label: L.create?.menu || "Create a torrent", icon: cubeOutline, terms: "new make torrent seed", run: () => Emitter.emit("open-tool", "create") }] : []),
+        ...(vpnHas('backup') ? [{ section: go, label: L.backups?.menu || "Backups", icon: archiveOutline, terms: "backup restore export settings", run: () => Emitter.emit("open-tool", "backups") }] : []),
+        ...(vpnHas('logs') ? [{ section: go, label: L.logs?.menu || "Logs", icon: documentTextOutline, terms: "log debug errors", run: () => Emitter.emit("open-tool", "logs") }] : []),
+        { section: go, label: L.about.about, icon: informationCircleOutline, keys: ["Alt","A"], run: () => Emitter.emit("about") },
       ];
       const filters = ["all","active","downloading","seeding","completed","stopped"];
       filters.forEach((f, i) => {
@@ -609,7 +617,8 @@ export default defineComponent({
       trashOutline,
       trashSharp,
       settingsOutline,
-      helpCircleOutline,
+      serverOutline,
+      serverSharp,
       Emitter,
       updates: Updates.state,
     }
@@ -641,6 +650,7 @@ export default defineComponent({
     Emitter.on('torrent-position', (data: any) => this.changeTorrentPosition(data.id,data.up));
     Emitter.on('add-torrent', this.inputFile);
     Emitter.on('add-magnet', this.inputMagnet);
+    Emitter.on('all-action', (a: any) => this.torrentAction(String(a), this.torrentOrderedList.map((t: any) => t.id)));
     Emitter.on('add-url', this.inputURL);
     Emitter.on('select-all', this.selectAll);
     Emitter.on('toggle-search', this.toggleSearch);
@@ -937,6 +947,15 @@ export default defineComponent({
         });
       return alert.present();
     },
+    async findCrossSeeds(torrent: any) {
+      const L: any = (Locale as any).crossSeed || {};
+      Utils.responseToast(Locale.formatString(L.looking || "Looking for {0} on your indexers…", torrent.name) as string);
+      try {
+        const r = await vpnRequest('/vpn/crossseed', { id: torrent.id }, 180000);
+        Utils.responseToast(r.added ? Locale.formatString(L.added || "{0} cross-seed(s) added", String(r.added)) as string : (L.none || "No identical copy found on your indexers"));
+        if (r.added) Emitter.emit('refresh', true);
+      } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+    },
     async torrentActions(id: number) {
       Utils.pushState();
       const torrent = this.getTorrentsByIds([id])[0];
@@ -994,6 +1013,10 @@ export default defineComponent({
           text: Locale.bulk?.queueBottom || "Move to bottom of queue",
           handler: () => this.torrentAction("queue-move-bottom", selection)
         },
+        ...(vpnHas('cross-seed') && selection.length == 1 && torrent.percentDone >= 1 ? [{
+          text: (Locale as any).crossSeed?.find || "Find cross-seeds",
+          handler: () => { this.findCrossSeeds(torrent); }
+        }] : []),
         {
           text: Locale.actions.openInExplorer,
           handler: () => {

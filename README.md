@@ -48,7 +48,7 @@
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * With that package, also: **RSS feeds** checked on the NAS (side menu → Automation), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
-* And: **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **search** for torrents through Prowlarr or Jackett and for **movies and TV through Radarr and Sonarr**, **usage history**, **Siri Shortcuts**, a **widget page**, and **notifications on your phone or computer** straight from the NAS
+* And: **automatic setup** of Prowlarr, Jackett, Radarr, Sonarr and Jellyfin, **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **cross-seed**, **leftover files**, **create a torrent**, **backups**, **logs**, **search** for torrents through Prowlarr or Jackett and for **movies and TV through Radarr and Sonarr**, **usage history**, **Siri Shortcuts**, a **widget page**, and **notifications on your phone or computer** straight from the NAS
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -246,6 +246,13 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 **2.3.3**
 
 * About is an "i" in the header, level with the other icons and evenly spaced
+
+**2.4.0**
+
+* With NordVPN Transmission 2.4: Find automatically (Prowlarr, Jackett, Radarr, Sonarr, Jellyfin), torrents the tracker no longer has, stuck downloads, tracker rules, library-aware cleanup, cross-seed, AdGuard DNS
+* Leftover files, Create a torrent, Backups and Logs pages; choose a NordVPN server by measured speed
+* Settings → Torrent rows: what each row shows; a speed graph in torrent details; Home Screen icon shortcuts
+* About as an "i", even header spacing, one icon style, centred dialog buttons, clearer connection errors
 
 **2.3.2**
 

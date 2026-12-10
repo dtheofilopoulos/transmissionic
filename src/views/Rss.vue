@@ -9,14 +9,14 @@
         <ion-buttons slot="end">
           <template v-if="editing">
             <ion-button fill="clear" v-if="!isNew" @click="remove()" :aria-label="Locale.actions.delete" :title="Locale.actions.delete">
-              <ion-icon slot="icon-only" :ios="trashOutline" :md="trashSharp"></ion-icon>
+              <ion-icon slot="icon-only" :icon="trashOutline"></ion-icon>
             </ion-button>
             <ion-button fill="clear" @click="save()" :disabled="busy" :aria-label="T.save" :title="T.save">
-              <ion-icon slot="icon-only" :ios="checkmarkOutline" :md="checkmarkSharp"></ion-icon>
+              <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
             </ion-button>
           </template>
           <ion-button v-else fill="clear" @click="checkNow()" :disabled="busy || !feeds.length" :aria-label="T.checkNow" :title="T.checkNow">
-            <ion-icon slot="icon-only" :ios="refreshOutline" :md="refreshSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="refreshOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>

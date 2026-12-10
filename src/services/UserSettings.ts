@@ -23,7 +23,10 @@ const defaultSettings: Record<string,any> = {
   checkForUpdates:true,
   iconBadge:true,
   compactMode: false,
-  showTrackerList: false
+  showTrackerList: false,
+  // What each torrent row shows, comma-separated, while downloading and once finished.
+  rowActive: "down,up,ratio,eta,size,labels",
+  rowDone: "down,up,ratio,size,labels"
 }
 
 const defaultServer: Record<string, any> = {

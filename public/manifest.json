@@ -7,8 +7,67 @@
   "background_color": "#0d162b",
   "theme_color": "#0d162b",
   "icons": [
-    { "src": "assets/icon/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icon/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icon/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "assets/icon/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Add a magnet link",
+      "short_name": "Magnet",
+      "url": "./?action=magnet",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "short_name": "Search",
+      "url": "./?action=search",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Pause all",
+      "short_name": "Pause all",
+      "url": "./?action=pause",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Resume all",
+      "short_name": "Resume all",
+      "url": "./?action=resume",
+      "icons": [
+        {
+          "src": "assets/icon/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

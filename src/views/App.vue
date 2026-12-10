@@ -155,8 +155,6 @@ import {
   pulseSharp,
   settingsOutline,
   settingsSharp,
-  helpCircleOutline,
-  helpCircleSharp,
   layersOutline,
   layersSharp,
   flashOutline,
@@ -181,7 +179,11 @@ import {
   colorWandOutline,
   searchOutline,
   barChartOutline,
-  phonePortraitOutline
+  phonePortraitOutline,
+  fileTrayFullOutline,
+  cubeOutline,
+  archiveOutline,
+  documentTextOutline
 } from 'ionicons/icons';
 import Settings from './Settings.vue'
 import ServerDetails from './ServerDetails.vue'
@@ -192,6 +194,11 @@ import Rss from './Rss.vue'
 import Auto from './Auto.vue'
 import Search from './Search.vue'
 import Usage from './Usage.vue'
+import Files from './Files.vue'
+import { SpeedHistory } from '../services/SpeedHistory';
+import Create from './Create.vue'
+import Backups from './Backups.vue'
+import Logs from './Logs.vue'
 import Shortcuts from './Shortcuts.vue'
 import { vpnHas } from '../services/Vpn'
 import { setBadge, refreshPush } from '../services/Push'
@@ -357,8 +364,6 @@ export default defineComponent({
       caretDownSharp,
       settingsOutline,
       settingsSharp,
-      helpCircleOutline,
-      helpCircleSharp,
       logoRss,
       vpnHas
     }
@@ -442,6 +447,7 @@ export default defineComponent({
     Emitter.on('tracker-health', this.openTrackerHealth);
     Emitter.on('rss-feeds', this.openRss);
     Emitter.on('open-tool', (id: any) => { this.openTool(id) });
+    this.shortcutAction();
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
@@ -492,6 +498,10 @@ export default defineComponent({
         { id: 'search', label: L.indexerSearch?.menu || 'Search', icon: searchOutline, has: 'search' },
         { id: 'usage', label: L.usage?.menu || 'Usage', icon: barChartOutline, has: 'usage' },
         { id: 'shortcuts', label: L.shortcuts?.menu || 'Shortcuts & widget', icon: phonePortraitOutline, has: 'shortcuts' },
+        { id: 'files', label: L.leftovers?.menu || 'Leftover files', icon: fileTrayFullOutline, has: 'orphans' },
+        { id: 'create', label: L.create?.menu || 'Create a torrent', icon: cubeOutline, has: 'create-torrent' },
+        { id: 'backups', label: L.backups?.menu || 'Backups', icon: archiveOutline, has: 'backup' },
+        { id: 'logs', label: L.logs?.menu || 'Logs', icon: documentTextOutline, has: 'logs' },
       ].filter((m) => vpnHas(m.has));
     },
     trackerList: function(): Record<string, any>[] {
@@ -653,10 +663,28 @@ export default defineComponent({
       main.addEventListener("touchcancel", () => { track = false; }, { passive: true });
     },
 
+    /** Home Screen icon shortcuts (long-press the icon): ?action=… */
+    shortcutAction() {
+      const url = new URL(window.location.href);
+      const action = url.searchParams.get('action');
+      if (!action) return;
+      url.searchParams.delete('action');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      // After the first list has loaded.
+      let tries = 0;
+      const go = () => {
+        if (!this.privateState.connectionStatus.connected && tries++ < 40) { setTimeout(go, 250); return; }
+        if (action === 'magnet') Emitter.emit('add-magnet');
+        else if (action === 'search') this.openTool('search');
+        else if (action === 'pause') Emitter.emit('all-action', 'stop');
+        else if (action === 'resume') Emitter.emit('all-action', 'start');
+      };
+      setTimeout(go, 300);
+    },
     async openTool(id: string) {
       if (id === 'rss') return this.openRss();
       this.closeTrackerList();
-      const component = ({ auto: Auto, search: Search, usage: Usage, shortcuts: Shortcuts } as any)[id];
+      const component = ({ auto: Auto, search: Search, usage: Usage, shortcuts: Shortcuts, files: Files, create: Create, backups: Backups, logs: Logs } as any)[id];
       if (!component) return;
       const modal = await modalController.create({ component });
       modal.onDidDismiss().then(() => this.refresh(true));
@@ -773,6 +801,7 @@ export default defineComponent({
     },
 
     parseTorrentListResponse(response: Record<string,Array<any>>, clean: boolean, refresh: boolean) {
+      SpeedHistory.record(response.torrents || [], refresh);
       if(refresh){
         this.privateState.torrentList = _.unionBy(response.torrents, this.privateState.torrentList, 'id');
         if(response.removed.length>0){

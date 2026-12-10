@@ -17,13 +17,13 @@
 
       <div class="title" :title="torrent.name">
         <span class="name">{{ torrent.name }}</span>
-        <span v-for="l in (torrent.labels || [])" :key="l" class="label-chip">{{ l }}</span>
+        <template v-if="show('labels')"><span v-for="l in (torrent.labels || [])" :key="l" class="label-chip">{{ l }}</span></template>
       </div>
 
       <div :class="{details:true,error:torrent.errorString!=''}">
         <div class="line">
           <!-- Download -->
-          <span class="bloc fit">
+          <span class="bloc fit" v-if="show('down')">
             <!-- Using PNGs instead of SVGs to improve performance of the virtualscroll -->
             <img class="icon" :src="downIcon" :alt="Locale.downloaded">
             {{ Utils.formatBytes(torrent.downloadedEver) }}
@@ -33,7 +33,7 @@
           </span>
 
           <!-- Upload -->
-          <span class="bloc fit">
+          <span class="bloc fit" v-if="show('up')">
             <img class="icon" :src="upIcon" :alt="Locale.uploaded">
             {{ Utils.formatBytes(torrent.uploadedEver) }}
             <template v-if="torrent.rateUpload>1">
@@ -44,13 +44,13 @@
 
         <div class="line end">
           <!-- Ratio -->
-          <span class="bloc fit">
+          <span class="bloc fit" v-if="show('ratio')">
             <img class="icon" :src="bothIcon" alt="Ratio">
             {{ Utils.getRatio(torrent.uploadRatio) }}
           </span>
 
           <!-- Time remaining -->
-          <span class="bloc truncate" v-if="torrent.status==4">
+          <span class="bloc truncate" v-if="torrent.status==4 && show('eta')">
             <ion-icon :md="timeSharp" :ios="timeOutline"></ion-icon>
             {{ Utils.durationToString(torrent.eta*1000) }}
           </span>
@@ -72,8 +72,12 @@
             {{ Utils.localizeError(torrent.errorString) }}
           </span>
 
+          <!-- Added, folder -->
+          <span class="bloc fit muted" v-if="show('added') && torrent.addedDate">{{ added }}</span>
+          <span class="bloc truncate muted" v-if="show('dir') && torrent.downloadDir" :title="torrent.downloadDir">{{ folder }}</span>
+
           <!-- Size / Percent done -->
-          <span class="bloc right fit">
+          <span class="bloc right fit" v-if="show('size')">
             {{ Utils.formatBytes(torrent.sizeWhenDone) }} ({{ Utils.getPercent(torrent.percentDone) }})
           </span>
         </div>
@@ -154,6 +158,17 @@ export default defineComponent({
     condensed() {
       return UserSettings.state.compactMode
     },
+    // What this row shows (Settings → Torrent rows), while downloading or finished.
+    fieldSet(): Set<string> {
+      const v = this.torrent.percentDone >= 1 ? UserSettings.state.rowDone : UserSettings.state.rowActive;
+      return new Set(String(v ?? '').split(','));
+    },
+    added(): string {
+      return new Date(this.torrent.addedDate * 1000).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    },
+    folder(): string {
+      return String(this.torrent.downloadDir || '').replace(/\/+$/, '').split('/').pop() || '/';
+    },
     // Colour of the play/pause button and progress bar
     stateClass(): string {
       if (this.torrent.errorString) return "state-error";
@@ -167,6 +182,9 @@ export default defineComponent({
     }
   },
   methods: {
+    show(f: string): boolean {
+      return (this.fieldSet as Set<string>).has(f);
+    },
     switchTorrentState(e: Event){
       e.stopPropagation();
       Emitter.emit('switch', this.torrent.id)

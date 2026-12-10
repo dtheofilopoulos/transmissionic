@@ -13,15 +13,14 @@
             :aria-label="privateState.details.status==0 ? Locale.actions.start : Locale.actions.stop">
             <ion-icon 
               slot="icon-only"
-              :ios="privateState.details.status==0 ? playOutline : pauseOutline"
-              :md="privateState.details.status==0 ? playSharp : pauseSharp">
+              :icon="privateState.details.status==0 ? playOutline : pauseOutline">
             </ion-icon>
           </ion-button>
           <ion-button @click="saveDetails()" fill="clear" v-if="privateState.modified" aria-label="Save">
-            <ion-icon slot="icon-only" :ios="saveOutline" :md="saveSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
           <ion-button @click="torrentActions()" fill="clear" v-else aria-label="Actions">
-            <ion-icon slot="icon-only" :ios="ellipsisVerticalOutline" :md="ellipsisVerticalSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="ellipsisVerticalOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -111,7 +110,8 @@ import {
   saveSharp,
   ellipsisVerticalOutline,
   ellipsisVerticalSharp,
-  add
+  add,
+  checkmarkOutline,
 } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
@@ -218,6 +218,7 @@ export default defineComponent({
       playSharp,
       pauseSharp,
       saveOutline,
+      checkmarkOutline,
       saveSharp,
       ellipsisVerticalOutline,
       ellipsisVerticalSharp,

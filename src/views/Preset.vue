@@ -8,7 +8,7 @@
             <ion-title>{{ Locale.preset }}</ion-title>
             <ion-buttons slot="end">
             <ion-button @click="add()" fill="clear">
-                <ion-icon slot="icon-only" :ios="checkmarkOutline" :md="checkmarkSharp"></ion-icon>
+                <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
             </ion-button>
             </ion-buttons>
         </ion-toolbar>

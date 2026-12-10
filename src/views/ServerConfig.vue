@@ -7,7 +7,7 @@
       <ion-title>{{ Locale.serverConfig }}</ion-title>
       <ion-buttons slot="end">
         <ion-button @click="saveSettings()" fill="clear" aria-label="Save">
-          <ion-icon slot="icon-only" :ios="saveOutline" :md="saveSharp"></ion-icon>
+          <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
         </ion-button>
       </ion-buttons>
     </ion-toolbar>
@@ -556,7 +556,8 @@ import {
   layersOutline,
   layersSharp,
   addOutline,
-  addSharp
+  addSharp,
+  checkmarkOutline,
 } from 'ionicons/icons';
 import { alertController } from '@ionic/vue';
 import TabController from '../services/TabController';
@@ -611,6 +612,7 @@ export default defineComponent({
       Utils,
       tabController,
       saveOutline,
+      checkmarkOutline,
       saveSharp,
       layersOutline,
       layersSharp,

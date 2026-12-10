@@ -8,7 +8,7 @@
         <ion-title>{{ Locale.trackerHealth }}</ion-title>
         <ion-buttons slot="end">
           <ion-button fill="clear" @click="load()" :aria-label="Locale.refresh" :title="Locale.refresh">
-            <ion-icon slot="icon-only" :ios="refreshOutline" :md="refreshSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="refreshOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>

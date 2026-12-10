@@ -8,7 +8,7 @@
         <ion-title>{{ Locale.settings }}</ion-title>
         <ion-buttons slot="end">
           <ion-button @click="saveSettings()" fill="clear" :aria-label="Locale.save" :title="Locale.save">
-            <ion-icon slot="icon-only" :ios="saveOutline" :md="saveSharp"></ion-icon>
+            <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
       </ion-toolbar>
@@ -83,7 +83,7 @@
           <ion-toggle v-model="sharedState.ipFlags"></ion-toggle>
         </ion-item>
         <div class="annotation">
-          * {{ Locale.formatString(Locale.useIpApi,'country.is') }} <a href="http://country.is/" target="_blank" rel="noopener" aria-label="country.is" title="country.is"><ion-icon slot="icon-only" :ios="informationCircleOutline" :md="informationCircleSharp"></ion-icon></a>
+          * {{ Locale.formatString(Locale.useIpApi,'country.is') }} <a href="http://country.is/" target="_blank" rel="noopener" aria-label="country.is" title="country.is"><ion-icon slot="icon-only" :icon="informationCircleOutline"></ion-icon></a>
         </div>
       </ion-list>
 
@@ -105,6 +105,22 @@
           <ion-toggle slot="end" v-model="sharedState.iconBadge" :aria-label="P.badge"></ion-toggle>
         </ion-item>
         <p v-if="push.error" class="small ion-padding-horizontal rss-err">{{ push.error }}</p>
+      </ion-list>
+
+      <ion-list>
+        <ion-list-header>{{ R.title || 'Torrent rows' }}</ion-list-header>
+        <ion-item>
+          <ion-label>{{ R.active || 'While downloading' }}</ion-label>
+          <ion-select slot="end" multiple interface="alert" :value="rowList('rowActive')" @ionChange="setRows('rowActive', $event.detail.value)" :aria-label="R.active || 'While downloading'" :cancel-text="Locale.actions.cancel" :ok-text="Locale.ok">
+            <ion-select-option v-for="f in rowFields" :key="f.id" :value="f.id">{{ f.label }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-label>{{ R.done || 'Finished' }}</ion-label>
+          <ion-select slot="end" multiple interface="alert" :value="rowList('rowDone')" @ionChange="setRows('rowDone', $event.detail.value)" :aria-label="R.done || 'Finished'" :cancel-text="Locale.actions.cancel" :ok-text="Locale.ok">
+            <ion-select-option v-for="f in rowFields" :key="f.id" :value="f.id">{{ f.label }}</ion-select-option>
+          </ion-select>
+        </ion-item>
       </ion-list>
 
       <ion-list>
@@ -245,7 +261,8 @@ import {
   saveOutline,
   saveSharp,
   informationCircleOutline,
-  informationCircleSharp
+  informationCircleSharp,
+  checkmarkOutline,
 } from 'ionicons/icons';
 import { Utils } from "../services/Utils";
 import { Locale } from "../services/Locale";
@@ -317,6 +334,16 @@ export default defineComponent({
     IonCheckbox
   },
   computed: {
+    R(): Record<string, string> { return (Locale as any).rows || {}; },
+    rowFields(): Array<{ id: string; label: string }> {
+      const R: any = (Locale as any).rows || {};
+      return [
+        { id: 'down', label: R.down || 'Downloaded' }, { id: 'up', label: R.up || 'Uploaded' },
+        { id: 'ratio', label: R.ratio || 'Ratio' }, { id: 'eta', label: R.eta || 'Time left' },
+        { id: 'size', label: R.size || 'Size and progress' }, { id: 'labels', label: R.labels || 'Labels' },
+        { id: 'added', label: R.added || 'Date added' }, { id: 'dir', label: R.dir || 'Folder' },
+      ];
+    },
     P(): Record<string, string> { return (Locale as any).push || {}; },
     pushOffered(): boolean { return vpnHas('push') && this.bookmarkletEnabled; },
     badgeSupported(): boolean { return 'setAppBadge' in navigator && window.isSecureContext; },
@@ -340,6 +367,7 @@ export default defineComponent({
       Locale,
       bookmarkletScript,
       saveOutline,
+      checkmarkOutline,
       saveSharp,
       informationCircleOutline,
       informationCircleSharp
@@ -353,6 +381,8 @@ export default defineComponent({
     'sharedState.iconBadge'(on: boolean) { if (!on) setBadge(0); },
   },
   methods: {
+    rowList(key: string): string[] { return String(this.sharedState[key] || '').split(',').filter(Boolean); },
+    setRows(key: string, v: any) { this.sharedState[key] = (Array.isArray(v) ? v : []).join(','); },
     async togglePush(on: boolean) {
       if (on && this.push.state !== 'on') await enablePush();
       else if (!on && this.push.state === 'on') await disablePush();

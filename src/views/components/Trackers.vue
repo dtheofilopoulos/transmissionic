@@ -16,7 +16,7 @@
           </ion-label>
           <ion-buttons slot="end">
             <ion-button fill="clear" color="dark" @click="trackerActions(tracker)">
-              <ion-icon slot="icon-only" :ios="ellipsisVerticalOutline" :md="ellipsisVerticalSharp"></ion-icon>
+              <ion-icon slot="icon-only" :icon="ellipsisVerticalOutline"></ion-icon>
             </ion-button>
           </ion-buttons>
         </ion-item>

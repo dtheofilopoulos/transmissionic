@@ -1,6 +1,7 @@
 <template>
   <ion-content class="ion-padding" ref="content" v-if="details">
     <PieceMap v-if="details.pieces && details.pieceCount" :pieces="details.pieces" :count="details.pieceCount" :percent-done="details.percentDone"></PieceMap>
+    <SpeedGraph :id="details.id"></SpeedGraph>
     <ion-list>
       <ion-list-header>
         {{ Locale.information }}
@@ -165,10 +166,12 @@ import {
 import { Locale } from "../../services/Locale";
 import { Utils } from "../../services/Utils";
 import PieceMap from "./PieceMap.vue";
+import SpeedGraph from "./SpeedGraph.vue";
 
 export default defineComponent({
   components: {
     PieceMap,
+    SpeedGraph,
     IonContent,
     IonList,
     IonItem,

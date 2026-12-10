@@ -28,6 +28,21 @@
         <ion-label>{{ t.server }}</ion-label>
         <span slot="end" class="value">{{ serverText }}</span>
       </ion-item>
+      <template v-if="Vpn.controllable && vpnHas('latency')">
+        <ion-item button :detail="false" @click="testServers()" :disabled="testing || !!Vpn.pending">
+          <ion-label>{{ s?.server_pinned ? (t.chosenServer || 'Chosen server') : (t.chooseServer || 'Choose a server') }}</ion-label>
+          <span slot="end" class="value">{{ testing ? (t.testing || 'Measuring…') : (s?.server_pinned ? s.server_pinned.split('.')[0] : (t.testServers || 'Test speeds')) }}</span>
+        </ion-item>
+        <template v-if="tested">
+          <ion-item v-for="x in tested" :key="x.host" button :detail="false" @click="pin(x.host)" class="srv-row" :class="{ on: x.host == s?.server_pinned }">
+            <ion-label class="srv-name">{{ x.host.split('.')[0] }}<span class="srv-city">{{ (x.city || '').split(',')[0] }} · {{ x.load }}%</span></ion-label>
+            <span slot="end" class="value" :class="msClass(x.ms)">{{ x.ms ? x.ms + ' ms' : (t.noAnswer || 'no answer') }}</span>
+          </ion-item>
+          <ion-item button :detail="false" @click="pin('')" class="srv-row" :class="{ on: !s?.server_pinned }">
+            <ion-label>{{ t.autoServer || 'Automatic (best at each connection)' }}</ion-label>
+          </ion-item>
+        </template>
+      </template>
       <ion-item v-if="uptime">
         <ion-label>{{ t.connectedFor }}</ion-label>
         <span slot="end" class="value">{{ uptime }}</span>
@@ -59,7 +74,7 @@ import { defineComponent } from 'vue';
 import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption } from '@ionic/vue';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
-import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, loadVpnCountries } from '../../services/Vpn';
+import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, loadVpnCountries, vpnHas, vpnRequest } from '../../services/Vpn';
 
 /** A country's flag from its two letters (GR → 🇬🇷), followed by a space. */
 function flag(cc?: string): string {
@@ -72,10 +87,10 @@ export default defineComponent({
   components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption },
   data() {
     // picking: Fastest server switched off, waiting for a country to be chosen
-    return { busy: false, picking: false, now: Date.now(), clock: 0 as any };
+    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null };
   },
   setup() {
-    return { Vpn, Locale, vpnWanted };
+    return { Vpn, Locale, vpnWanted, vpnHas };
   },
   computed: {
     t(): Record<string, string> {
@@ -148,6 +163,21 @@ export default defineComponent({
     clearInterval(this.clock);
   },
   methods: {
+    msClass(ms: number) { return !ms ? 'srv-bad' : ms < 60 ? 'srv-good' : ms < 150 ? '' : 'srv-slow'; },
+    async testServers() {
+      this.testing = true;
+      try { this.tested = (await vpnRequest('/vpn/servers/test', undefined, 30000)).servers || []; }
+      catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+      this.testing = false;
+    },
+    async pin(host: string) {
+      await this.run(async () => {
+        await vpnRequest('/vpn/server', { host });
+        if (Vpn.status) Vpn.status.server_pinned = host;
+        Utils.responseToast(host ? (Locale.formatString(this.t.switchingTo || 'Switching to {0}…', host.split('.')[0]) as string) : (this.t.autoChosen || 'The best server is chosen at each connection'));
+      });
+      this.tested = null;
+    },
     size(n?: number): string {
       return (Utils.formatBytes(n || 0, 1) as string) || '0 B';
     },

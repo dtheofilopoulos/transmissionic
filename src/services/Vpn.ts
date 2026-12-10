@@ -26,6 +26,7 @@ export interface VpnStatus {
   api_port?: number;
   server?: string;
   server_city?: string;
+  server_pinned?: string;
   exit_ip?: string;
   protected?: boolean;
   last_handshake_seconds?: number;
