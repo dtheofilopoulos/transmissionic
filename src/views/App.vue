@@ -68,16 +68,6 @@
             </ion-menu-toggle>
           </ion-list>
 
-          <!-- Automation: offered by the NordVPN Transmission package's helper -->
-          <ion-list id="automation-list" v-if="vpnHas('rss')">
-            <ion-list-header>{{ (Locale as any).rss?.section || 'Automation' }}</ion-list-header>
-            <ion-menu-toggle :auto-hide="false" v-for="m in automationMenu" :key="m.id">
-              <ion-item @click="openTool(m.id)" lines="none" :detail="false" button>
-                <ion-icon slot="start" :icon="m.icon"></ion-icon>
-                <ion-label>{{ m.label }}</ion-label>
-              </ion-item>
-            </ion-menu-toggle>
-          </ion-list>
         </ion-content>
 
         <!-- Tracker list -->
@@ -175,15 +165,7 @@ import {
   checkmarkCircleSharp,
   reloadOutline,
   reloadSharp,
-  logoRss,
-  colorWandOutline,
-  searchOutline,
-  barChartOutline,
-  phonePortraitOutline,
-  fileTrayFullOutline,
-  cubeOutline,
-  archiveOutline,
-  documentTextOutline
+  logoRss
 } from 'ionicons/icons';
 import Settings from './Settings.vue'
 import ServerDetails from './ServerDetails.vue'
@@ -490,20 +472,6 @@ export default defineComponent({
       return this.privateState.selectedIds;
     },
     // Tools offered by the helper: only what the installed version has
-    automationMenu: function(): Array<{ id: string; label: string; icon: string }> {
-      const L: any = Locale;
-      return [
-        { id: 'rss', label: L.rss?.menu || 'RSS feeds', icon: logoRss, has: 'rss' },
-        { id: 'auto', label: L.auto?.menu || 'Sorting & cleanup', icon: colorWandOutline, has: 'automation' },
-        { id: 'search', label: L.indexerSearch?.menu || 'Search', icon: searchOutline, has: 'search' },
-        { id: 'usage', label: L.usage?.menu || 'Usage', icon: barChartOutline, has: 'usage' },
-        { id: 'shortcuts', label: L.shortcuts?.menu || 'Shortcuts & widget', icon: phonePortraitOutline, has: 'shortcuts' },
-        { id: 'files', label: L.leftovers?.menu || 'Leftover files', icon: fileTrayFullOutline, has: 'orphans' },
-        { id: 'create', label: L.create?.menu || 'Create a torrent', icon: cubeOutline, has: 'create-torrent' },
-        { id: 'backups', label: L.backups?.menu || 'Backups', icon: archiveOutline, has: 'backup' },
-        { id: 'logs', label: L.logs?.menu || 'Logs', icon: documentTextOutline, has: 'logs' },
-      ].filter((m) => vpnHas(m.has));
-    },
     trackerList: function(): Record<string, any>[] {
       return this.sharedState.showTrackerList ? this.privateState.fullTrackerList : this.privateState.fullTrackerList.slice(0, this.privateState.displayTrackerCount)
     }

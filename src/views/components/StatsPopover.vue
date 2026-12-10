@@ -28,6 +28,9 @@
         </tr>
       </table>
     </ion-item>
+    <ion-item v-if="usage" button :detail="true" @click="openUsage()" class="stats-usage">
+      {{ (Locale as any).usage?.open || 'Usage by day and month' }}
+    </ion-item>
   </ion-list>
 </template>
 
@@ -36,12 +39,15 @@ import { defineComponent } from 'vue';
 import { 
   IonList,
   IonItem,
+  popoverController,
 } from '@ionic/vue';
 import {
   arrowDownOutline,
   arrowUpOutline,
 } from 'ionicons/icons';
 import { Locale } from "../../services/Locale";
+import { Emitter } from "../../services/Emitter";
+import { vpnHas } from "../../services/Vpn";
 import { Utils } from "../../services/Utils";
 import { Chart,registerables  } from "chart.js";
 import { TransmissionRPC } from '../../services/TransmissionRPC';
@@ -125,6 +131,9 @@ export default defineComponent({
     IonList,
     IonItem,
   },
+  computed: {
+    usage(): boolean { return vpnHas('usage'); },
+  },
   data() {
     return {
       data: {
@@ -164,6 +173,7 @@ export default defineComponent({
     clearInterval(drawInterval);
   },
   methods: {
+    openUsage() { popoverController.dismiss(); Emitter.emit('open-tool', 'usage'); },
     setDrawInterval() {
       const canvas = this.$refs.canvas as HTMLCanvasElement;
       const muted = cssVar('--ion-color-medium', '#8a94a8');

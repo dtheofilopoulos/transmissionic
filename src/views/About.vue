@@ -54,6 +54,9 @@
           {{ Locale.autoUpdateOff }}
           <a :href="setupUrl" target="_blank" rel="noopener">{{ Locale.howToSetUp }}</a>
         </p>
+        <p v-if="logs" class="small">
+          <a href="#" @click.prevent="openLogs()">{{ (Locale as any).logs?.open || 'Logs of the NAS helper and Transmission' }}</a>
+        </p>
       </div>
     </ion-content>
   </ion-page>
@@ -77,6 +80,8 @@ import { defineComponent } from 'vue';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
 import { Updates, currentVersion, GITHUB_REPO } from "../services/Updates";
+import { Emitter } from "../services/Emitter";
+import { vpnHas } from "../services/Vpn";
 
 declare global {
   interface Window {
@@ -111,6 +116,7 @@ export default defineComponent({
     Updates.loadUpdaterInfo();
   },
   computed: {
+    logs(): boolean { return vpnHas('logs'); },
     appVersion: function(): string {
       return currentVersion();
     },
@@ -136,6 +142,7 @@ export default defineComponent({
     }
   },
   methods: {
+    openLogs() { Emitter.emit('open-tool', 'logs'); },
     modalClose () {
       modalController.dismiss();
     },

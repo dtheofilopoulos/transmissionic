@@ -47,7 +47,7 @@
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
-* With that package, also: **RSS feeds** checked on the NAS (side menu → Automation), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
+* With that package, also: **RSS feeds** checked on the NAS (Settings → On the NAS), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
 * And: **automatic setup** of Prowlarr, Jackett, Radarr, Sonarr and Jellyfin, **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **cross-seed**, **leftover files**, **create a torrent**, **backups**, **logs**, **search** for torrents through Prowlarr or Jackett and for **movies and TV through Radarr and Sonarr**, **usage history**, **Siri Shortcuts**, a **widget page**, and **notifications on your phone or computer** straight from the NAS
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
@@ -242,6 +242,11 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.4.1**
+
+* Search and Create a torrent in the Add menu; RSS feeds, Sorting & cleanup and Backups in Settings → On the NAS; Leftover files in Sorting & cleanup; Usage in the statistics panel; Logs on the About page
+* Sorting & cleanup only shows the services that run on the NAS or are set up
 
 **2.4.0**
 

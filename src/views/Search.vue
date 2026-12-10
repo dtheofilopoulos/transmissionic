@@ -81,7 +81,7 @@ export default defineComponent({
     return {
       query: '', results: null as any[] | null, busy: false, error: '',
       added: {} as Record<number, boolean>, done: {} as Record<number, string>, adding: -1,
-      sources: [] as string[], source: 'torrents',
+      sources: [] as string[], source: 'torrents', kind: '',
     }
   },
   setup() { return { Locale, addCircleOutline, checkmarkCircle, refreshCircleOutline, filmOutline, tvOutline } },
@@ -92,9 +92,9 @@ export default defineComponent({
         : this.source == 'tv' ? (this.T.tvPlaceholder || 'Search TV shows') : this.T.placeholder;
     },
     hint(): string {
-      if (!this.sources.length) return this.T.setup || 'Set up Prowlarr, Jackett, Radarr or Sonarr in the side menu → Sorting & cleanup.';
+      if (!this.sources.length) return this.T.setup || 'Set up search in Settings → Sorting & cleanup.';
       return this.source == 'movies' ? (this.T.movieHint || '')
-        : this.source == 'tv' ? (this.T.tvHint || '') : this.T.hint;
+        : this.source == 'tv' ? (this.T.tvHint || '') : Locale.formatString(this.T.hintKind || 'Search {0}, then tap a result to add it.', this.kind || 'your indexers') as string;
     },
   },
   async mounted() {
@@ -104,6 +104,7 @@ export default defineComponent({
       const c = v.config || {};
       const s: string[] = [];
       if (c.search_kind && c.search_url && v.search_key) s.push('torrents');
+      this.kind = c.search_kind == 'jackett' ? 'Jackett' : c.search_kind == 'prowlarr' ? 'Prowlarr' : '';
       if (c.radarr_url && v.radarr_key) s.push('movies');
       if (c.sonarr_url && v.sonarr_key) s.push('tv');
       this.sources = s;

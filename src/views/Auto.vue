@@ -18,9 +18,9 @@
       <p class="rss-intro small">{{ T.intro }}</p>
       <p v-if="error" class="small ion-padding-horizontal rss-err">{{ error }}</p>
       <p v-if="loaded && !login" class="small ion-padding-horizontal rss-help">{{ T.needsLogin }}</p>
-      <div v-if="loaded" class="ion-padding-horizontal rss-actions arr-test">
-        <span class="small auto-test" :class="{ 'rss-err': detectErr }">{{ detectMsg || T.detectHelp || 'Prowlarr, Jackett, Radarr, Sonarr and Jellyfin on this NAS can be found and set up for you.' }}</span>
-        <ion-button fill="clear" size="small" @click="detect()" :disabled="busy">{{ T.detect || 'Find automatically' }}</ion-button>
+      <div v-if="loaded && (newlyFound.length || detectMsg)" class="ion-padding-horizontal rss-actions arr-test">
+        <span class="small auto-test" :class="{ 'rss-err': detectErr }">{{ detectMsg || Locale.formatString(T.foundOnNas || 'Found on this NAS: {0}', newlyFound.map((f) => f.name).join(', ')) }}</span>
+        <ion-button v-if="newlyFound.length" fill="clear" size="small" @click="detect()" :disabled="busy">{{ T.setUp || 'Set up' }}</ion-button>
       </div>
 
       <template v-if="loaded">
@@ -47,7 +47,7 @@
         </ion-list>
 
         <!-- Jellyfin -->
-        <ion-list>
+        <ion-list v-if="present('jellyfin')">
           <ion-list-header><ion-label>Jellyfin</ion-label></ion-list-header>
           <ion-item>
             <ion-label position="floating">{{ T.address }}</ion-label>
@@ -82,26 +82,35 @@
             <ion-label class="ion-text-wrap">{{ T.cleanupOn }}<p>{{ T.cleanupHelp }}</p></ion-label>
             <ion-toggle slot="end" v-model="cfg.cleanup_on" :aria-label="T.cleanupOn"></ion-toggle>
           </ion-item>
-          <ion-item v-for="(r, i) in cfg.cleanup" :key="'c'+i" class="auto-rule auto-clean">
-            <ion-input v-model="r.label" :placeholder="T.anyLabel" :aria-label="T.label" class="auto-label"></ion-input>
-            <ion-input v-model.number="r.ratio" type="number" inputmode="decimal" min="0" step="0.1" :placeholder="T.ratio" :aria-label="T.ratio" class="auto-num"></ion-input>
-            <ion-input v-model.number="r.days" type="number" inputmode="numeric" min="0" :placeholder="T.days" :aria-label="T.days" class="auto-num"></ion-input>
-            <ion-select :value="cleanMode(r)" @ionChange="setCleanMode(r, $event.detail.value)" interface="popover" :aria-label="T.whatGoes || 'What goes'" class="auto-mode">
-              <ion-select-option value="">{{ T.torrentOnly || 'Torrent only' }}</ion-select-option>
-              <ion-select-option value="files">{{ T.withFiles }}</ion-select-option>
-              <ion-select-option value="unlinked">{{ T.withFilesUnlinked || 'With files, once out of the library' }}</ion-select-option>
-            </ion-select>
-            <ion-button slot="end" fill="clear" color="medium" @click="cfg.cleanup.splice(i, 1)" :aria-label="Locale.actions.delete">
-              <ion-icon slot="icon-only" :icon="closeOutline"></ion-icon>
-            </ion-button>
-          </ion-item>
-          <p class="small ion-padding-horizontal rss-help">{{ T.cleanupRules }} {{ T.unlinkedHelp || '"Once out of the library" waits until Radarr, Sonarr or Jellyfin no longer has its own hard link to the files.' }}</p>
+          <div v-for="(r, i) in cfg.cleanup" :key="'c'+i" class="tr-rule">
+            <div class="tr-row">
+              <label class="tr-f wide"><span>{{ T.label }}</span><input v-model="r.label" :placeholder="T.anyLabel" autocomplete="off"></label>
+              <ion-button fill="clear" color="medium" @click="cfg.cleanup.splice(i, 1)" :aria-label="Locale.actions.delete" class="tr-del">
+                <ion-icon slot="icon-only" :icon="closeOutline"></ion-icon>
+              </ion-button>
+            </div>
+            <div class="tr-row">
+              <label class="tr-f"><span>{{ T.ratio }}</span><input v-model.number="r.ratio" type="number" inputmode="decimal" min="0" step="0.1"></label>
+              <label class="tr-f"><span>{{ T.days }}</span><input v-model.number="r.days" type="number" inputmode="numeric" min="0"></label>
+              <label class="tr-f wide2"><span>{{ T.whatGoes || 'What goes' }}</span>
+                <select :value="cleanMode(r)" @change="setCleanMode(r, ($event.target as HTMLSelectElement).value)">
+                  <option value="">{{ T.torrentOnly || 'Torrent only' }}</option>
+                  <option value="files">{{ T.withFiles }}</option>
+                  <option value="unlinked">{{ T.withFilesUnlinked || 'With files, once out of the library' }}</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p class="small ion-padding-horizontal rss-help">{{ T.cleanupRules }} {{ T.unlinkedHelp || '"Once out of the library" waits until your library no longer has its own hard link to the files.' }}</p>
           <div class="ion-padding-horizontal rss-actions">
             <ion-button fill="clear" size="small" @click="cfg.cleanup.push({ label: '', ratio: 2, days: 0, delete_data: false })">
               <ion-icon slot="start" :ios="addOutline" :md="addSharp"></ion-icon>{{ T.addRule }}
             </ion-button>
             <ion-button fill="clear" size="small" @click="preview()" :disabled="busy || !cfg.cleanup.length">{{ T.preview }}</ion-button>
           </div>
+          <ion-item v-if="has('orphans')" button detail @click="openTool('files')">
+            <ion-label class="ion-text-wrap">{{ L.leftovers?.menu || 'Leftover files' }}<p>{{ L.leftovers?.short || 'Files in the download folders that no torrent uses' }}</p></ion-label>
+          </ion-item>
           <template v-if="previewList">
             <p class="small ion-padding-horizontal rss-help">{{ previewList.length ? Locale.formatString(T.wouldRemove, previewList.length) : T.nothingToRemove }}</p>
             <ion-item v-for="t in previewList" :key="t.id" lines="none">
@@ -136,7 +145,7 @@
         <ion-list>
           <ion-list-header><ion-label>{{ T.stalled || 'Stuck downloads' }}</ion-label></ion-list-header>
           <ion-item>
-            <ion-label class="ion-text-wrap">{{ T.stallOn || 'Replace or report them' }}<p>{{ T.stallHelp || "No progress for this long: Radarr or Sonarr's downloads are swapped for another release (this one is blocklisted); others are reported." }}</p></ion-label>
+            <ion-label class="ion-text-wrap">{{ T.stallOn || 'Replace or report them' }}<p>{{ stallHelp }}</p></ion-label>
             <ion-toggle slot="end" v-model="cfg.stall_on" :aria-label="T.stallOn || 'Replace or report them'"></ion-toggle>
           </ion-item>
           <ion-item v-if="cfg.stall_on">
@@ -173,14 +182,14 @@
         </ion-list>
 
         <!-- Search -->
-        <ion-list>
+        <ion-list v-if="present('prowlarr') || present('jackett')">
           <ion-list-header><ion-label>{{ T.search }}</ion-label></ion-list-header>
           <ion-item>
             <ion-label>{{ T.searchWith }}</ion-label>
             <ion-select slot="end" v-model="cfg.search_kind" interface="popover" :aria-label="T.searchWith">
               <ion-select-option value="">{{ T.none }}</ion-select-option>
-              <ion-select-option value="prowlarr">Prowlarr</ion-select-option>
-              <ion-select-option value="jackett">Jackett</ion-select-option>
+              <ion-select-option v-if="present('prowlarr')" value="prowlarr">Prowlarr</ion-select-option>
+              <ion-select-option v-if="present('jackett')" value="jackett">Jackett</ion-select-option>
             </ion-select>
           </ion-item>
           <template v-if="cfg.search_kind">
@@ -200,10 +209,10 @@
         </ion-list>
 
         <!-- Radarr & Sonarr -->
-        <ion-list>
-          <ion-list-header><ion-label>{{ T.arr }}</ion-label></ion-list-header>
-          <p class="small ion-padding-horizontal rss-help">{{ T.arrHelp }}</p>
-          <template v-for="a in arrApps" :key="a.app">
+        <ion-list v-if="arrShown.length">
+          <ion-list-header><ion-label>{{ arrShown.map((a) => a.name).join(' & ') }}</ion-label></ion-list-header>
+          <p class="small ion-padding-horizontal rss-help">{{ arrHelp }}</p>
+          <template v-for="a in arrShown" :key="a.app">
             <ion-item>
               <ion-label position="floating">{{ a.name }} · {{ T.address }}</ion-label>
               <ion-input v-model="cfg[a.app + '_url']" @ionInput="arr[a.app].msg = ''; arr[a.app].err = false" type="url" inputmode="url" :placeholder="a.placeholder"></ion-input>
@@ -235,17 +244,22 @@
           </template>
         </ion-list>
 
-        <!-- Privacy -->
-        <ion-list>
+        <!-- Privacy: only where the NAS can route Transmission's own lookups -->
+        <ion-list v-if="Vpn.status?.user_route === 'on' || cfg.dns_filter">
           <ion-list-header><ion-label>{{ T.privacy || 'Lookups' }}</ion-label></ion-list-header>
           <ion-item>
-            <ion-label class="ion-text-wrap">{{ T.dnsFilter || "Transmission's DNS" }}<p>{{ T.dnsHelp || "Where tracker names are looked up, through the VPN. AdGuard DNS also blocks ads, trackers and malware. Needs routing by user, which some NAS models can't do." }}</p></ion-label>
+            <ion-label class="ion-text-wrap">{{ T.dnsFilter || "Transmission's DNS" }}<p>{{ T.dnsHelp || "Where tracker names are looked up, through the VPN. AdGuard DNS also blocks ads, trackers and malware." }}</p></ion-label>
             <ion-select slot="end" v-model="cfg.dns_filter" interface="popover" :aria-label="T.dnsFilter || 'DNS'">
               <ion-select-option value="">NordVPN</ion-select-option>
               <ion-select-option value="adguard">AdGuard DNS</ion-select-option>
             </ion-select>
           </ion-item>
         </ion-list>
+
+        <div v-if="missing.length && !manual" class="ion-padding-horizontal rss-actions arr-test">
+          <span class="small auto-test">{{ T.elsewhere || 'A service on another computer?' }}</span>
+          <ion-button fill="clear" size="small" @click="manual = true">{{ T.addByHand || 'Add by hand' }}</ion-button>
+        </div>
 
         <!-- Activity -->
         <ion-list v-if="events.length">
@@ -270,7 +284,8 @@ import {
 import { checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
-import { vpnRequest } from "../services/Vpn";
+import { vpnRequest, Vpn, vpnHas } from "../services/Vpn";
+import { Emitter } from "../services/Emitter";
 
 export default defineComponent({
   components: {
@@ -284,7 +299,7 @@ export default defineComponent({
       hasJellyKey: false, hasSearchKey: false, jellyKey: '', searchKey: '',
       jellyMsg: '', jellyErr: false, playing: '',
       events: [] as any[], previewList: null as any[] | null, deadList: null as any[] | null,
-      detectMsg: '', detectErr: false,
+      detectMsg: '', detectErr: false, found: [] as any[], manual: false,
       arrApps: [
         { app: 'radarr', name: 'Radarr', placeholder: 'http://10.27.27.100:7878' },
         { app: 'sonarr', name: 'Sonarr', placeholder: 'http://10.27.27.100:8989' },
@@ -295,10 +310,28 @@ export default defineComponent({
     }
   },
   setup() {
-    return { Locale, checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp }
+    return { Locale, Vpn, checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp }
   },
   computed: {
     T(): Record<string, string> { return (Locale as any).auto || {}; },
+    L(): any { return Locale as any; },
+    /** Services found on the NAS that aren't set up yet. */
+    newlyFound(): any[] { return this.found.filter((f: any) => !this.configured(f.app)); },
+    arrShown(): any[] { return (this.arrApps as any[]).filter((a) => this.present(a.app)); },
+    /** Services neither found nor set up (offered "by hand"). */
+    missing(): string[] {
+      const names: Record<string, string> = { jellyfin: 'Jellyfin', prowlarr: 'Prowlarr', jackett: 'Jackett', radarr: 'Radarr', sonarr: 'Sonarr' };
+      return Object.keys(names).filter((k) => !this.present(k)).map((k) => names[k]);
+    },
+    arrHelp(): string {
+      const n = this.arrShown.map((a: any) => a.name);
+      return Locale.formatString(this.T.arrHelpOne || 'Search movies and shows from the Search page. What you pick is added to {0} and searched for right away; it sends the download to Transmission.', n.join(' ' + (this.T.or || 'or') + ' ')) as string;
+    },
+    stallHelp(): string {
+      const n = (['radarr', 'sonarr'] as string[]).filter((a) => this.cfg[a + '_url']).map((a) => a == 'radarr' ? 'Radarr' : 'Sonarr');
+      if (!n.length) return this.T.stallHelpPlain || 'No progress for this long: you get a notification.';
+      return Locale.formatString(this.T.stallHelpArr || "No progress for this long: {0}'s downloads are swapped for another release (this one is blocklisted); others are reported.", n.join(' ' + (this.T.or || 'or') + ' ')) as string;
+    },
   },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
@@ -306,6 +339,15 @@ export default defineComponent({
   },
   methods: {
     close() { modalController.dismiss(); },
+    has(f: string): boolean { return vpnHas(f); },
+    openTool(id: string) { Emitter.emit('open-tool', id); },
+    configured(app: string): boolean {
+      const c = this.cfg;
+      return app == 'jellyfin' ? !!c.jellyfin_url : app == 'radarr' ? !!c.radarr_url : app == 'sonarr' ? !!c.sonarr_url : c.search_kind == app && !!c.search_url;
+    },
+    present(app: string): boolean {
+      return this.manual || this.configured(app) || this.found.some((f: any) => f.app == app);
+    },
     apply(v: any) {
       this.cfg = Object.assign({ sort: [], cleanup: [] }, v.config || {});
       this.cfg.sort = this.cfg.sort || [];
@@ -327,6 +369,7 @@ export default defineComponent({
     async load() {
       try { this.apply(await vpnRequest('/vpn/auto')); }
       catch (e: any) { this.error = e?.message || String(e); return; }
+      try { this.found = (await vpnRequest('/vpn/auto/found', undefined, 30000)).found || []; } catch (e) { this.found = []; }
       // Fill the profile and folder lists of what's already set up.
       for (const a of ['radarr', 'sonarr']) {
         if (this.cfg[a + '_url'] && this.arrHasKey[a]) this.testArr(a, true);
@@ -371,9 +414,13 @@ export default defineComponent({
       try {
         const r = await vpnRequest('/vpn/auto/detect', {}, 60000);
         const found = (r.found || []) as any[];
-        if (!found.length) { this.detectMsg = this.T.detectNone || 'Nothing found on this NAS.'; return; }
-        this.detectMsg = found.map((f: any) => f.name + (f.key ? '' : ' (' + (this.T.needsKey || 'paste its API key') + ')')).join(' · ');
+        this.found = found;
         this.apply(r.auto);
+        const noKey = found.filter((f: any) => !f.key && f.app != 'jellyfin').map((f: any) => f.name);
+        const jelly = found.some((f: any) => f.app == 'jellyfin') && !this.hasJellyKey;
+        this.detectMsg = (noKey.length || jelly)
+          ? Locale.formatString(this.T.pasteKeys || 'Set up. Paste the API key for: {0}', [...noKey, ...(jelly ? ['Jellyfin'] : [])].join(', ')) as string
+          : (this.T.allSet || 'Set up, keys included.');
         for (const a of ['radarr', 'sonarr']) if (this.cfg[a + '_url'] && this.arrHasKey[a]) this.testArr(a, true);
       } catch (e: any) { this.detectMsg = e?.message || String(e); this.detectErr = true; }
       finally { this.busy = false; }

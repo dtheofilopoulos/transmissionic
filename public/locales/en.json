@@ -25,7 +25,7 @@
         "tvPlaceholder": "Search TV shows",
         "movieHint": "Radarr looks the movie up; tap one to add it. Radarr picks the best release and sends it to Transmission.",
         "tvHint": "Sonarr looks the show up; tap one to add it. Sonarr searches for every episode and sends them to Transmission.",
-        "setup": "Set up Prowlarr, Jackett, Radarr or Sonarr in the side menu → Sorting & cleanup.",
+        "setup": "Set up search in Settings → Sorting & cleanup.",
         "season": "{0} season",
         "seasons": "{0} seasons",
         "status_released": "Released",
@@ -42,7 +42,8 @@
         "searchingAgain": "Searching again",
         "addedToRadarr": "Added {0} to Radarr; it is searching now",
         "addedToSonarr": "Added {0} to Sonarr; it is searching now",
-        "searchingFor": "Searching again for {0}"
+        "searchingFor": "Searching again for {0}",
+        "hintKind": "Search {0}, then tap a result to add it."
     },
     "add": "Add",
     "empty": "Empty",
@@ -533,7 +534,7 @@
         "torrentOnly": "Torrent only",
         "withFilesUnlinked": "With files, once out of the library",
         "whatGoes": "What goes",
-        "unlinkedHelp": "\"Once out of the library\" waits until Radarr, Sonarr or Jellyfin no longer has its own hard link to the files.",
+        "unlinkedHelp": "\"Once out of the library\" waits until your library no longer has its own hard link to the files.",
         "dead": "Torrents the tracker no longer has",
         "deadOn": "Remove them",
         "deadHelp": "When every tracker says the torrent was deleted or is unregistered.",
@@ -556,12 +557,22 @@
         "crossSeedHelp": "Finished torrents are looked up on your other indexers; an identical release is added and seeded from the files already here, labelled cross-seed.",
         "privacy": "Lookups",
         "dnsFilter": "Transmission's DNS",
-        "dnsHelp": "Where tracker names are looked up, through the VPN. AdGuard DNS also blocks ads, trackers and malware. Needs routing by user, which some NAS models can't do.",
+        "dnsHelp": "Where tracker names are looked up, through the VPN. AdGuard DNS also blocks ads, trackers and malware.",
         "detect": "Find automatically",
         "detectHelp": "Prowlarr, Jackett, Radarr, Sonarr and Jellyfin on this NAS can be found and set up for you.",
         "detecting": "Looking…",
         "detectNone": "Nothing found on this NAS.",
-        "needsKey": "paste its API key"
+        "needsKey": "paste its API key",
+        "foundOnNas": "Found on this NAS: {0}",
+        "setUp": "Set up",
+        "pasteKeys": "Set up. Paste the API key for: {0}",
+        "allSet": "Set up, keys included.",
+        "elsewhere": "A service on another computer?",
+        "addByHand": "Add by hand",
+        "arrHelpOne": "Search movies and shows from the Search page. What you pick is added to {0} and searched for right away; it sends the download to Transmission.",
+        "or": "or",
+        "stallHelpPlain": "No progress for this long: you get a notification.",
+        "stallHelpArr": "No progress for this long: {0}'s downloads are swapped for another release (this one is blocklisted); others are reported."
     },
     "usage": {
         "menu": "Usage",
@@ -573,7 +584,8 @@
         "downloaded": "Downloaded",
         "uploaded": "Uploaded",
         "note": "What Transmission downloaded and uploaded, counted on the NAS from the day this was installed.",
-        "empty": "Nothing counted yet. Usage is counted on the NAS from now on: check back tomorrow."
+        "empty": "Nothing counted yet. Usage is counted on the NAS from now on: check back tomorrow.",
+        "open": "Usage by day and month"
     },
     "shortcuts": {
         "menu": "Shortcuts & widget",
@@ -610,7 +622,8 @@
         "keyHelp": "These addresses work on your home network and contain a key instead of your password. Anyone with an address can use it, so keep them to yourself; a new key makes the old addresses stop working.",
         "renew": "Make a new key",
         "renewConfirm": "Shortcuts and widgets using the current addresses will stop working until you paste the new ones.",
-        "renewed": "New key made: copy the addresses again"
+        "renewed": "New key made: copy the addresses again",
+        "short": "Siri, the Shortcuts app and a widget page"
     },
     "push": {
         "title": "This device",
@@ -633,7 +646,8 @@
         "refresh": "Refresh",
         "filter": "Filter",
         "empty": "Nothing logged.",
-        "note": "Newest at the bottom; refreshes every 5 seconds while open."
+        "note": "Newest at the bottom; refreshes every 5 seconds while open.",
+        "open": "Logs of the NAS helper and Transmission"
     },
     "leftovers": {
         "menu": "Leftover files",
@@ -647,7 +661,8 @@
         "delete": "Delete",
         "confirmTitle": "Delete these files?",
         "confirm": "{0} item(s), {1}. They go to the Recycle Bin if the shared folder has one; otherwise they are deleted for good.",
-        "deleted": "{0} deleted ({1} to the Recycle Bin)"
+        "deleted": "{0} deleted ({1} to the Recycle Bin)",
+        "short": "Files in the download folders that no torrent uses"
     },
     "create": {
         "menu": "Create a torrent",
@@ -710,5 +725,11 @@
         "looking": "Looking for {0} on your indexers…",
         "added": "{0} cross-seed(s) added",
         "none": "No identical copy found on your indexers"
+    },
+    "onNas": {
+        "title": "On the NAS",
+        "rss": "Feeds checked on the NAS, with this page closed",
+        "auto": "Sorting, cleanup, search and connected services",
+        "backups": "These settings, saved to a NAS folder"
     }
 }

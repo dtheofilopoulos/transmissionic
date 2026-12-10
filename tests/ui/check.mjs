@@ -67,16 +67,17 @@ for (const [device, viewport, mobile] of [['desktop', { width: 1280, height: 800
       await page.locator('ion-modal ion-back-button').first().click();
       await page.waitForTimeout(800);
     }
-    // The NAS helper's tools, when it offers them
-    for (const name of ['Sorting & cleanup', 'Leftover files', 'Create a torrent', 'Backups', 'Logs']) {
-      if (mobile) { await page.locator('ion-menu-button').first().click(); await page.waitForTimeout(700); }
-      const item = page.locator('ion-menu ion-item', { hasText: name }).first();
-      if (!(await item.count())) { if (mobile) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); } continue; }
+    // The NAS helper's pages, from Settings → On the NAS, when it offers them
+    for (const name of ['RSS feeds', 'Sorting & cleanup', 'Backups']) {
+      await page.locator('ion-button.settings-toggle').first().click();
+      await page.waitForTimeout(1000);
+      const item = page.locator('ion-modal ion-item', { hasText: name }).first();
+      if (!(await item.count())) { await page.locator('ion-modal ion-back-button').first().click(); await page.waitForTimeout(800); continue; }
+      await item.scrollIntoViewIfNeeded();
       await item.click();
       await page.waitForTimeout(2000);
       await audit(page, `${where} ${name.toLowerCase()}`);
-      await page.locator('ion-modal ion-back-button').first().click();
-      await page.waitForTimeout(800);
+      for (const _ of [0, 1]) { await page.locator('ion-modal ion-back-button').last().click().catch(() => {}); await page.waitForTimeout(800); }
     }
     await ctx.close();
   }

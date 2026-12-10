@@ -104,7 +104,24 @@
           <ion-label class="ion-text-wrap">{{ P.badge }}<p>{{ P.badgeHelp }}</p></ion-label>
           <ion-toggle slot="end" v-model="sharedState.iconBadge" :aria-label="P.badge"></ion-toggle>
         </ion-item>
+        <ion-item v-if="has('shortcuts')" button detail @click="tool('shortcuts')">
+          <ion-label class="ion-text-wrap">{{ L.shortcuts?.menu || 'Shortcuts & widget' }}<p>{{ L.shortcuts?.short || 'Siri, the Shortcuts app and a widget page' }}</p></ion-label>
+        </ion-item>
         <p v-if="push.error" class="small ion-padding-horizontal rss-err">{{ push.error }}</p>
+      </ion-list>
+
+      <!-- On the NAS: what the NordVPN Transmission helper does there -->
+      <ion-list v-if="has('rss') || has('automation') || has('backup')">
+        <ion-list-header><ion-label>{{ L.onNas?.title || 'On the NAS' }}</ion-label></ion-list-header>
+        <ion-item v-if="has('rss')" button detail @click="tool('rss')">
+          <ion-label class="ion-text-wrap">{{ L.rss?.menu || 'RSS feeds' }}<p>{{ L.onNas?.rss || 'Feeds checked on the NAS, with this page closed' }}</p></ion-label>
+        </ion-item>
+        <ion-item v-if="has('automation')" button detail @click="tool('auto')">
+          <ion-label class="ion-text-wrap">{{ L.auto?.menu || 'Sorting & cleanup' }}<p>{{ L.onNas?.auto || 'Sorting, cleanup, search and connected services' }}</p></ion-label>
+        </ion-item>
+        <ion-item v-if="has('backup')" button detail @click="tool('backups')">
+          <ion-label class="ion-text-wrap">{{ L.backups?.menu || 'Backups' }}<p>{{ L.onNas?.backups || 'These settings, saved to a NAS folder' }}</p></ion-label>
+        </ion-item>
       </ion-list>
 
       <ion-list>
@@ -270,6 +287,7 @@ import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from '../services/FileHandler';
 import { Push, refreshPush, enablePush, disablePush, testPush, setBadge } from '../services/Push';
 import { vpnHas } from '../services/Vpn';
+import { Emitter } from '../services/Emitter';
 
 declare global {
   interface Window {
@@ -346,6 +364,7 @@ export default defineComponent({
     },
     P(): Record<string, string> { return (Locale as any).push || {}; },
     pushOffered(): boolean { return vpnHas('push') && this.bookmarkletEnabled; },
+    L(): any { return Locale as any; },
     badgeSupported(): boolean { return 'setAppBadge' in navigator && window.isSecureContext; },
     pushHint(): string {
       const P: any = (Locale as any).push || {};
@@ -381,6 +400,8 @@ export default defineComponent({
     'sharedState.iconBadge'(on: boolean) { if (!on) setBadge(0); },
   },
   methods: {
+    has(f: string): boolean { return vpnHas(f); },
+    tool(id: string) { Emitter.emit(id == 'rss' ? 'rss-feeds' : 'open-tool', id == 'rss' ? undefined : id); },
     rowList(key: string): string[] { return String(this.sharedState[key] || '').split(',').filter(Boolean); },
     setRows(key: string, v: any) { this.sharedState[key] = (Array.isArray(v) ? v : []).join(','); },
     async togglePush(on: boolean) {

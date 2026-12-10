@@ -78,6 +78,14 @@
           <ion-icon slot="start" :ios="linkOutline" :md="linkSharp"></ion-icon>
           <ion-label>URL</ion-label>
         </ion-item>
+        <ion-item v-if="vpnHas('search')" button :detail="false" @click="Emitter.emit('open-tool', 'search')">
+          <ion-icon slot="start" :icon="searchOutline"></ion-icon>
+          <ion-label>{{ (Locale as any).indexerSearch?.menu || 'Search' }}</ion-label>
+        </ion-item>
+        <ion-item v-if="vpnHas('create-torrent')" button :detail="false" @click="Emitter.emit('open-tool', 'create')">
+          <ion-icon slot="start" :icon="cubeOutline"></ion-icon>
+          <ion-label>{{ (Locale as any).create?.menu || 'Create a torrent' }}</ion-label>
+        </ion-item>
       </ion-list>
     </ion-popover>
 
@@ -147,6 +155,12 @@
             </ion-fab-button>
             <ion-fab-button color="light" data-desc="URL" aria-label="URL" @click="inputURL()">
               <ion-icon :ios="linkOutline" :md="linkSharp"></ion-icon>
+            </ion-fab-button>
+            <ion-fab-button v-if="vpnHas('search')" color="light" :data-desc="(Locale as any).indexerSearch?.menu || 'Search'" :aria-label="(Locale as any).indexerSearch?.menu || 'Search'" @click="Emitter.emit('open-tool', 'search')">
+              <ion-icon :icon="searchOutline"></ion-icon>
+            </ion-fab-button>
+            <ion-fab-button v-if="vpnHas('create-torrent')" color="light" :data-desc="(Locale as any).create?.menu || 'Create a torrent'" :aria-label="(Locale as any).create?.menu || 'Create a torrent'" @click="Emitter.emit('open-tool', 'create')">
+              <ion-icon :icon="cubeOutline"></ion-icon>
             </ion-fab-button>
           </ion-fab-list>
         </ion-fab>
@@ -620,6 +634,8 @@ export default defineComponent({
       serverOutline,
       serverSharp,
       Emitter,
+      vpnHas,
+      cubeOutline,
       updates: Updates.state,
     }
   },
