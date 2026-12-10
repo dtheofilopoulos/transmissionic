@@ -245,6 +245,11 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.5.1**
+
+* The tick saves and closes: Settings, Sorting & cleanup, Backups, Server configuration and Server details close once saved (and stay open when a save is refused)
+* Back up now saves a newly typed folder first
+
 **2.5.0**
 
 * Check for leaks in the VPN panel; saved API keys show their last four characters; a low-disk guard and "Removed in the last two weeks" with Put back in Sorting & cleanup (with NordVPN Transmission 2.5)

@@ -884,6 +884,7 @@ export default defineComponent({
       try {
         const response = await TransmissionRPC.setSession(args);
         Utils.responseToast(response.result);
+        if (response.result == "success") this.modalClose(); // the tick saves and closes
       } catch (e: any) {
         Utils.responseToast(e?.message || '');
       } finally {

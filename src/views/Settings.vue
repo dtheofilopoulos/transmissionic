@@ -420,6 +420,7 @@ export default defineComponent({
       UserSettings.saveSettings();
       Utils.responseToast("success");
       Utils.registerMagnetLinkProtocol();
+      this.modalClose(); // the tick saves and closes
     },
     modalClose () {
       modalController.dismiss();

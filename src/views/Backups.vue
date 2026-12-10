@@ -7,7 +7,7 @@
         </ion-buttons>
         <ion-title>{{ T.title || 'Backups' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button fill="clear" @click="save()" :disabled="busy" :aria-label="Locale.save" :title="Locale.save">
+          <ion-button fill="clear" @click="saveAndClose()" :disabled="busy" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -41,7 +41,7 @@
         </ion-item>
       </ion-list>
       <div class="ion-padding-horizontal rss-actions">
-        <ion-button fill="clear" size="small" @click="now()" :disabled="busy || !saved.backup_dir">{{ T.now || 'Back up now' }}</ion-button>
+        <ion-button fill="clear" size="small" @click="now()" :disabled="busy || !(saved.backup_dir || cfg.backup_dir)">{{ T.now || 'Back up now' }}</ion-button>
       </div>
       <ion-list v-if="backups.length">
         <ion-list-header><ion-label>{{ T.saved || 'Backups' }}</ion-label></ion-list-header>
@@ -91,16 +91,24 @@ export default defineComponent({
         this.error = '';
       } catch (e: any) { this.error = e?.message || String(e); }
     },
-    async save() {
+    /** The tick: saved, then closed (it stays open when the save was refused). */
+    async saveAndClose() { if (await this.save()) modalController.dismiss(); },
+    async save(): Promise<boolean> {
       this.busy = true;
+      let ok = false;
       try {
         this.apply(await vpnRequest('/vpn/auto/save', { config: { ...this.all, ...this.cfg } }));
         this.backups = (await vpnRequest('/vpn/backups')).backups || [];
         Utils.responseToast((Locale as any).auto?.saved || 'Saved');
+        ok = true;
       } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
       this.busy = false;
+      return ok;
     },
     async now() {
+      // A folder typed but not yet saved is saved first.
+      const typed = String(this.cfg.backup_dir || '').trim();
+      if (typed && typed != String(this.saved.backup_dir || '').trim() && !await this.save()) return;
       this.busy = true;
       try {
         await vpnRequest('/vpn/backups/now', {}, 60000);

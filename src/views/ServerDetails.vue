@@ -209,9 +209,7 @@ export default defineComponent({
       UserSettings.saveServerList(newSettings)
       Object(this.serverList)[this.serverId]=newSettings[this.serverId];
       this.savedToast();
-      if(this.add){
-        this.modalClose();
-      }
+      this.modalClose(); // the tick saves and closes
       
     },
     async deleteSettings () {

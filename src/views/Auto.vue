@@ -7,7 +7,7 @@
         </ion-buttons>
         <ion-title>{{ T.title }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button fill="clear" @click="save()" :disabled="busy || !loaded" :aria-label="T.save" :title="T.save">
+          <ion-button fill="clear" @click="saveAndClose()" :disabled="busy || !loaded" :aria-label="T.save" :title="T.save">
             <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -506,6 +506,8 @@ export default defineComponent({
         Utils.responseToast(e?.message || String(e));
       } finally { this.busy = false; }
     },
+    /** The tick: saved, then closed (it stays open when the save was refused). */
+    async saveAndClose() { if (await this.save()) modalController.dismiss(); },
     async save(): Promise<boolean> {
       this.busy = true;
       try {
