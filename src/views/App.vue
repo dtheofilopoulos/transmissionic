@@ -396,7 +396,7 @@ export default defineComponent({
     SplashScreen.hide();
     document.body.classList.toggle("loading",false);
 
-    Updates.checkInBackground(async (version: string) => {
+    Updates.watch(async (version: string) => {
       const text = Locale.formatString(Locale.updateAvailable, version) as string;
       // The VPN status loads in parallel: give it a moment to tell whether
       // the NAS can install the update itself.

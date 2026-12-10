@@ -41,8 +41,11 @@
             <ion-button class="settings-toggle" @click="Emitter.emit('settings')" fill="clear" :aria-label="Locale.settings" :title="Locale.settings">
               <ion-icon slot="icon-only" :icon="settingsOutline"></ion-icon>
             </ion-button>
-            <ion-button class="about-toggle" @click="Emitter.emit('about')" fill="clear" :aria-label="Locale.about.about" :title="Locale.about.about">
+            <ion-button class="about-toggle" @click="Emitter.emit('about')" fill="clear"
+              :aria-label="updates.available ? Locale.about.about + ' · ' + updateLabel : Locale.about.about"
+              :title="updates.available ? updateLabel : Locale.about.about">
               <ion-icon slot="icon-only" :icon="helpCircleOutline"></ion-icon>
+              <span v-if="updates.available" class="update-dot" aria-hidden="true"></span>
             </ion-button>
           </ion-buttons>
         </template>
@@ -329,6 +332,7 @@ import { Shortcuts } from '../services/Shortcuts';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
 import { Emitter } from "../services/Emitter";
+import { Updates } from "../services/Updates";
 import { iosEnterAnimation } from '@ionic/core/dist/collection/components/modal/animations/ios.enter';
 import { iosLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/ios.leave';
 import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.enter';
@@ -391,6 +395,7 @@ export default defineComponent({
     IonLabel
   },
   computed: {
+    updateLabel(): string { return Locale.formatString(Locale.updateAvailable, this.updates.latest) as string; },
     torrentSelectedList: function(): Array<any> {
       let list = this.torrentList;
       const filter = this.filter;
@@ -604,6 +609,7 @@ export default defineComponent({
       settingsOutline,
       helpCircleOutline,
       Emitter,
+      updates: Updates.state,
     }
   },
   async created() {

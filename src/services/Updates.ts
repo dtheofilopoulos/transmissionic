@@ -139,6 +139,8 @@ export const Updates = {
       this.state.available = !result.prerelease && isNewerVersion(currentVersion(), tag);
       this.state.checked = true;
       await Preferences.set({ key: "lastUpdateCheck", value: Date.now().toString() });
+      // Remembered so the dot on About survives a reload between checks.
+      await Preferences.set({ key: "latestRelease", value: result.prerelease ? "" : tag });
     } catch (e: any) {
       this.state.error = e.message || "Error";
     } finally {
@@ -154,6 +156,13 @@ export const Updates = {
    */
   async checkInBackground(notify: (text: string) => void): Promise<void> {
     if (!this.isWebUI() || !UserSettings.state.checkForUpdates) return;
+    // What the last check found, until the next one: keeps the dot showing.
+    const known = (await Preferences.get({ key: "latestRelease" })).value || "";
+    if (known && !this.state.checked && isNewerVersion(currentVersion(), known)) {
+      this.state.latest = known;
+      this.state.url = `${RELEASES_URL}/tag/${known}`;
+      this.state.available = true;
+    }
     const last = parseInt((await Preferences.get({ key: "lastUpdateCheck" })).value || "0");
     if (Date.now() - last < CHECK_INTERVAL) return;
     if (await this.check()) {
@@ -163,5 +172,13 @@ export const Updates = {
         notify(this.state.latest);
       }
     }
+  },
+
+  /** Checks again every few hours while the page stays open and visible. */
+  watch(notify: (text: string) => void): void {
+    const tick = () => { if (document.visibilityState === "visible") this.checkInBackground(notify); };
+    this.checkInBackground(notify);
+    setInterval(tick, 30 * 60 * 1000); // cheap: checkInBackground skips until CHECK_INTERVAL passed
+    document.addEventListener("visibilitychange", tick);
   },
 };
