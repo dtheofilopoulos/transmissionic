@@ -44,8 +44,10 @@
             <ion-button class="about-toggle" @click="Emitter.emit('about')" fill="clear"
               :aria-label="updates.available ? Locale.about.about + ' · ' + updateLabel : Locale.about.about"
               :title="updates.available ? updateLabel : Locale.about.about">
-              <ion-icon slot="icon-only" :icon="helpCircleOutline"></ion-icon>
-              <span v-if="updates.available" class="update-dot" aria-hidden="true"></span>
+              <span slot="icon-only" class="about-icon" aria-hidden="true">
+                <ion-icon :icon="informationCircleOutline"></ion-icon>
+                <span v-if="updates.available" class="update-dot"></span>
+              </span>
             </ion-button>
           </ion-buttons>
         </template>

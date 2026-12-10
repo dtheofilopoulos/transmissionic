@@ -1491,7 +1491,9 @@ ion-modal.location-alert input {
   }
 
   ion-header ion-buttons ion-button.sort-toggle,
-    ion-header ion-buttons ion-button.theme-toggle {
+    ion-header ion-buttons ion-button.theme-toggle,
+    ion-header ion-buttons ion-button.settings-toggle,
+    ion-header ion-buttons ion-button.about-toggle {
     margin-inline-start: 4px !important;
   }
 }
@@ -1574,7 +1576,9 @@ ion-header ion-buttons[slot="end"] {
 
 ion-header ion-buttons[slot="end"] ion-button.search-toggle,
 ion-header ion-buttons[slot="end"] ion-button.sort-toggle,
-ion-header ion-buttons[slot="end"] ion-button.theme-toggle {
+ion-header ion-buttons[slot="end"] ion-button.theme-toggle,
+ion-header ion-buttons[slot="end"] ion-button.settings-toggle,
+ion-header ion-buttons[slot="end"] ion-button.about-toggle {
   margin-left: 0 !important;
   margin-right: 0 !important;
 }
@@ -2503,14 +2507,16 @@ html, body { overscroll-behavior-x: none; }
 .arr-state.ok { color: var(--ion-color-success-shade); }
 .arr-state.lib { color: var(--ion-color-medium); font-weight: 500; }
 
-/* ---- A new release: a dot on the About icon ------------------------------------- */
+/* ---- About: an "i" (a question mark read as Help), drawn 2px larger than the
+   other header icons so its circle looks as big as the gear; a dot on it while an
+   update is available. */
 
-ion-header ion-buttons ion-button.about-toggle { position: relative; overflow: visible; }
+ion-header ion-button.about-toggle .about-icon { position: relative; display: flex; width: 22px; height: 22px; }
+ion-header ion-button.about-toggle .about-icon ion-icon { width: 22px !important; height: 22px !important; font-size: 22px !important; }
+ion-header ion-button.about-toggle { overflow: visible; }
 ion-header ion-button.about-toggle .update-dot {
-  /* placed against the 20px icon box (Ionic positions it inside .button-inner) */
-  position: absolute; top: -3px; right: -4px; width: 9px; height: 9px; border-radius: 50%;
+  position: absolute; top: -1px; right: -2px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--ion-color-danger); box-shadow: 0 0 0 2px var(--ion-toolbar-background, var(--ion-background-color));
-  pointer-events: none;
 }
 
 /* ---- On-screen keyboard: room to scroll the focused field into view -------------- */

@@ -243,6 +243,10 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.3.3**
+
+* About is an "i" in the header, level with the other icons and evenly spaced
+
 **2.3.2**
 
 * Phones: the field you type in stays above the keyboard, in Settings and everywhere else
