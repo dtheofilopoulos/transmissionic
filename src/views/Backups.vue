@@ -7,7 +7,7 @@
         </ion-buttons>
         <ion-title>{{ T.title || 'Backups' }}</ion-title>
         <ion-buttons slot="end">
-          <ion-button fill="clear" @click="saveAndClose()" :disabled="busy" :aria-label="Locale.save" :title="Locale.save">
+          <ion-button fill="clear" @click="saveAndClose()" :disabled="busy || !loaded" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -66,12 +66,12 @@ import {
 } from '@ionic/vue';
 import { checkmarkOutline } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
-import { Utils } from "../services/Utils";
+import { Utils, closeOwn } from '../services/Utils';
 import { vpnRequest } from "../services/Vpn";
 
 export default defineComponent({
   components: { IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon, IonContent, IonList, IonListHeader, IonItem, IonLabel, IonInput, IonToggle, IonSelect, IonSelectOption },
-  data() { return { all: {} as any, cfg: { backup_dir: '', backup_days: 0, backup_keep: 10, backup_secrets: false } as any, saved: {} as any, backups: [] as any[], busy: false, error: '' } },
+  data() { return { all: {} as any, cfg: { backup_dir: '', backup_days: 0, backup_keep: 10, backup_secrets: false } as any, saved: {} as any, backups: [] as any[], busy: false, error: '', loaded: false } },
   setup() { return { Locale, checkmarkOutline } },
   computed: { T(): Record<string, string> { return (Locale as any).backups || {}; } },
   mounted() { Utils.customScrollbar(this.$refs.content); this.load(); },
@@ -83,6 +83,7 @@ export default defineComponent({
       this.all = v.config || {};
       this.cfg = { backup_dir: this.all.backup_dir || '', backup_days: this.all.backup_days || 0, backup_keep: this.all.backup_keep || 10, backup_secrets: !!this.all.backup_secrets };
       this.saved = { ...this.cfg };
+      this.loaded = true;
     },
     async load() {
       try {
@@ -92,16 +93,19 @@ export default defineComponent({
       } catch (e: any) { this.error = e?.message || String(e); }
     },
     /** The tick: saved, then closed (it stays open when the save was refused). */
-    async saveAndClose() { if (await this.save()) modalController.dismiss(); },
+    async saveAndClose() { if (await this.save()) closeOwn(this); },
     async save(): Promise<boolean> {
+      // Never before the settings have been read: the backup settings are
+      // saved together with the rest, which must not be sent empty.
+      if (!this.loaded) return false;
       this.busy = true;
       let ok = false;
       try {
         this.apply(await vpnRequest('/vpn/auto/save', { config: { ...this.all, ...this.cfg } }));
-        this.backups = (await vpnRequest('/vpn/backups')).backups || [];
         Utils.responseToast((Locale as any).auto?.saved || 'Saved');
         ok = true;
       } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
+      if (ok) { try { this.backups = (await vpnRequest('/vpn/backups')).backups || []; } catch (e) { /* the list again next time */ } }
       this.busy = false;
       return ok;
     },

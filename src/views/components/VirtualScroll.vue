@@ -1,8 +1,7 @@
 <template>
   <ion-content :fullscreen="fullscreen" ref="virtualscroll">
     <slot name="fab"></slot>
-    <div slot="fixed" class="pull" :class="{ on: refreshing, ready: pull >= 60 }" aria-hidden="true"
-      :style="{ transform: 'translate(-50%, ' + (pull - 48) + 'px)', opacity: Math.min(1, pull / 50) }">
+    <div slot="fixed" class="pull" ref="pull" :class="{ on: refreshing }" aria-hidden="true">
       <ion-spinner name="crescent" :paused="!refreshing"></ion-spinner>
     </div>
 
@@ -52,7 +51,6 @@ export default defineComponent({
   emits: ['pull'],
   data() {
     return {
-      pull:0,
       refreshing:false,
       scrollIndex:0,
       lastScrollTop:0
@@ -77,8 +75,20 @@ export default defineComponent({
   },
   methods: {
     // Pulling the list down from its top refreshes it (touch screens)
+    // The indicator is moved by writing its style directly, not through
+    // Vue: a finger move must not redraw the list component.
     pullToRefresh(el: HTMLElement) {
-      let x0 = 0, y0 = 0, on = false;
+      let x0 = 0, y0 = 0, on = false, pull = 0;
+      const show = (p: number, dragging: boolean) => {
+        pull = p;
+        const ind = this.$refs.pull as HTMLElement | undefined;
+        if(!ind) return;
+        ind.classList.toggle("dragging", dragging);
+        ind.classList.toggle("ready", p >= 60);
+        ind.style.transform = `translate(-50%, ${p - 48}px)`;
+        ind.style.opacity = String(Math.min(1, p / 50));
+      };
+      show(0, false);
       el.addEventListener("touchstart", (e: TouchEvent) => {
         on = e.touches.length==1 && el.scrollTop<=0 && !this.refreshing;
         if(on){ x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }
@@ -87,16 +97,16 @@ export default defineComponent({
         if(!on) return;
         const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
         // Up, sideways (the menu's swipe) or a list that has scrolled: not a pull
-        if(dy<0 || el.scrollTop>0 || (this.pull==0 && Math.abs(dx)>Math.abs(dy))){ on = false; this.pull = 0; return; }
-        this.pull = Math.min(84, dy * 0.45);
+        if(dy<0 || el.scrollTop>0 || (pull==0 && Math.abs(dx)>Math.abs(dy))){ on = false; show(0, false); return; }
+        show(Math.min(84, dy * 0.45), true);
       }, { passive: true });
       const end = () => {
-        if(on && this.pull>=60){
-          this.refreshing = true; this.pull = 60;
+        if(on && pull>=60){
+          this.refreshing = true; show(60, false);
           this.$emit('pull');
-          setTimeout(() => { this.refreshing = false; this.pull = 0; }, 800);
+          setTimeout(() => { this.refreshing = false; show(0, false); }, 800);
         }
-        else this.pull = 0;
+        else show(0, false);
         on = false;
       };
       el.addEventListener("touchend", end, { passive: true });
@@ -137,7 +147,8 @@ export default defineComponent({
   z-index: 5;
 }
 .pull.ready, .pull.on { color: var(--ion-color-primary); }
-.pull.on, .pull:not(.ready) { transition: transform .2s ease, opacity .2s ease; }
+.pull { transition: transform .2s ease, opacity .2s ease; }
+.pull.dragging { transition: none; }
 .pull ion-spinner { width: 20px; height: 20px; }
 .scroller {
   height:100%;

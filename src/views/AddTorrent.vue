@@ -283,7 +283,7 @@ import { Emitter } from "../services/Emitter";
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from '../services/UserSettings';
 import { DownloadDirs } from '../services/DownloadDirs';
-import * as _ from 'lodash';
+import { _ } from '../services/lodash';
 
 export default defineComponent({
   name: 'AddTorrent',

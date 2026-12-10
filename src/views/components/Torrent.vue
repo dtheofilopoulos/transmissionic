@@ -420,6 +420,8 @@ img.icon {
 }
 
 .torrent .progress {
+  /* The bar's changes stay inside it: no layout or paint of the row. */
+  contain: strict;
   position:absolute;
   bottom:0;
   left:0;

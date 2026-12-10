@@ -304,7 +304,7 @@ import {
 } from '@ionic/vue';
 import { checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
-import { Utils } from "../services/Utils";
+import { Utils, closeOwn } from '../services/Utils';
 import { vpnRequest, Vpn, vpnHas } from "../services/Vpn";
 import { Emitter } from "../services/Emitter";
 
@@ -374,8 +374,8 @@ export default defineComponent({
         message: (Locale as any).unsaved || 'Leave without saving your changes?',
         buttons: [
           { text: Locale.actions.cancel, role: 'cancel' },
-          { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => { modalController.dismiss(); } },
-          { text: this.T.save, handler: () => { this.save().then((ok) => { if (ok) modalController.dismiss(); }); } },
+          { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => { closeOwn(this); } },
+          { text: this.T.save, handler: () => { this.save().then((ok) => { if (ok) closeOwn(this); }); } },
         ],
       });
       await alert.present();
@@ -507,7 +507,7 @@ export default defineComponent({
       } finally { this.busy = false; }
     },
     /** The tick: saved, then closed (it stays open when the save was refused). */
-    async saveAndClose() { if (await this.save()) modalController.dismiss(); },
+    async saveAndClose() { if (await this.save()) closeOwn(this); },
     async save(): Promise<boolean> {
       this.busy = true;
       try {

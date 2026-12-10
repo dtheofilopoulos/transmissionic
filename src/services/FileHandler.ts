@@ -153,7 +153,8 @@ export const FileHandler = {
     let magnets = text;
 
     // Convert hash to magnet
-    if(text.match(/^\b[0-9a-fA-F]{40}\b$/)){
+    // (or its 32-letter base32 form, which magnet links also accept)
+    if(text.match(/^\b[0-9a-fA-F]{40}\b$/) || text.match(/^[a-zA-Z2-7]{32}$/)){
       magnets = `magnet:?xt=urn:btih:${text}`;
     }
     

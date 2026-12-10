@@ -245,6 +245,12 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.5.2**
+
+* Faster: the list shows about a third sooner, and an idle list does almost no work; a smaller download (the chart loads when first opened)
+* After the phone was away, the whole list is fetched again; folder suggestions and side-menu trackers no longer shrink; label and priority edits no longer blank the list
+* Fixes: Backups could save before its settings had loaded; reconnecting to the same server keeps the selection and a pending Undo; a 32-character hash can be pasted
+
 **2.5.1**
 
 * The tick saves and closes: Settings, Sorting & cleanup, Backups, Server configuration and Server details close once saved (and stay open when a save is refused)

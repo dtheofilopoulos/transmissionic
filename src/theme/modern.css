@@ -2619,3 +2619,9 @@ body.keyboard-open ion-content::part(scroll) {
     transform: translate(-50%, -50%);
   }
 }
+
+/* Behind a dialog or sheet the list's moving highlights stand still: the
+ * blurred backdrop would otherwise be redrawn at every frame. */
+body.backdrop-no-scroll .torrent .progress .fill::after {
+  animation-play-state: paused !important;
+}

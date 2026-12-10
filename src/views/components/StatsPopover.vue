@@ -49,12 +49,26 @@ import { Locale } from "../../services/Locale";
 import { Emitter } from "../../services/Emitter";
 import { vpnHas } from "../../services/Vpn";
 import { Utils } from "../../services/Utils";
-import { Chart,registerables  } from "chart.js";
 import { TransmissionRPC } from '../../services/TransmissionRPC';
-Chart.register(...registerables);
+import type { Chart as ChartT } from "chart.js";
 
-let chart: Chart;
+// The chart library is loaded the first time the statistics are opened, not
+// with the app; only what a line chart with a legend and tooltips needs.
+let ChartLib: Promise<typeof ChartT> | null = null;
+function loadChart(): Promise<typeof ChartT> {
+  if (!ChartLib) {
+    ChartLib = import(/* webpackChunkName: "chart" */ "chart.js").then((m) => {
+      m.Chart.register(m.LineController, m.LineElement, m.PointElement, m.LinearScale, m.CategoryScale, m.Filler, m.Legend, m.Tooltip);
+      return m.Chart;
+    });
+    ChartLib.catch(() => { ChartLib = null; });
+  }
+  return ChartLib;
+}
+
+let chart: ChartT | null = null;
 let drawInterval: any;
+let open = false;
 
 // Theme-aware chart styling, read from the app's CSS variables.
 const cssVar = (name: string, fallback: string) =>
@@ -167,14 +181,21 @@ export default defineComponent({
     };
   },
   created() {
+    open = true;
     this.$nextTick(() => this.setDrawInterval());
   },
   beforeUnmount() {
+    open = false;
     clearInterval(drawInterval);
+    chart?.destroy();
+    chart = null;
   },
   methods: {
     openUsage() { popoverController.dismiss(); Emitter.emit('open-tool', 'usage'); },
-    setDrawInterval() {
+    async setDrawInterval() {
+      let Chart: typeof ChartT;
+      try { Chart = await loadChart(); } catch (e) { return; }
+      if (!open || !this.$refs.canvas) return; // closed while it loaded
       const canvas = this.$refs.canvas as HTMLCanvasElement;
       const muted = cssVar('--ion-color-medium', '#8a94a8');
       const hairline = cssVar('--app-hairline', '#222d45');
@@ -196,7 +217,7 @@ export default defineComponent({
       this.data.datasets[0].data = this.dataset1();
       this.data.datasets[1].data = this.dataset2();
       this.sessionStats = TransmissionRPC.sessionStats;
-      chart.update();
+      chart?.update();
     },
     dataset1(): any {
       return TransmissionRPC.statsHistory.map((values) => values[0] as number);

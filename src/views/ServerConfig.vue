@@ -567,7 +567,7 @@ import { UserSettings } from "../services/UserSettings";
 import { Utils } from "../services/Utils";
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
-import * as _ from 'lodash';
+import { _ } from '../services/lodash';
 
 export default defineComponent({
   name: 'Server configuration',

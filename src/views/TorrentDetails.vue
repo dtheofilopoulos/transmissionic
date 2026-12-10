@@ -133,7 +133,7 @@ import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/a
 import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.leave';
 
 import { Emitter } from "../services/Emitter";
-import * as _ from 'lodash';
+import { _ } from '../services/lodash';
 
 export default defineComponent({
   name: 'TorrentDetails',

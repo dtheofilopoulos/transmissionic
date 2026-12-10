@@ -19,7 +19,9 @@ module.exports = {
             // Node's crypto polyfill isn't needed (hashing uses Web Crypto or
             // the fallback in src/polyfills/webcrypto.ts) and pulls in the
             // vulnerable "elliptic" package.
-            new NodePolyfillPlugin({ excludeAliases: ['crypto'], additionalAliases: ['process'] })
+            new NodePolyfillPlugin({ excludeAliases: ['crypto'], additionalAliases: ['process'] }),
+            // Only the date languages the app speaks (moment ships 130).
+            new webpack.ContextReplacementPlugin(/moment[/\\]locale$/, /^\.\/(cs|de-at|de|el|es|fr-ch|fr|hu|it|ko|nl|pl|pt-br|pt|ru|sk|uk|zh-cn|zh-tw)(\.js)?$/)
         ]
     }
 }

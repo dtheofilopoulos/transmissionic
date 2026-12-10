@@ -118,7 +118,7 @@ import {
   checkmarkOutline,
   checkmarkSharp
 } from 'ionicons/icons';
-import * as _ from 'lodash';
+import { _ } from '../services/lodash';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
 import { UserSettings } from '../services/UserSettings';

@@ -299,8 +299,8 @@ async function refreshOnce(): Promise<void> {
       if (s.control_key) controlKey = s.control_key;
       delete s.control_key;
       sawStatus(s);
-      // The helper rewrites an unchanged file once per heartbeat (10 minutes
-      // from 2.0.3, every minute before): stale after two and a half missed.
+      // The helper rewrites an unchanged file once per heartbeat (30 minutes
+      // from 2.5.1, 10 from 2.0.3, every minute before): stale after two and a half missed.
       const beat = Math.max(60, Number(s.heartbeat) || 60) * 1000;
       Vpn.stale = Date.now() - lastUpdatedSeen > Math.max(3 * 60 * 1000, 2.5 * beat);
       if (firstSight && s.api_port) setTimeout(refreshVpn, 0);

@@ -112,7 +112,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent,computed } from 'vue';
+import { defineComponent,computed,toRaw } from 'vue';
 import { 
   modalController,
   toastController,
@@ -183,7 +183,9 @@ import { Emitter } from "../services/Emitter";
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Toast } from '@capacitor/toast';
 import { Updates } from "../services/Updates";
-import * as _ from 'lodash';
+
+/** A torrent-list request is on its way; when the list was last handed over. */
+let pollBusy = false, lastListAt = 0, pollSeq = 0, pendingFull = false;
 
 /** Retries after the server couldn't be reached: how many, since when. */
 const retryState = { n: 0, at: 0, failing: false };
@@ -365,14 +367,16 @@ export default defineComponent({
     await UserSettings.loadSettings();
     this.privateState.selectedServer = UserSettings.state.selectedServer;
     Utils.registerMagnetLinkProtocol();
-    if(UserSettings.state.language=="default"){
-      await LocaleController.setLanguage(UserSettings.getLanguage());
-    }
-    await UserSettings.loadServerList()
-      .then((result)=>{
-        this.privateState.serverList = result;
-        this.privateState.connectionStatus.loading=false;
-      })
+    // The language and the server list load side by side, not one after
+    // the other: the list shows sooner.
+    await Promise.all([
+      UserSettings.state.language=="default" ? LocaleController.setLanguage(UserSettings.getLanguage()) : Promise.resolve(),
+      UserSettings.loadServerList()
+        .then((result)=>{
+          this.privateState.serverList = result;
+          this.privateState.connectionStatus.loading=false;
+        }),
+    ]);
     SplashScreen.hide();
     document.body.classList.toggle("loading",false);
 
@@ -430,9 +434,15 @@ export default defineComponent({
     // Keep this device's notification sign-up current (and its worker running)
     setTimeout(() => { refreshPush().catch(() => undefined); }, 4000);
     // Back on screen: catch up straight away instead of waiting for the timer.
+    let hiddenAt = 0;
     document.addEventListener("visibilitychange", () => {
-      if(!document.hidden && this.privateState.serverList.length>0 && !this.privateState.connectionStatus.loading) {
-        this.getTorrents(false, true);
+      if(document.hidden) { hiddenAt = Date.now(); return; }
+      if(this.privateState.serverList.length>0 && !this.privateState.connectionStatus.loading && !pollBusy) {
+        // Transmission only reports what changed in the last minute: after a
+        // longer absence (or an error) the whole list is fetched again.
+        const away = Date.now() - hiddenAt > 45000;
+        const partial = !away && this.privateState.connectionStatus.error=="" && this.privateState.torrentList.length>0;
+        this.getTorrents(false, partial);
         Promise.resolve(TransmissionRPC.getSessionStats()).catch(() => { /* shown on the next round */ });
       }
     });
@@ -499,7 +509,7 @@ export default defineComponent({
         // locked, the app in the background): it's caught up on return.
         if(document.hidden) return;
         const st = this.privateState.connectionStatus;
-        if(st.loading) return;
+        if(st.loading || pollBusy) return;
         if(st.error=="") {
           rt.n = 0; rt.failing = false;
           this.getTorrents(false, true)
@@ -543,18 +553,18 @@ export default defineComponent({
     },
 
     getTorrentFilters() {
-      this.privateState.torrentFilters = [];
+      // Counted in a plain array and handed over once: counting straight
+      // into the reactive one cost 5,000 tracked writes per refresh.
+      const counts: number[] = [];
       // A Set: looking ids up in the list was quadratic (4 million steps per
       // refresh with 2,000 torrents).
       const active = new Set(this.activeIds);
-      this.privateState.torrentList.forEach((torrent: Record<string,any>) => {
+      for(const torrent of toRaw(this.privateState.torrentList) as Array<Record<string,any>>){
         if(active.size==0 || active.has(torrent.id)) {
-          Utils.getTorrentFilters(torrent).forEach((filter) => {
-            this.privateState.torrentFilters[filter] = this.privateState.torrentFilters[filter] ? this.privateState.torrentFilters[filter]+1 : 1;
-          })
+          for(const filter of Utils.getTorrentFilters(torrent)) counts[filter] = (counts[filter] || 0) + 1;
         }
-        
-      });
+      }
+      this.privateState.torrentFilters = counts;
     },
 
     selectLabel(name: string){
@@ -724,8 +734,13 @@ export default defineComponent({
     },
 
     selectServer(serverId=0) {
-      Emitter.emit("clear-selection");
-      Emitter.emit("server-changed");
+      // Reconnecting to the same server (after it couldn't be reached) keeps
+      // the selection and a removal still waiting for Undo.
+      const other = Number(UserSettings.state.selectedServer) !== Number(serverId) || this.privateState.serverList.length == 0;
+      if(other){
+        Emitter.emit("clear-selection");
+        Emitter.emit("server-changed");
+      }
       UserSettings.setValue("selectedServer",serverId,true);
       this.privateState.torrentList=[];
       this.privateState.selectedIds=[];
@@ -754,8 +769,15 @@ export default defineComponent({
 
     async getTorrents(clean=false, refresh=false) {
       const isModalOpened = await modalController.getTop();
+      // One request at a time; a whole-list load asked for meanwhile (after
+      // an edit) follows as soon as the current one is back.
+      if(pollBusy && !clean){ if(!refresh) pendingFull = true; return; }
       if(!isModalOpened || clean){
-        this.privateState.connectionStatus.loading=true;
+        pollBusy = true;
+        const mine = ++pollSeq;
+        // The spinner and the "connecting" dot only for a full load, not for
+        // every refresh (the side menu redrew twice per refresh).
+        if(!refresh) this.privateState.connectionStatus.loading=true;
         if(clean){
           this.setRefreshInterval();
           this.privateState.connectionStatus.error="";
@@ -775,7 +797,10 @@ export default defineComponent({
             }
           })
           .then(() => {
+            if(mine !== pollSeq) return; // a newer load has taken over
+            pollBusy = false;
             this.privateState.connectionStatus.loading=false;
+            if(pendingFull){ pendingFull = false; this.getTorrents(false, false); }
           })
       }
     },
@@ -789,20 +814,35 @@ export default defineComponent({
     },
 
     parseTorrentListResponse(response: Record<string,Array<any>>, clean: boolean, refresh: boolean) {
+      // A refresh that came back as the whole list (the folders and trackers
+      // had to be rebuilt) is taken as the whole list.
+      refresh = refresh && Array.isArray(response.removed);
       SpeedHistory.record(response.torrents || [], refresh);
       if(refresh){
-        this.privateState.torrentList = _.unionBy(response.torrents, this.privateState.torrentList, 'id');
-        if(response.removed.length>0){
-          const gone = new Set(response.removed);
-          this.privateState.torrentList = this.privateState.torrentList.filter((torrent: any) => !gone.has(torrent.id));
+        const changed = response.torrents.length>0 || response.removed.length>0;
+        // Nothing changed: the list is left as it is (re-filtering and
+        // re-sorting thousands of rows for nothing), but still refreshed
+        // now and then, as "Active" depends on the time.
+        if(!changed && Date.now() - lastListAt < 30000) return;
+        lastListAt = Date.now();
+        const gone = new Set(response.removed);
+        const fresh = new Map<number, any>();
+        for(const t of response.torrents) fresh.set(t.id, t);
+        const list: any[] = [...response.torrents];
+        for(const t of toRaw(this.privateState.torrentList) as any[]){
+          if(!fresh.has(t.id) && !gone.has(t.id)) list.push(t);
         }
-        if(response.torrents.length>0 || response.removed.length>0){
+        this.privateState.torrentList = list;
+        if(changed){
           this.getTorrentFilters();
           this.updateBadge();
         }
       }
       else {
+        lastListAt = Date.now();
         this.privateState.torrentList = response.torrents;
+        // The side menu's trackers, as rebuilt with the last whole list.
+        TransmissionRPC.getPersistentData('trackers').then((trackers: any) => this.privateState.fullTrackerList = trackers).catch(() => undefined);
         this.getTorrentFilters();
         this.updateBadge();
       }

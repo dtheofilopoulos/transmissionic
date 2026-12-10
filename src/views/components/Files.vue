@@ -97,7 +97,7 @@ import VirtualScroll from './VirtualScroll.vue';
 import { Locale } from "../../services/Locale";
 import { Utils } from "../../services/Utils";
 import { TransmissionRPC } from '../../services/TransmissionRPC';
-import * as _ from 'lodash';
+import { _ } from '../../services/lodash';
 
 export default defineComponent({
   props:{

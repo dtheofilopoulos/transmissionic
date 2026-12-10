@@ -367,7 +367,7 @@ import { iosLeaveAnimation } from '@ionic/core/dist/collection/components/modal/
 import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.enter';
 import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.leave';
 
-import * as _ from 'lodash';
+import { _ } from '../services/lodash';
 
 /** A removal waiting out its Undo time. */
 let pendingRemoval: { send: () => void, toast: any } | null = null;
@@ -432,7 +432,9 @@ export default defineComponent({
       let list = this.torrentList;
       const filter = this.filter;
       const removed = this.privateState.removed;
-      const selection = this.privateState.selection;
+      // The selection only matters for the "Selected" filter: read only
+      // then, so ticking a torrent doesn't re-filter thousands of rows.
+      const selection = filter==9 ? this.privateState.selection : [];
 
       // Sets: id lookups stay fast with thousands of torrents
       if(this.filterIds.length>0){
@@ -443,7 +445,7 @@ export default defineComponent({
       // Filter list by selected filter
       const removedSet = new Set(removed);
       const selectedSet = new Set(selection);
-      list = _.filter(list, function(o) {
+      list = (list as any[]).filter(function(o) {
         if(removedSet.has(o.id)) return false; // Don't list removed torrents
         return filter==9 ? selectedSet.has(o.id) : Utils.getTorrentFilters(o).includes(filter)
       });
@@ -893,6 +895,7 @@ export default defineComponent({
     },
     switchTorrentState(torrentId: number){
       const torrent = this.getTorrentsByIds([torrentId])[0];
+      if(!torrent) return;
       if(torrent.status===0){
         this.torrentAction("start",[torrent.id])
       }
@@ -950,9 +953,13 @@ export default defineComponent({
     async selectAll() {
       const isModalOpened = await modalController.getTop();
       if(!isModalOpened){
+        // Built once and handed over: one by one was quadratic.
+        const have = new Set(this.privateState.selection);
+        const all = [...this.privateState.selection];
         for(const torrent of this.torrentOrderedList){
-          this.selectTorrent(torrent.id,false);
+          if(!have.has(torrent.id)) all.push(torrent.id);
         }
+        this.privateState.selection = all;
       }
     },
     cancelSelection() {
@@ -1187,7 +1194,7 @@ export default defineComponent({
               await TransmissionRPC.torrentAction("set", ids, { labels: JSON.parse(k) });
             }
           }
-          Emitter.emit("refresh", true);
+          Emitter.emit("refresh", false);
         }
         catch(e: any) {
           Utils.responseToast(e?.message || String(e));
@@ -1223,7 +1230,7 @@ export default defineComponent({
           { text: Locale.ok || "OK", handler: (v: any) => {
             if(v === undefined) return;
             TransmissionRPC.torrentAction("set", torrentIds, { bandwidthPriority: v })
-              .then(() => Emitter.emit("refresh", true))
+              .then(() => Emitter.emit("refresh", false))
               .catch((e: any) => Utils.responseToast(e?.message || String(e)));
           } },
         ],
@@ -1259,14 +1266,8 @@ export default defineComponent({
       return modal.present();
     },
     changeTorrentPosition(id: number,up: boolean) {
-      let pos = -1;
-      let found = false;
-      while(!found && pos < this.torrentOrderedList.length){
-        pos++;
-        if(this.torrentOrderedList[pos].id==id){
-          found=true;
-        }
-      }
+      const pos = this.torrentOrderedList.findIndex((t: any) => t.id==id);
+      if(pos < 0) return; // no longer in the list
       const invertWith = up ?  pos-1 : pos+1;
       if(invertWith>=0 && invertWith<this.torrentOrderedList.length){
         const newPos = Math.round(this.torrentOrderedList[invertWith].queuePosition);
@@ -1274,7 +1275,8 @@ export default defineComponent({
           .then((response) => {
             Utils.responseToast(response.result)
             const move = UserSettings.state.reverse ? -0.1 : 0.1;
-            this.getTorrentsByIds([id])[0].queuePosition=up ? newPos-move : newPos+move;
+            const t = this.getTorrentsByIds([id])[0];
+            if(t) t.queuePosition=up ? newPos-move : newPos+move;
           })
           .catch((error) => {
             Utils.responseToast(error.message);

@@ -16,7 +16,6 @@ import { FileSharer } from '@byteowls/capacitor-filesharer';
 import { Keyboard, KeyboardStyle } from '@capacitor/keyboard';
 import { UserSettings } from "./UserSettings";
 import { Locale } from "./Locale";
-import Autolinker from 'autolinker';
 import Moment from "moment";
 import { Shortcuts } from './Shortcuts';
 import { Emitter } from './Emitter';
@@ -34,6 +33,16 @@ declare global {
 }
 
 const ipToCountryList: Record<string,any> = {};
+
+/**
+ * Closes the page a component is on (its own modal), not whichever happens
+ * to be on top after a wait: a dialog or another page may have opened since.
+ */
+export function closeOwn(vm: any): void {
+  const el = (vm?.$el as HTMLElement | undefined)?.closest?.('ion-modal') as any;
+  if (el?.dismiss) el.dismiss();
+  else modalController.dismiss();
+}
 
 export const Utils = {
   formatBytes(bytes: number, decimals = 2, speed = false): string|void{
@@ -89,12 +98,27 @@ export const Utils = {
     return Locale.formatString(Locale.ago,since.humanize()) as string;
   },
 
+  /** Text made safe for v-html, with its web links clickable. */
   autoLink(unsafe: string): string {
-    return Autolinker.link(unsafe,{
-      stripPrefix:false,
-      stripTrailingSlash:false,
-      sanitizeHtml:true
-    })
+    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c]);
+    const text = String(unsafe ?? '');
+    let out = '', last = 0;
+    for (const m of text.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"']+/gi)) {
+      let url = m[0];
+      // Sentence punctuation after a link isn't part of it; a closing
+      // bracket only when the link didn't open one.
+      for (;;) {
+        if (/[.,;:!?\]}]$/.test(url)) url = url.slice(0, -1);
+        else if (url.endsWith(')') && url.split(')').length > url.split('(').length) url = url.slice(0, -1);
+        else break;
+      }
+      const at = m.index ?? 0;
+      out += esc(text.slice(last, at));
+      const href = /^www\./i.test(url) ? 'https://' + url : url;
+      out += `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>`;
+      last = at + url.length;
+    }
+    return out + esc(text.slice(last));
   },
 
   async clipboardCopy(text: string): Promise<any> {
