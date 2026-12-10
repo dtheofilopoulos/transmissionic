@@ -9,7 +9,8 @@
         "poeditor": "Εάν θέλετε να βοηθήσετε με τη μετάφραση, μπορείτε να συμμετάσχετε στο project στο POEditor: {0}",
         "shortDescription": "Τηλεχειριστήριο για το Transmission Daemon"
     },
-    "search": {
+    "search": "Αναζήτηση",
+    "indexerSearch": {
         "menu": "Αναζήτηση",
         "title": "Αναζήτηση",
         "placeholder": "Αναζήτηση στους indexers",

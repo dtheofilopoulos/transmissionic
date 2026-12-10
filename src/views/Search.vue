@@ -53,7 +53,7 @@ export default defineComponent({
     return { query: '', results: null as any[] | null, busy: false, error: '', added: {} as Record<number, boolean>, adding: -1 }
   },
   setup() { return { Locale, addCircleOutline, checkmarkCircle } },
-  computed: { T(): Record<string, string> { return (Locale as any).search || {}; } },
+  computed: { T(): Record<string, string> { return (Locale as any).indexerSearch || {}; } },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
     setTimeout(() => (this.$refs.box as any)?.$el?.setFocus?.(), 400);

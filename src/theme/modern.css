@@ -803,6 +803,8 @@ ion-fab-list ion-fab-button[data-desc]::after {
 /* Light/dark switch in the header: 36x36, same corners as the search field */
 
 ion-header ion-buttons ion-button.theme-toggle,
+ion-header ion-buttons ion-button.settings-toggle,
+ion-header ion-buttons ion-button.about-toggle,
 ion-header ion-buttons ion-button.sort-toggle,
 ion-header ion-buttons ion-button.search-toggle {
   width: 36px !important;
@@ -817,14 +819,28 @@ ion-header ion-buttons ion-button.search-toggle {
 }
 
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.settings-toggle ion-icon,
+ion-header ion-buttons ion-button.about-toggle ion-icon,
 ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   font-size: 20px !important;
 }
 
 ion-header ion-buttons ion-button.sort-toggle,
-ion-header ion-buttons ion-button.theme-toggle {
+ion-header ion-buttons ion-button.theme-toggle,
+ion-header ion-buttons ion-button.settings-toggle,
+ion-header ion-buttons ion-button.about-toggle {
   margin-inline-start: 8px !important;
+}
+
+/* Phones: tighter spacing so the icons fit beside the title */
+@media (max-width: 480px) {
+  ion-header ion-buttons ion-button.sort-toggle,
+  ion-header ion-buttons ion-button.theme-toggle,
+  ion-header ion-buttons ion-button.settings-toggle,
+  ion-header ion-buttons ion-button.about-toggle {
+    margin-inline-start: 0 !important;
+  }
 }
 
 /* ---- Popovers: compact rows, edges aligned with the page margin ----------- */
@@ -1013,6 +1029,8 @@ ion-action-sheet .action-sheet-cancel {
 /* ---- Header icon buttons ------------------------------------------------------ */
 
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.settings-toggle ion-icon,
+ion-header ion-buttons ion-button.about-toggle ion-icon,
 ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   width: 20px !important;
@@ -1020,6 +1038,8 @@ ion-header ion-buttons ion-button.search-toggle ion-icon {
 }
 
 ion-header ion-buttons ion-button.theme-toggle ion-icon,
+ion-header ion-buttons ion-button.settings-toggle ion-icon,
+ion-header ion-buttons ion-button.about-toggle ion-icon,
 ion-header ion-buttons ion-button.sort-toggle ion-icon,
 ion-header ion-buttons ion-button.search-toggle ion-icon {
   flex: 0 0 20px;

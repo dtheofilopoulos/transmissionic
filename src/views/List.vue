@@ -38,6 +38,12 @@
               :title="privateState.isDark ? Locale.lightMode : Locale.darkMode">
               <ion-icon slot="icon-only" :icon="privateState.isDark ? sunnyOutline : moonOutline"></ion-icon>
             </ion-button>
+            <ion-button class="settings-toggle" @click="Emitter.emit('settings')" fill="clear" :aria-label="Locale.settings" :title="Locale.settings">
+              <ion-icon slot="icon-only" :icon="settingsOutline"></ion-icon>
+            </ion-button>
+            <ion-button class="about-toggle" @click="Emitter.emit('about')" fill="clear" :aria-label="Locale.about.about" :title="Locale.about.about">
+              <ion-icon slot="icon-only" :icon="helpCircleOutline"></ion-icon>
+            </ion-button>
           </ion-buttons>
         </template>
         <template v-if="privateState.viewSearch">
@@ -478,7 +484,7 @@ export default defineComponent({
         { section: go, label: L.settings, icon: settingsOutline, keys: ["Alt","S"], terms: "preferences", run: () => Emitter.emit("settings") },
         { section: go, label: L.trackerHealth, icon: pulseOutline, terms: "dead failing trackers", run: () => Emitter.emit("tracker-health") },
         ...(vpnHas('rss') ? [{ section: go, label: L.rss?.menu || "RSS feeds", icon: logoRss, terms: "rss feed automatic subscribe", run: () => Emitter.emit("rss-feeds") }] : []),
-        ...(vpnHas('search') ? [{ section: addS, label: L.search?.menu || "Search", icon: searchOutline, keys: ["Alt","F"], terms: "find prowlarr jackett indexer", run: () => Emitter.emit("open-tool", "search") }] : []),
+        ...(vpnHas('search') ? [{ section: addS, label: L.indexerSearch?.menu || "Search", icon: searchOutline, keys: ["Alt","F"], terms: "find prowlarr jackett indexer", run: () => Emitter.emit("open-tool", "search") }] : []),
         ...(vpnHas('automation') ? [{ section: go, label: L.auto?.menu || "Sorting & cleanup", icon: colorWandOutline, terms: "jellyfin sort move cleanup remove ratio automation", run: () => Emitter.emit("open-tool", "auto") }] : []),
         ...(vpnHas('usage') ? [{ section: go, label: L.usage?.menu || "Usage", icon: barChartOutline, terms: "statistics data traffic history chart", run: () => Emitter.emit("open-tool", "usage") }] : []),
         ...(vpnHas('shortcuts') ? [{ section: go, label: L.shortcuts?.menu || "Shortcuts & widget", icon: phonePortraitOutline, terms: "siri shortcut widget", run: () => Emitter.emit("open-tool", "shortcuts") }] : []),
@@ -595,6 +601,9 @@ export default defineComponent({
       pauseSharp,
       trashOutline,
       trashSharp,
+      settingsOutline,
+      helpCircleOutline,
+      Emitter,
     }
   },
   async created() {

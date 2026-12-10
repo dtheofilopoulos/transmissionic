@@ -57,10 +57,11 @@ for (const [device, viewport, mobile] of [['desktop', { width: 1280, height: 800
     if (mobile) { await page.locator('ion-menu-button').first().click(); await page.waitForTimeout(700); }
     await audit(page, `${where} menu`);
 
-    // Settings and About, from the menu footer
+    // Settings and About, from the icons in the list's header
+    if (mobile) { await page.keyboard.press('Escape'); await page.locator('ion-menu-button').first().click({ trial: true }).catch(() => {}); }
+    if (mobile && (await page.locator('ion-menu.show-menu').count())) { await page.locator('ion-backdrop').first().click({ force: true }); await page.waitForTimeout(700); }
     for (const name of ['Settings', 'About']) {
-      if (mobile && !(await page.locator('ion-menu.show-menu').count())) { await page.locator('ion-menu-button').first().click(); await page.waitForTimeout(700); }
-      await page.locator('#other-list ion-item', { hasText: name }).click();
+      await page.locator(`ion-button.${name.toLowerCase()}-toggle`).first().click();
       await page.waitForTimeout(1200);
       await audit(page, `${where} ${name.toLowerCase()}`);
       await page.locator('ion-modal ion-back-button').first().click();

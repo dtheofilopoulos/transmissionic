@@ -113,24 +113,6 @@
           </ion-list>
         </ion-content>
 
-        <!-- Menu footer -->
-        <ion-footer>
-          <ion-list id="other-list">
-            <ion-menu-toggle :auto-hide="false">
-              <ion-item @click="openSettingsModal()" lines="none" :detail="false" class="hydrated" button>
-                <ion-icon slot="start" :ios="settingsOutline" :md="settingsSharp"></ion-icon>
-                <ion-label>{{ Locale.settings }}</ion-label>
-              </ion-item>
-            </ion-menu-toggle>
-
-            <ion-menu-toggle :auto-hide="false">
-              <ion-item @click="openAboutModal()" lines="none" :detail="false" class="hydrated" button>
-                <ion-icon slot="start" :ios="helpCircleOutline" :md="helpCircleSharp"></ion-icon>
-                <ion-label>{{ Locale.about.about }}</ion-label>
-              </ion-item>
-            </ion-menu-toggle>
-          </ion-list>
-        </ion-footer>
       </ion-menu>
       
       <!-- Torrent list -->
@@ -155,7 +137,6 @@ import {
   IonMenu, 
   IonMenuToggle, 
   IonSplitPane,
-  IonFooter,
   IonInfiniteScroll, 
   IonInfiniteScrollContent
 } from '@ionic/vue';
@@ -239,7 +220,6 @@ export default defineComponent({
     IonMenu, 
     IonMenuToggle, 
     IonSplitPane,
-    IonFooter,
     IonInfiniteScroll, 
     IonInfiniteScrollContent
   },
@@ -509,7 +489,7 @@ export default defineComponent({
       return [
         { id: 'rss', label: L.rss?.menu || 'RSS feeds', icon: logoRss, has: 'rss' },
         { id: 'auto', label: L.auto?.menu || 'Sorting & cleanup', icon: colorWandOutline, has: 'automation' },
-        { id: 'search', label: L.search?.menu || 'Search', icon: searchOutline, has: 'search' },
+        { id: 'search', label: L.indexerSearch?.menu || 'Search', icon: searchOutline, has: 'search' },
         { id: 'usage', label: L.usage?.menu || 'Usage', icon: barChartOutline, has: 'usage' },
         { id: 'shortcuts', label: L.shortcuts?.menu || 'Shortcuts & widget', icon: phonePortraitOutline, has: 'shortcuts' },
       ].filter((m) => vpnHas(m.has));
