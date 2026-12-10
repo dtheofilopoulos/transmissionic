@@ -243,16 +243,16 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
-**2.3.3**
-
-* About is an "i" in the header, level with the other icons and evenly spaced
-
 **2.4.0**
 
 * With NordVPN Transmission 2.4: Find automatically (Prowlarr, Jackett, Radarr, Sonarr, Jellyfin), torrents the tracker no longer has, stuck downloads, tracker rules, library-aware cleanup, cross-seed, AdGuard DNS
 * Leftover files, Create a torrent, Backups and Logs pages; choose a NordVPN server by measured speed
 * Settings → Torrent rows: what each row shows; a speed graph in torrent details; Home Screen icon shortcuts
 * About as an "i", even header spacing, one icon style, centred dialog buttons, clearer connection errors
+
+**2.3.3**
+
+* About is an "i" in the header, level with the other icons and evenly spaced
 
 **2.3.2**
 
