@@ -44,6 +44,38 @@ export function closeOwn(vm: any): void {
   else modalController.dismiss();
 }
 
+/**
+ * Says a message to screen readers, through one polite live region that is
+ * always on the page (the toast itself isn't announced everywhere).
+ */
+export function announce(text: string): void {
+  if (typeof document === "undefined" || !text) return;
+  let el = document.getElementById("live-status");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "live-status";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.className = "visually-hidden";
+    document.body.appendChild(el);
+  }
+  // Emptied first, so the same message twice is announced twice.
+  el.textContent = "";
+  const node = el;
+  setTimeout(() => { node.textContent = text; }, 50);
+}
+
+/**
+ * Text as search compares it: lower case, without accents (Greek "ταινια"
+ * finds "Ταινία"), with dots, dashes and underscores as spaces.
+ */
+export function fold(s: string): string {
+  return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ").replace(/[._-]+/g, " ");
+}
+
+/** Names sorted as people expect: "Episode 2" before "Episode 10", accents and case aside. */
+export const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
 export const Utils = {
   formatBytes(bytes: number, decimals = 2, speed = false): string|void{
     if(bytes===undefined||bytes<0) return;
@@ -258,6 +290,7 @@ export const Utils = {
         text = this.localizeError(result);
         break;
     }
+    announce(text);
     await Toast.show({text});
     try {
       if(await ScreenReader.isEnabled()){

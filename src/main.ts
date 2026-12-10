@@ -68,6 +68,15 @@ router.isReady().then(() => {
   app.mount('#app');
   watchKeyboard();
 });
+
+// The service worker (notifications, and the cache that makes later starts
+// immediate) is installed once the app is up, so it never delays the first
+// screen. Only for the web interface over https or on this computer.
+if(!isPlatform("electron") && !isPlatform("capacitor") && 'serviceWorker' in navigator && window.isSecureContext){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => undefined);
+  });
+}
 // Icons next to text are decoration: screen readers read the text, not an
 // unnamed image for every icon. Icons that carry meaning on their own get an
 // aria-label where they're used, and those are left alone.

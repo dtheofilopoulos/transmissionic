@@ -1,7 +1,9 @@
 <template>
   <teleport to="body">
-    <div class="cmdk-scrim" @mousedown.self="$emit('close')">
-      <div class="cmdk" role="dialog" aria-modal="true" :aria-label="Locale.commandBar">
+    <!-- A real modal dialog: on top of everything, the page behind it inert,
+         Esc closes it, and focus stays inside -->
+    <dialog ref="dialog" class="cmdk-scrim" :aria-label="Locale.commandBar" @mousedown.self="$emit('close')" @cancel.prevent="$emit('close')">
+      <div class="cmdk">
         <div class="cmdk-input">
           <ion-icon :icon="searchOutline" aria-hidden="true"></ion-icon>
           <input
@@ -41,7 +43,7 @@
           <div v-if="results.length==0" class="cmdk-empty">{{ Locale.noResult }}</div>
         </div>
       </div>
-    </div>
+    </dialog>
   </teleport>
 </template>
 
@@ -124,7 +126,13 @@ export default defineComponent({
     }
   },
   mounted() {
+    const d = this.$refs.dialog as any;
+    try { if (d?.showModal && !d.open) d.showModal(); } catch (e) { d?.setAttribute('open', ''); }
     (this.$refs.input as HTMLInputElement).focus();
+  },
+  beforeUnmount() {
+    const d = this.$refs.dialog as any;
+    try { if (d?.open) d.close(); } catch (e) { /* already gone */ }
   },
   methods: {
     onKey(e: KeyboardEvent) {

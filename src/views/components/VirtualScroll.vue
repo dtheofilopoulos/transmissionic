@@ -47,7 +47,7 @@ import { Utils } from "../../services/Utils";
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
 
 export default defineComponent({
-  props: ['items','itemSize',"keyField","fullscreen","bottom"],
+  props: ['items','itemSize',"keyField","fullscreen","bottom","listbox"],
   emits: ['pull'],
   data() {
     return {
@@ -71,6 +71,14 @@ export default defineComponent({
     Utils.customScrollbar(scroller, true, false);
 
     scroller.$el.addEventListener("scroll", () => this.handleScroll(scroller), false);
+    // For screen readers the rows are a list to choose from (several at once)
+    if(this.listbox){
+      const wrap = scroller.$el.querySelector(".vue-recycle-scroller__item-wrapper");
+      if(wrap){
+        wrap.setAttribute("role", "list");
+        wrap.setAttribute("aria-label", this.listbox);
+      }
+    }
     this.pullToRefresh(scroller.$el);
   },
   methods: {

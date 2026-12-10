@@ -1734,6 +1734,18 @@ ion-modal ion-content .ion-padding > ion-button:first-child {
 
 /* ---- Command bar (Ctrl+K) -------------------------------------------------
    Same scrim, corners, type and row heights as every other dialog. */
+dialog.cmdk-scrim {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: hidden;
+}
+dialog.cmdk-scrim:not([open]) { display: none; }
+dialog.cmdk-scrim::backdrop { background: transparent; }
 .cmdk-scrim {
   position: fixed;
   inset: 0;
@@ -2624,4 +2636,107 @@ body.keyboard-open ion-content::part(scroll) {
  * blurred backdrop would otherwise be redrawn at every frame. */
 body.backdrop-no-scroll .torrent .progress .fill::after {
   animation-play-state: paused !important;
+}
+
+/* ---- Filter chips under the header (when the side menu is hidden) -------- */
+ion-split-pane.split-pane-visible .filter-chips-bar { display: none; }
+.filter-chips-bar { --min-height: 0; --padding-top: 0; --padding-bottom: 6px; --padding-start: 0; --padding-end: 0; }
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 16px 2px;
+  scroll-padding-inline: 16px;
+  overscroll-behavior-x: contain;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.filter-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--app-hairline, rgba(127, 127, 127, .25));
+  background: transparent;
+  color: var(--ion-text-color);
+  font: inherit;
+  font-size: var(--t-meta, 13px);
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.filter-chip .n { color: var(--ion-color-medium); font-variant-numeric: tabular-nums; }
+.filter-chip.on {
+  background: var(--ion-color-primary);
+  border-color: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+.filter-chip.on .n { color: inherit; }
+.filter-chip.alert:not(.on) { border-color: var(--ion-color-danger); color: var(--ion-color-danger); }
+.filter-chip:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .filter-chip { position: relative; }
+  .filter-chip::after { content: ""; position: absolute; inset: -6px 0; }
+}
+
+/* What the search found, in the torrent's name */
+.torrent .title .name mark {
+  background: rgba(var(--ion-color-primary-rgb), .22);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* The keyboard shortcuts sheet */
+.shortcuts-alert .alert-message { max-height: 60vh; }
+.shortcuts-alert table.keys { width: 100%; border-collapse: collapse; text-align: start; }
+.shortcuts-alert table.keys td { padding: 5px 4px; vertical-align: top; }
+.shortcuts-alert table.keys td:first-child { white-space: nowrap; padding-inline-end: 12px; }
+.shortcuts-alert kbd {
+  font: inherit; font-size: .85em; padding: 1px 6px; border-radius: 5px;
+  border: 1px solid var(--app-hairline, rgba(127,127,127,.35)); background: rgba(127,127,127,.08);
+}
+
+/* Zoom is allowed (WCAG 1.4.4). So that iPhone doesn't zoom into every text
+ * field it focuses, fields use at least 16px there. */
+@supports (-webkit-touch-callout: none) {
+  @media (pointer: coarse) {
+    input, textarea, select, ion-input, ion-textarea, ion-searchbar .searchbar-input { font-size: max(16px, 1em) !important; }
+  }
+}
+
+/* High contrast: hairlines and quiet text get stronger */
+@media (prefers-contrast: more) {
+  :root { --app-hairline: currentColor; }
+  .torrent .details, .filter-chip .n, .th-meta { color: var(--ion-text-color) !important; }
+  .filter-chip, .torrent .control { border: 1px solid currentColor; }
+}
+
+/* Windows high-contrast and other forced colours: what conveys state keeps a shape */
+@media (forced-colors: active) {
+  .torrent.selected, .torrent.focused { outline: 2px solid Highlight; outline-offset: -2px; }
+  .torrent .progress { border: 1px solid CanvasText; }
+  .torrent .progress .fill { background: Highlight; forced-color-adjust: none; }
+  .filter-chip.on { border: 2px solid Highlight; }
+  .update-dot, .server-status { forced-color-adjust: none; }
+}
+
+/* Headings and short texts wrap evenly */
+.empty-state strong, .empty-state p, ion-list-header ion-label, .placeholder strong { text-wrap: balance; }
+p, .rss-help, ion-label p { text-wrap: pretty; }
+
+/* Each row is measured on its own for its layout (see Torrent.vue) */
+#torrentList .vue-recycle-scroller__item-view {
+  width: 100%;
+  container: torrent-row / inline-size;
 }

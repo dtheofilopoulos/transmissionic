@@ -46,6 +46,17 @@ export const FileHandler = {
     document.body.addEventListener("dragover", (e) => e.preventDefault(), false);
     document.body.addEventListener("drop",(e) => this.handleFilesDrop(e), false);
 
+    // .torrent files opened with the installed app (desktop: "Open with")
+    const lq = (window as any).launchQueue;
+    if (lq && lq.setConsumer) {
+      lq.setConsumer(async (params: any) => {
+        if (!params?.files?.length) return;
+        const files: File[] = [];
+        for (const h of params.files) { try { files.push(await h.getFile()); } catch (e) { /* not readable */ } }
+        if (files.length) this.readFiles(files);
+      });
+    }
+
     // Read hash from URL
     const hash = decodeURIComponent(window.location.hash.substring(1));
     hash.startsWith("url:") ? this.readURL(hash.substring(4)) : this.readHashOrMagnet(hash);
@@ -91,7 +102,7 @@ export const FileHandler = {
       this.readFiles(files)
     }
   },
-  async readFiles(files: FileList): Promise<void>{
+  async readFiles(files: FileList | File[]): Promise<void>{
     torrentFiles = [];
     for(const file of Array.from(files)){
       if(file.name.endsWith(".torrent") || file.name.endsWith(".bittorrent") || file.type=="application/x-bittorrent"){

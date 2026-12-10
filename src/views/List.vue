@@ -55,6 +55,16 @@
           <ion-searchbar id="search" show-cancel-button="always" v-model="privateState.search" @ionCancel="toggleSearch()" :placeholder="Locale.search" :cancel-button-text="Locale.actions.cancel"></ion-searchbar>
         </template>
       </ion-toolbar>
+      <!-- Phones: the filters one tap away, as chips under the header -->
+      <ion-toolbar v-if="connectionStatus.connected && filterChips && filterChips.length" class="filter-chips-bar">
+        <div class="filter-chips" role="group" :aria-label="Locale.filters.filters">
+          <button v-for="c in filterChips" :key="c.index" type="button" class="filter-chip"
+            :class="{ on: c.selected, alert: c.alert }" :aria-pressed="c.selected ? 'true' : 'false'"
+            @click="Emitter.emit('select-filter', c.index + 1)">
+            <span class="text-transform">{{ c.label }}</span><span v-if="c.count" class="n">{{ c.count }}</span>
+          </button>
+        </div>
+      </ion-toolbar>
     </ion-header>
 
     <ion-popover
@@ -98,7 +108,7 @@
       v-on:retry="retry()">
     </ConnectionStatus>
 
-    <VirtualScroll v-else ref="list" id="torrentList" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id" @pull="pullRefresh">
+    <VirtualScroll v-else ref="list" id="torrentList" :listbox="(Locale as any).torrentList || 'Torrents'" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id" @pull="pullRefresh">
       <template v-slot:start>
       </template>
 
@@ -106,10 +116,13 @@
         <Torrent 
           :attr-id="item.id"
           :torrent="item"
+          :highlight="privateState.search"
           v-on:switch="switchTorrentState"
           @click="torrentClick(item,$event)"
           @contextmenu="longPress($event,item.id)" 
           v-longpress="longPressFallback"
+          role="listitem"
+          :aria-label="privateState.selection.includes(item.id) ? item.name + ' (' + LocaleController.getForm('selected','one') + ')' : item.name"
           :class="{ 
             selected: privateState.selection.includes(item.id),
             focused: privateState.cursor===item.id,
@@ -177,7 +190,7 @@
     <ion-footer v-if="connectionStatus.connected" :translucent="true">
       <ion-toolbar v-if="privateState.selection.length>0" id="footer" color="primary">
         <ion-buttons slot="start">
-          <ion-button fill="clear" @click="cancelSelection()">
+          <ion-button fill="clear" @click="cancelSelection()" :aria-label="Locale.actions.cancel" :title="Locale.actions.cancel">
             <ion-icon slot="icon-only" :icon="closeOutline"></ion-icon>
           </ion-button>
         </ion-buttons>
@@ -359,7 +372,7 @@ import { FileHandler } from "../services/FileHandler";
 import { LocaleController } from "../services/LocaleController";
 import { Shortcuts, latinKey } from '../services/Shortcuts';
 import { Locale } from "../services/Locale";
-import { Utils } from "../services/Utils";
+import { Utils, fold, nameCollator } from '../services/Utils';
 import { Emitter } from "../services/Emitter";
 import { Updates } from "../services/Updates";
 import { iosEnterAnimation } from '@ionic/core/dist/collection/components/modal/animations/ios.enter';
@@ -368,6 +381,22 @@ import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/a
 import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.leave';
 
 import { _ } from '../services/lodash';
+
+/** Folded names, kept between searches (a name is folded once, not per keystroke). */
+const foldMemo = new Map<string, string>();
+function foldCached(s: string): string {
+  let f = foldMemo.get(s);
+  if (f === undefined) {
+    if (foldMemo.size > 20000) foldMemo.clear();
+    f = fold(s);
+    foldMemo.set(s, f);
+  }
+  return f;
+}
+
+/** When the screen was last touched: a long press then means "select". */
+let lastTouch = 0, pressed = false;
+if (typeof window !== 'undefined') window.addEventListener('touchstart', () => { lastTouch = Date.now(); pressed = false; }, { passive: true, capture: true });
 
 /** A removal waiting out its Undo time. */
 let pendingRemoval: { send: () => void, toast: any } | null = null;
@@ -380,6 +409,7 @@ export default defineComponent({
       filter:0,
       filterLabel:"",
       filterIds:[] as number[],
+      filterChips:[] as any,
       connectionStatus: {} as Record<string,any>,
       sharedState: UserSettings.state,
       themeObserver: null as MutationObserver|null,
@@ -450,18 +480,14 @@ export default defineComponent({
         return filter==9 ? selectedSet.has(o.id) : Utils.getTorrentFilters(o).includes(filter)
       });
 
-      // Filter list by search value
-      if(this.privateState.search!=""){
-        const search=this.privateState.search.toLowerCase();
-        list = _.filter(list, function(o) {
-          let include=false;
-          if(UserSettings.state.searchByName){
-            include=o.name.toLowerCase().replace(/\./g,' ').indexOf(search.replace(/\./g,' ')) >= 0;
-          }
-          if(UserSettings.state.searchByDirectory && !include){
-            include=o.downloadDir.toLowerCase().indexOf(search) >= 0;
-          }
-          return include;
+      // Filter list by search value: every word, in any order, accents and
+      // case aside
+      const words = fold(this.privateState.search).split(/\s+/).filter(Boolean);
+      if(words.length>0){
+        const byName = UserSettings.state.searchByName, byDir = UserSettings.state.searchByDirectory;
+        list = list.filter(function(o: any) {
+          const hay = (byName ? foldCached(o.name) : "") + " " + (byDir ? foldCached(o.downloadDir) : "");
+          return words.every((w) => hay.includes(w));
         });
       }
 
@@ -470,7 +496,8 @@ export default defineComponent({
     torrentOrderedList: function (): Array<any> {
       const orders = [this.sharedState.reverse ? 'desc' : 'asc'] as Array<any>;
       if(this.sharedState.orderBy=="name"){
-        return _.orderBy(this.torrentSelectedList, [torrent => torrent.name.toString().toLowerCase()], orders);
+        const sign = this.sharedState.reverse ? -1 : 1;
+        return [...this.torrentSelectedList].sort((a: any, b: any) => sign * nameCollator.compare(String(a.name), String(b.name)));
       }
       else {
         return _.orderBy(this.torrentSelectedList, [this.sharedState.orderBy], orders);
@@ -669,6 +696,7 @@ export default defineComponent({
     this.filter = inject('filter') as number;
     this.filterLabel = inject('filterLabel') as string;
     this.filterIds = inject('filterIds') as Array<number>;
+    this.filterChips = inject('filterChips') as any;
     this.connectionStatus = inject('connectionStatus') as Record<string,any>;
   },
   unmounted() {
@@ -765,6 +793,8 @@ export default defineComponent({
       return popover.present();
     },
     async torrentClick(torrent: Record<string, any>, event?: MouseEvent) {
+      // The tap that ends a long press isn't a second tap.
+      if(pressed){ pressed = false; return; }
       const shift = event?.shiftKey || Shortcuts.isPressed("Shift");
       const toggle = event?.ctrlKey || event?.metaKey;
       if(shift && (this.privateState.anchor!==null || this.privateState.cursor!==null)) {
@@ -837,6 +867,7 @@ export default defineComponent({
         case "PageDown": move(at+10); break;
         case "PageUp": move(at-10); break;
         case "/": this.focusSearch(); break;
+        case "?": this.showShortcuts(); break;
         case "x":
           if(at>=0){ this.selectTorrent(ids[at]); this.privateState.anchor = ids[at]; }
           break;
@@ -864,6 +895,25 @@ export default defineComponent({
     overlayOpen(): boolean {
       return !!document.querySelector(
         "ion-modal:not(.overlay-hidden), ion-alert:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-popover:not(.overlay-hidden), ion-loading:not(.overlay-hidden)");
+    },
+    /** "?": the keyboard shortcuts, in one sheet. */
+    async showShortcuts() {
+      const K = (Locale as any).keys || {};
+      const rows: Array<[string, string]> = [
+        ["Ctrl K", K.commandBar || "Command bar"], ["/", K.search || "Search"], ["↑ ↓  J K", K.move || "Move through the list"],
+        ["Enter", K.open || "Open the torrent"], ["Space", K.startStop || "Start or stop"], ["X", K.select || "Select"],
+        ["Shift ↑ ↓", K.extend || "Extend the selection"], ["Ctrl A", K.selectAll || "Select all"], ["Delete", K.remove || "Remove"],
+        ["Esc", K.clear || "Clear the selection"], ["Alt T / M / U", K.add || "Add a file / magnet / URL"], ["Alt F", K.find || "Search indexers"],
+        ["Alt S", Locale.settings], ["Alt 1–9", K.filter || "Choose a filter"], ["?", (Locale as any).shortcutsTitle || "Keyboard shortcuts"],
+      ];
+      const esc = (x: string) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]);
+      const alert = await alertController.create({
+        header: (Locale as any).shortcutsTitle || "Keyboard shortcuts",
+        cssClass: "shortcuts-alert",
+        message: '<table class="keys">' + rows.map(([k, v]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(v)}</td></tr>`).join("") + "</table>",
+        buttons: [Locale.ok],
+      });
+      await alert.present();
     },
     focusSearch() {
       const inline = document.querySelector(".inline-search") as HTMLElement;
@@ -921,20 +971,29 @@ export default defineComponent({
     switchAltSpeed(){
       TransmissionRPC.setSession({"alt-speed-enabled":!this.altSpeedEnabled()})
         .then((response) => {
-          Utils.responseToast(response.result)
-          this.privateState.altSpeedEnabled=!this.privateState.altSpeedEnabled;
+          // The turtle itself shows the change: a message only when it failed.
+          if (response.result != "success") Utils.responseToast(response.result);
+          else this.privateState.altSpeedEnabled=!this.privateState.altSpeedEnabled;
         })
         .catch((e) => Utils.responseToast(e?.message || ''))
     },
     torrentAction(action: string, torrentIds: Array<number>){
+      // Start, stop and verify show at once (the row is its own feedback);
+      // they're put back, with the reason, if Transmission says no.
+      const before = new Map<number, number>();
+      for (const torrent of this.getTorrentsByIds(torrentIds)) {
+        before.set(torrent.id, torrent.status);
+        torrent.status=Utils.actionStatusResult(action,torrent.status,torrent.percentDone);
+      }
+      const visible = ["start","start-now","stop","verify"].includes(action);
+      const undo = () => { for (const t of this.getTorrentsByIds(torrentIds)) if (before.has(t.id)) t.status = before.get(t.id); };
       TransmissionRPC.torrentAction(action,torrentIds)
         .then((response) => {
-          Utils.responseToast(response.result)
-          for (const torrent of this.getTorrentsByIds(torrentIds)) {
-            torrent.status=Utils.actionStatusResult(action,torrent.status,torrent.percentDone);
-          }
+          if (response.result != "success") undo();
+          if (!visible || response.result != "success") Utils.responseToast(response.result);
         })
         .catch((error) => {
+          undo();
           Utils.responseToast(error.message);
         })
     },
@@ -1318,12 +1377,18 @@ export default defineComponent({
         return modal.present();
       }
     },
+    // Right-click opens the torrent's menu. A long press on a touch screen
+    // selects it instead (as in Photos or Files): the bar that appears has
+    // start, stop, remove and the same menu under "More", and further taps
+    // add to the selection.
     longPress(e: Event, id: number) {
       if(e){
         e.preventDefault();
       }
       this.privateState.needFallback = false;
-      this.torrentActions(id);
+      const touch = (e as any)?.pointerType === 'touch' || Date.now() - lastTouch < 1500;
+      if(touch) this.pressSelect(id);
+      else this.torrentActions(id);
     },
     longPressFallback(id: number) {
       if(!id){ 
@@ -1331,8 +1396,16 @@ export default defineComponent({
         this.privateState.needFallback = true;
       }
       else if(this.privateState.needFallback) {
-        this.torrentActions(id)
+        // Touch: select. A mouse button held down opens the menu, as before.
+        if(Date.now() - lastTouch < 1500) this.pressSelect(id);
+        else this.torrentActions(id);
       }
+    },
+    pressSelect(id: number) {
+      try { (navigator as any).vibrate?.(10); } catch (e) { /* no haptics here */ }
+      pressed = true;
+      this.selectTorrent(id);
+      this.privateState.anchor = id;
     },
     // Light/dark switch: saved like the setting in Settings
     toggleTheme() {

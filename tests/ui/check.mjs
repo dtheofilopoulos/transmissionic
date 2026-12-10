@@ -17,9 +17,8 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 // Known and accepted, all from Ionic's own components or a deliberate choice:
 // the toggle's inner focusable element, the checkbox's ARIA on its host,
-// ion-list's header among its items; zoom is limited on purpose (iOS would
-// zoom into every text field otherwise).
-const AXE_ACCEPTED = new Set(['nested-interactive', 'aria-conditional-attr', 'aria-required-children', 'meta-viewport']);
+// ion-list's header among its items.
+const AXE_ACCEPTED = new Set(['nested-interactive', 'aria-conditional-attr', 'aria-required-children']);
 
 const problems = [];
 const note = (where, what) => { problems.push(`${where}: ${what}`); console.log(`  ✗ ${what}`); };

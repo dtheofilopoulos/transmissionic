@@ -45,8 +45,19 @@
       </ion-toolbar>
     </ion-header>
 
+    <!-- While the details load: the page's shape at once, not a spinner -->
+    <ion-content v-if="privateState.connectionStatus.loading && privateState.connectionStatus.error==''" class="details-skeleton" aria-busy="true">
+      <ion-list lines="none">
+        <ion-item v-for="n in 9" :key="n">
+          <ion-label>
+            <ion-skeleton-text animated :style="{ width: (28 + (n * 17) % 30) + '%' }"></ion-skeleton-text>
+            <ion-skeleton-text animated :style="{ width: (45 + (n * 23) % 40) + '%' }"></ion-skeleton-text>
+          </ion-label>
+        </ion-item>
+      </ion-list>
+    </ion-content>
     <ConnectionStatus
-      v-if="privateState.connectionStatus.loading || privateState.connectionStatus.error!=''"
+      v-else-if="privateState.connectionStatus.error!=''"
       v-on:retry="loadDetails()">
     </ConnectionStatus>
 
@@ -96,6 +107,10 @@ import {
   IonSegment,
   IonSegmentButton,
   IonLabel,
+  IonContent,
+  IonList,
+  IonItem,
+  IonSkeletonText,
   IonIcon,
   IonButton,
   IonFab, 
@@ -153,6 +168,10 @@ export default defineComponent({
     IonSegment,
     IonSegmentButton,
     IonLabel,
+    IonContent,
+    IonList,
+    IonItem,
+    IonSkeletonText,
     IonIcon,
     IonButton,
     IonFab, 

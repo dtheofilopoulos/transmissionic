@@ -158,6 +158,7 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 | `Alt` `N`                    | New server                                |
 | `Ctrl` `Alt` `T`             | Toggle side menu                          |
 | `Ctrl` `→` `←`               | Next / previous tab                       |
+| `?`                          | Keyboard shortcuts                        |
 
 ## Bookmarklet
 
@@ -244,6 +245,14 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.6.0**
+
+* Starts at once on later visits, and opens even when the NAS can't be reached (over https: QuickConnect or your own certificate)
+* Filters as chips under the header on phones; a long press selects; start and stop show at once
+* Search ignores accents and word order and marks what it found; names sort naturally (2 before 10)
+* Shortcuts sheet (`?`); share a magnet link to the app on Android, open .torrent files and magnet links with the installed app
+* Accessibility: zoom allowed, labelled list and buttons, messages read out, high-contrast and forced-colours support
 
 **2.5.2**
 

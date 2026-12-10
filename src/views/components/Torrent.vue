@@ -1,8 +1,12 @@
 <template>
   <div :class="['torrent', stateClass, { condensed, transferring: torrent.rateDownload > 0 && torrent.percentDone < 1, 'no-anim': !animate }]" tabindex="0">
     <div v-if="orderByPosition" class="order">
-      <ion-icon :md="caretUpOutline" :ios="caretUpOutline" color="medium" @click="changeTorrentPosition($event,true)"></ion-icon>
-      <ion-icon :md="caretDownOutline" :ios="caretDownOutline" color="medium" @click="changeTorrentPosition($event,false)"></ion-icon>
+      <button type="button" class="order-btn" :aria-label="Locale.moveUp || 'Move up'" :title="Locale.moveUp || 'Move up'" @click="changeTorrentPosition($event,true)">
+        <ion-icon :md="caretUpOutline" :ios="caretUpOutline" color="medium" aria-hidden="true"></ion-icon>
+      </button>
+      <button type="button" class="order-btn" :aria-label="Locale.moveDown || 'Move down'" :title="Locale.moveDown || 'Move down'" @click="changeTorrentPosition($event,false)">
+        <ion-icon :md="caretDownOutline" :ios="caretDownOutline" color="medium" aria-hidden="true"></ion-icon>
+      </button>
     </div>
     <button v-else type="button" class="control" :class="{ paused: (torrent.status==0) }"
       :aria-label="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
@@ -16,7 +20,7 @@
     <div class="right">
 
       <div class="title" :title="torrent.name">
-        <span class="name">{{ torrent.name }}</span>
+        <span class="name"><template v-for="(p, i) in nameParts" :key="i"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
         <template v-if="show('labels')"><span v-for="l in (torrent.labels || [])" :key="l" class="label-chip">{{ l }}</span></template>
       </div>
 
@@ -84,7 +88,7 @@
       </div>
 
       <div class="progress" aria-hidden="true">
-        <div class="fill" :style="{ width: (Math.min(1, Math.max(0, torrent.percentDone || 0)) * 100) + '%' }"></div>
+        <div class="fill" :style="{ transform: 'scaleX(' + Math.min(1, Math.max(0, torrent.percentDone || 0)) + ')' }"></div>
       </div>
     
     </div>
@@ -109,12 +113,12 @@ import {
   caretDownOutline
 } from 'ionicons/icons';
 import { Locale } from "../../services/Locale";
-import { Utils } from "../../services/Utils";
+import { Utils, fold } from "../../services/Utils";
 import { Emitter } from "../../services/Emitter";
 import { UserSettings } from '../../services/UserSettings';
 
 export default defineComponent({
-  props: ['torrent'],
+  props: ['torrent', 'highlight'],
   components: {
     IonIcon,
   },
@@ -152,6 +156,31 @@ export default defineComponent({
     }
   },
   computed: {
+    /** The name in pieces, with what the search found marked. */
+    nameParts(): Array<{ text: string, hit: boolean }> {
+      const name = String(this.torrent?.name ?? "");
+      const words = fold(this.highlight || "").split(/\s+/).filter(Boolean);
+      if (words.length == 0) return [{ text: name, hit: false }];
+      // Folded one character at a time, remembering where each came from
+      let hay = ""; const from: number[] = [];
+      for (let i = 0; i < name.length; i++) {
+        const f = fold(name[i]);
+        for (const ch of f) { hay += ch; from.push(i); }
+      }
+      const hit = new Array(name.length).fill(false);
+      for (const w of words) {
+        for (let at = hay.indexOf(w); at >= 0; at = hay.indexOf(w, at + 1)) {
+          for (let k = at; k < at + w.length; k++) hit[from[k]] = true;
+        }
+      }
+      const parts: Array<{ text: string, hit: boolean }> = [];
+      for (let i = 0; i < name.length; i++) {
+        const last = parts[parts.length - 1];
+        if (last && last.hit === hit[i]) last.text += name[i];
+        else parts.push({ text: name[i], hit: hit[i] });
+      }
+      return parts;
+    },
     orderByPosition() {
       return UserSettings.state.orderBy=="queuePosition";
     },
@@ -302,9 +331,25 @@ img.icon {
   font-size: 16px;
 }
 
-.torrent .order ion-icon {
-  cursor:pointer;
+.torrent .order {
+  display: flex;
+  flex-direction: column;
 }
+.torrent .order-btn {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.torrent .order-btn:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 1px; }
 
 .torrent .right {
   position: relative;
@@ -470,7 +515,9 @@ img.icon {
   white-space: nowrap;
 }
 
-@media (max-width: 800px) {
+/* Narrow by the list's own width, not the window's: with the side menu
+ * open beside it the list is narrower than the screen. */
+@container torrent-row (max-width: 800px) {
   .torrent .title {
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -504,6 +551,43 @@ img.icon {
   }
 }
 
+/* Browsers without container queries (iOS 15): by the window's width, as before */
+@supports not (container-type: inline-size) {
+  @media (max-width: 800px) {
+  .torrent .title {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Narrow screens: one title line, two stats lines, progress at the bottom */
+  .torrent:not(.condensed) {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .torrent:not(.condensed) .details {
+    height: 34px;
+    bottom: 6px;
+    line-height: 17px;
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+
+  .torrent:not(.condensed) .details .line {
+    width: 100%;
+    height: 17px;
+  }
+
+  .torrent.condensed .details.error .bloc {
+    display:none;
+  }
+
+  .torrent.condensed .details.error .error {
+    display:block;
+  }
+  }
+}
+
 </style><style scoped>
 /* Moving highlight on the bar while data is arriving */
 .torrent .progress .fill {
@@ -526,7 +610,12 @@ img.icon {
 
 /* Progress eases to its new value instead of jumping */
 .torrent .progress .fill {
-  transition: width .6s cubic-bezier(.2, .7, .2, 1), background-color .4s ease;
+  /* Scaled rather than resized: moves on the compositor, no layout.
+   * Square ends: the track's rounded corners clip it. */
+  width: 100%;
+  border-radius: 0 !important;
+  transform-origin: left center;
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1), background-color .4s ease;
 }
 .torrent.no-anim .progress .fill {
   transition: none;

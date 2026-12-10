@@ -1,6 +1,7 @@
 {
   "name": "Transmissionic",
   "short_name": "Transmissionic",
+  "description": "Transmission on your NAS: add, follow and manage torrents.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -24,6 +25,31 @@
       "purpose": "maskable"
     }
   ],
+  "protocol_handlers": [
+    {
+      "protocol": "magnet",
+      "url": "./#%s"
+    }
+  ],
+  "file_handlers": [
+    {
+      "action": "./?action=open-file",
+      "accept": {
+        "application/x-bittorrent": [
+          ".torrent"
+        ]
+      }
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  },
   "shortcuts": [
     {
       "name": "Add a magnet link",

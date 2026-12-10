@@ -17,7 +17,7 @@
               <ion-item @click="selectServer(i)" class="hydrated" lines="none" :detail="false" :class="{ selected: privateState.selectedServer === i }" button>
                 <span slot="start" class="server-status" :class="serverStatus(i)" :title="serverStatusLabel(i)"></span>
                 <ion-label>{{ s.name }}</ion-label>
-                <ion-icon slot="end" class="edit" :ios="pencilOutline" :md="pencilOutline" @click="openServerDetailsModal(i,$event)" tabindex="0" :aria-label="Locale.serverDetails" :title="Locale.serverDetails"></ion-icon>
+                <ion-icon slot="end" class="edit" :ios="pencilOutline" :md="pencilOutline" @click="openServerDetailsModal(i,$event)" @keydown.enter.prevent="openServerDetailsModal(i,$event)" @keydown.space.prevent="openServerDetailsModal(i,$event)" role="button" tabindex="0" :aria-label="Locale.serverDetails" :title="Locale.serverDetails"></ion-icon>
               </ion-item>
             </ion-menu-toggle>
 
@@ -178,6 +178,7 @@ import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
+import { FileHandler } from '../services/FileHandler';
 import { Utils } from "../services/Utils";
 import { Emitter } from "../services/Emitter";
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -317,7 +318,13 @@ export default defineComponent({
         if(!label) return base;
         return this.privateState.selectedFilter===0 ? label : base + " · " + label;
       }),
-      filterIds: computed(() => this.activeIds)
+      filterIds: computed(() => this.activeIds),
+      // The filters as chips under the list's header on phones: the same as
+      // the side menu's, with their counts, without opening the menu.
+      filterChips: computed(() => this.privateState.filters
+        .map((f: any, index: number) => ({ index, id: f.id, label: f.label(), count: this.privateState.torrentFilters[f.id] || 0,
+          selected: this.privateState.selectedFilter === index, alert: f.id === 6 && this.privateState.torrentFilters[f.id] > 0 }))
+        .filter((c: any) => c.id <= 5 || c.count > 0 || c.selected))
     } 
   },
   setup() {
@@ -661,6 +668,23 @@ export default defineComponent({
     /** Home Screen icon shortcuts (long-press the icon): ?action=… */
     shortcutAction() {
       const url = new URL(window.location.href);
+      // Shared to the app from another one (Android): a magnet link or a link
+      // to a .torrent file anywhere in what was shared is added.
+      const shared = ['share_url', 'share_text', 'share_title'].map((k) => url.searchParams.get(k) || '').join(' ').trim();
+      if (shared) {
+        ['share_url', 'share_text', 'share_title'].forEach((k) => url.searchParams.delete(k));
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        const magnet = /magnet:\?[^\s"'<>]+/i.exec(shared)?.[0];
+        const link = /https?:\/\/[^\s"'<>]+/i.exec(shared)?.[0];
+        let tries = 0;
+        const add = () => {
+          if (!this.privateState.connectionStatus.connected && tries++ < 40) { setTimeout(add, 250); return; }
+          if (magnet) FileHandler.readHashOrMagnet(magnet);
+          else if (link) FileHandler.readURL(link).catch((e: any) => Utils.responseToast(e?.message || ''));
+          else Utils.responseToast((Locale as any).pasteNothing || 'No magnet link, hash or .torrent link');
+        };
+        setTimeout(add, 300);
+      }
       const action = url.searchParams.get('action');
       if (!action) return;
       url.searchParams.delete('action');
