@@ -48,7 +48,7 @@
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
 * With that package, also: **RSS feeds** checked on the NAS (side menu → Automation), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
-* And: **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **search** through Prowlarr or Jackett, **usage history**, **Siri Shortcuts** and a **widget page**
+* And: **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **search** for torrents through Prowlarr or Jackett and for **movies and TV through Radarr and Sonarr**, **usage history**, **Siri Shortcuts**, a **widget page**, and **notifications on your phone or computer** straight from the NAS
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
 
@@ -69,7 +69,7 @@ The updater script installs the Web UI into the Transmission package's web folde
    ```
 5. Select the task and click **Run** once to install now, then open `http://<nas-ip>:9091/transmission/web/` and reload the page.
 
-The script finds the Transmission package's web folder by itself. To choose the folder yourself, put it in front of `sh`. Over SSH, run it as root by adding `sudo` before `WEBUI_DIR=...`:
+The script finds the web folder Transmission actually serves by itself, in Transmission's own search order. If a copy of the default web UI sits in front of Transmissionic (in Transmission's home folder after an update, for example), it is archived as `public_html.stock-<date>` and Transmission is restarted; a `.keep-original` file next to that folder prevents this. To choose the folder yourself, put it in front of `sh`. Over SSH, run it as root by adding `sudo` before `WEBUI_DIR=...`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/dtheofilopoulos/Transmissionic/main/scripts/webui-updater.sh | WEBUI_DIR=/usr/share/transmission/public_html sh
@@ -125,7 +125,7 @@ Copy the content of the extracted folder into Transmission's `public_html` folde
 * A customised `default.json` is kept across updates.
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
-The Web UI also checks GitHub for new releases (at most every 6 hours; can be turned off in Settings) and shows a notification. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (2.0 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
+The Web UI also checks GitHub for new releases (at most every 6 hours, also while the page stays open; can be turned off in Settings), shows a notification once per version, and puts a dot on the About icon in the header until you update. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (2.0 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
 
 # Using it
 
@@ -159,7 +159,7 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 
 ## Bookmarklet
 
-A [bookmarklet](https://en.wikipedia.org/wiki/Bookmarklet) sends magnet and torrent links from any page to the Web UI. Open the Web UI's Settings and drag its button into your bookmarks bar.
+A [bookmarklet](https://en.wikipedia.org/wiki/Bookmarklet) sends magnet and torrent links from any page to the Web UI. Open the Web UI's Settings (the gear in the header) and drag its button into your bookmarks bar.
 
 Select a magnet link or a hash before clicking the bookmarklet, or it looks for a clickable magnet or torrent link on the page.
 
@@ -242,6 +242,23 @@ The Web UI only controls Transmission; a VPN has to be set up on the machine Tra
 This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
 
 # Changelog
+
+**2.3.1**
+
+* A dot on the About icon while an update is available; the page checks again every few hours while it stays open
+
+**2.3.0**
+
+* With NordVPN Transmission 2.3: Movies and TV in Search, through Radarr and Sonarr (poster, year, summary; tap to add and search), set up under Sorting & cleanup
+
+**2.2.2**
+
+* Settings and About are icons in the header, next to the light/dark switch, instead of at the bottom of the side menu
+* Fix: the list's search box showed "[object Object]" in English and Greek
+
+**2.2.1**
+
+* Updater: finds the web folder Transmission actually serves, and archives a default web UI that hides Transmissionic
 
 **2.2.0**
 
