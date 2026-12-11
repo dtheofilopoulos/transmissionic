@@ -298,13 +298,13 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import {
-  modalController, alertController,
+  alertController,
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon,
   IonContent, IonList, IonListHeader, IonItem, IonLabel, IonInput, IonToggle, IonSelect, IonSelectOption,
 } from '@ionic/vue';
 import { checkmarkOutline, checkmarkSharp, addOutline, addSharp, closeOutline, closeSharp } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
-import { Utils, closeOwn } from '../services/Utils';
+import { Utils, closeOwn, ownModal, guardLeave } from '../services/Utils';
 import { vpnRequest, Vpn, vpnHas } from "../services/Vpn";
 import { Emitter } from "../services/Emitter";
 
@@ -362,23 +362,28 @@ export default defineComponent({
   mounted() {
     Utils.customScrollbar(this.$refs.content);
     this.load();
+    guardLeave(this, () => this.mayLeave());
   },
   methods: {
     /** What is on the page compared with what was last loaded or saved. */
     dirty(): boolean {
       return !!this.clean && (JSON.stringify(this.cfg) != this.clean || !!this.jellyKey || !!this.searchKey || !!this.arrKey.radarr || !!this.arrKey.sonarr);
     },
-    async close() {
-      if (!this.dirty()) { modalController.dismiss(); return; }
-      const alert = await alertController.create({
-        message: (Locale as any).unsaved || 'Leave without saving your changes?',
-        buttons: [
-          { text: Locale.actions.cancel, role: 'cancel' },
-          { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => { closeOwn(this); } },
-          { text: this.T.save, handler: () => { this.save().then((ok) => { if (ok) closeOwn(this); }); } },
-        ],
+    close() { ownModal(this)?.dismiss(); },
+    /** Unsaved changes: Cancel (stay), Discard or Save (then close). */
+    mayLeave(): Promise<boolean> {
+      if (!this.dirty()) return Promise.resolve(true);
+      return new Promise<boolean>((done) => {
+        let saving = false; // "Save": the answer is the save's outcome, not the dialog closing
+        alertController.create({
+          message: (Locale as any).unsaved || 'Leave without saving your changes?',
+          buttons: [
+            { text: Locale.actions.cancel, role: 'cancel', handler: () => done(false) },
+            { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => done(true) },
+            { text: this.T.save, handler: () => { saving = true; this.save().then(done, () => done(false)); } },
+          ],
+        }).then((a) => { a.onDidDismiss().then(() => { if (!saving) done(false); }); a.present(); });
       });
-      await alert.present();
     },
     has(f: string): boolean { return vpnHas(f); },
     /** A saved key, shown by its last characters (typing replaces it). */

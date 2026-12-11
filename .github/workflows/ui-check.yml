@@ -10,7 +10,7 @@ name: UI check
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'public/**', 'tests/ui/**', 'package.json', 'package-lock.json', '.github/workflows/ui-check.yml']
+    paths: ['src/**', 'public/**', 'tests/ui/**', 'package.json', 'package-lock.json', 'vite.config.ts', 'index.html', 'scripts/**', '.github/workflows/ui-check.yml']
   pull_request:
   workflow_dispatch:
 
@@ -37,7 +37,7 @@ jobs:
       - name: Build
         run: |
           npm ci --no-audit --no-fund
-          npm run build
+          npm run build:webui
 
       - name: Start Transmission with this build
         run: |

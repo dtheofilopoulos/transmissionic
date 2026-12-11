@@ -377,6 +377,30 @@
     "utpOnlyHint": "With µTP only, Transmission doesn't accept TCP connections: many peers can't connect, and port tests always report the port as closed. Choose µTP first, then TCP unless you have a reason not to.",
     "upload": "Upload",
     "vpn": {
+        "healthOk": "Everything is fine",
+        "health": {
+            "vpn_off": "The VPN is switched off.",
+            "vpn_ok": "Connected and Transmission is protected.",
+            "vpn_down_fix": "Wait a minute; if it stays like this, check the NordVPN token in the package's settings window.",
+            "boot_ok": "Starts by itself after a restart of the NAS.",
+            "boot_missing": "Doesn't start by itself after a restart of the NAS.",
+            "boot_missing_fix": "Run the Transmissionic updater task (or your own root-helper.sh boot task) once in Control Panel → Task Scheduler.",
+            "transmission_ok": "Transmission answers.",
+            "transmission_not-running": "Transmission isn't running.",
+            "transmission_not-running_fix": "Start it in Package Center.",
+            "transmission_login": "Transmission refuses the login saved on the NAS, so RSS and automation can't work.",
+            "transmission_login_fix": "Enter it again: Settings → On the NAS → RSS feeds → Transmission login.",
+            "transmission_no-answer_fix": "Check that Transmission is running in Package Center.",
+            "backup_ok": "Backups are up to date.",
+            "backup_none": "No backup has been made yet.",
+            "backup_none_fix": "Settings → On the NAS → Backups → Back up now.",
+            "backup_late_1": "The last backup was made a day ago.",
+            "backup_late": "The last backup was made {0} days ago.",
+            "backup_late_fix": "Check the backup folder in Settings → On the NAS → Backups, then Back up now.",
+            "disk_ok": "{0} free on the download volume.",
+            "disk_low": "Only {0} free on the download volume.",
+            "disk_low_fix": "Free some space, or remove finished torrents with their files."
+        },
         "title": "NordVPN",
         "useVpn": "Send Transmission through NordVPN",
         "fastestServer": "Fastest server",
@@ -690,6 +714,7 @@
         "badgeHelp": "The app icon shows how many torrents are downloading."
     },
     "logs": {
+        "stops": "Package stops",
         "menu": "Logs",
         "title": "Logs",
         "helper": "VPN helper",

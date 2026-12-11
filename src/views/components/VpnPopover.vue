@@ -5,6 +5,21 @@
       <span :class="['pill', state]"><i></i>{{ stateLabel }}</span>
     </div>
 
+    <!-- One line: everything is fine, or the one thing to fix and where -->
+    <button v-if="health" type="button" class="health" :class="health.ok ? 'ok' : 'bad'" :aria-expanded="healthOpen ? 'true' : 'false'"
+      @click="healthOpen = !healthOpen">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="what">{{ health.ok ? (t.healthOk || 'Everything is fine') : checkText(firstProblem) }}</span>
+      <span class="more">{{ healthOpen ? '−' : '+' }}</span>
+    </button>
+    <div v-if="health && !health.ok && !healthOpen && firstProblem.fix" class="health-fix">{{ checkFix(firstProblem) }}</div>
+    <ul v-if="health && healthOpen" class="health-list">
+      <li v-for="c in health.checks" :key="c.id" :class="c.ok ? 'ok' : 'bad'">
+        <span class="mark" aria-hidden="true">{{ c.ok ? '✓' : '✗' }}</span>
+        <span><span class="visually-hidden">{{ c.ok ? (t.leakPass || 'fine') : (t.leakFail || 'problem') }}: </span>{{ checkText(c) }}<small v-if="!c.ok && c.fix"> {{ checkFix(c) }}</small></span>
+      </li>
+    </ul>
+
     <ion-list lines="full">
       <ion-item>
         <ion-label>{{ t.useVpn }}</ion-label>
@@ -99,7 +114,7 @@ export default defineComponent({
   components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption },
   data() {
     // picking: Fastest server switched off, waiting for a country to be chosen
-    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null, leaking: false, leak: null as any };
+    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null, leaking: false, leak: null as any, health: null as any, healthOpen: false };
   },
   setup() {
     return { Vpn, Locale, vpnWanted, vpnHas };
@@ -107,6 +122,11 @@ export default defineComponent({
   computed: {
     t(): Record<string, string> {
       return (Locale as any).vpn || {};
+    },
+    /** Changes when the VPN is switched or (dis)connects: the health line follows. */
+    vpnState(): string {
+      const st: any = Vpn.status || {};
+      return [st.enabled, st.secure, st.connected].join();
     },
     countries(): Array<{ code: string; name: string }> {
       return vpnCountries();
@@ -162,12 +182,26 @@ export default defineComponent({
       if (h) return `${h} ${u.unitHour || 'h'} ${m} ${u.unitMinute || 'min'}`;
       return m ? `${m} ${u.unitMinute || 'min'}` : (u.underMinute || 'under a minute');
     },
+    firstProblem(): any {
+      return (this.health?.checks || []).find((c: any) => !c.ok) || {};
+    },
     readOnly(): string {
       return (this.t.readOnly || '').replace('{0}', String(this.s?.api_port || 9095));
     },
   },
+  watch: {
+    // Asked again a moment after the VPN changes, once the helper has looked
+    vpnState() {
+      clearTimeout((this as any).healthTimer);
+      (this as any).healthTimer = setTimeout(() => this.loadHealth(), 1500);
+    },
+  },
+  beforeUnmount() {
+    clearTimeout((this as any).healthTimer);
+  },
   mounted() {
     loadVpnCountries();
+    this.loadHealth();
     // Keeps "Connected for" current while the panel is open
     this.clock = setInterval(() => { this.now = Date.now(); }, 15000);
   },
@@ -175,6 +209,23 @@ export default defineComponent({
     clearInterval(this.clock);
   },
   methods: {
+    /** A check in the app's language (the helper's English as the fallback). */
+    checkText(c: any): string {
+      const H = (this.t as any).health || {};
+      if (c.id == 'vpn' && c.state == 'down') return c.text; // the helper's own reason
+      const w = (c.value === 1 && H[c.id + '_' + c.state + '_1']) || H[c.id + '_' + c.state];
+      if (!w) return c.text;
+      const v = c.id == 'disk' ? String(Utils.formatBytes(c.value || 0) || '') : String(c.value ?? '');
+      return String(Locale.formatString(w, v));
+    },
+    checkFix(c: any): string {
+      const H = (this.t as any).health || {};
+      return H[c.id + '_' + c.state + '_fix'] || c.fix;
+    },
+    async loadHealth() {
+      if (!Vpn.controllable || !vpnHas('health')) return;
+      try { this.health = await vpnRequest('/vpn/health', undefined, 20000); } catch (e) { this.health = null; }
+    },
     msClass(ms: number) { return !ms ? 'srv-bad' : ms < 60 ? 'srv-good' : ms < 150 ? '' : 'srv-slow'; },
     async testServers() {
       this.testing = true;

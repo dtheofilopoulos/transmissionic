@@ -16,6 +16,7 @@
         <ion-segment mode="md" :value="src" @ionChange="pick($event.detail.value)">
           <ion-segment-button value="helper"><ion-label>{{ T.helper || 'VPN helper' }}</ion-label></ion-segment-button>
           <ion-segment-button value="transmission"><ion-label>Transmission</ion-label></ion-segment-button>
+          <ion-segment-button v-if="hasStops" value="stops"><ion-label>{{ T.stops || 'Package stops' }}</ion-label></ion-segment-button>
         </ion-segment>
       </ion-toolbar>
       <ion-toolbar>
@@ -41,7 +42,7 @@ import {
 import { refreshOutline } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
 import { Utils } from "../services/Utils";
-import { vpnRequest } from "../services/Vpn";
+import { vpnRequest, vpnHas } from "../services/Vpn";
 
 export default defineComponent({
   components: { IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon, IonContent, IonSegment, IonSegmentButton, IonLabel, IonSearchbar },
@@ -50,6 +51,7 @@ export default defineComponent({
   },
   setup() { return { Locale, refreshOutline } },
   computed: {
+    hasStops(): boolean { return vpnHas('stop-log'); },
     T(): Record<string, string> { return (Locale as any).logs || {}; },
     shown(): string[] {
       const f = this.filter.trim().toLowerCase();

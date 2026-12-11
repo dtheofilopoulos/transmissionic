@@ -3,7 +3,13 @@ import {
   modalController
 } from '@ionic/vue';
 import router from '../router';
-import parseTorrent, { remote } from 'parse-torrent'
+// The torrent-file reader (with the Node shims it needs) is loaded the first
+// time a torrent is added, not with the app.
+const torrentLib = () => import(/* webpackChunkName: "parse-torrent" */ 'parse-torrent');
+async function parseTorrent(input: any): Promise<any> {
+  const m: any = await torrentLib();
+  return (m.default || m)(input);
+}
 import AddTorrent from '../views/AddTorrent.vue'
 import { Utils } from './Utils';
 import { Emitter } from "./Emitter";
@@ -271,8 +277,11 @@ export const FileHandler = {
 
 const parseRemoteTorrent = (url: string) => {
   return new Promise((resolve) => {
-    remote(url, (err, parsedTorrent) => {
-      resolve(err ? {} : parsedTorrent);
-    })
+    torrentLib().then((m: any) => {
+      const remote = m.remote || (m.default && m.default.remote);
+      remote(url, (err: any, parsedTorrent: any) => {
+        resolve(err ? {} : parsedTorrent);
+      })
+    }).catch(() => resolve({}));
   })
 }

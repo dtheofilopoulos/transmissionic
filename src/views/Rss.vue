@@ -135,7 +135,7 @@
 <script lang="ts">
 import { defineComponent } from 'vue';
 import {
-  modalController, alertController,
+  alertController,
   IonPage, IonHeader, IonToolbar, IonButtons, IonBackButton, IonTitle, IonButton, IonIcon,
   IonContent, IonList, IonListHeader, IonItem, IonLabel, IonInput, IonToggle, IonSelect, IonSelectOption,
 } from '@ionic/vue';
@@ -145,7 +145,7 @@ import {
 } from 'ionicons/icons';
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { Locale } from "../services/Locale";
-import { Utils } from "../services/Utils";
+import { Utils, ownModal, guardLeave } from "../services/Utils";
 import { vpnRequest } from "../services/Vpn";
 
 interface Feed {
@@ -225,6 +225,7 @@ export default defineComponent({
     Utils.customScrollbar(this.$refs.content);
     this.load();
     this.timer = setInterval(() => { if (!this.editing && !document.hidden) this.load(true); }, 15000);
+    guardLeave(this, () => this.mayLeave());
   },
   unmounted() {
     clearInterval(this.timer);
@@ -312,23 +313,25 @@ export default defineComponent({
     },
     async back() {
       if (this.editing) {
-        if (JSON.stringify(this.editing) != this.editingClean) {
-          const leave = await new Promise<boolean>((done) => {
-            alertController.create({
-              message: (Locale as any).unsaved || 'Leave without saving your changes?',
-              buttons: [
-                { text: Locale.actions.cancel, role: 'cancel', handler: () => done(false) },
-                { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => done(true) },
-              ],
-            }).then((a) => { a.onDidDismiss().then(() => done(false)); a.present(); });
-          });
-          if (!leave) return;
-        }
+        if (!await this.mayLeave()) return;
         this.editing = null;
         this.load(true);
       } else {
-        modalController.dismiss();
+        ownModal(this)?.dismiss(undefined, 'handler');
       }
+    },
+    /** A feed being edited with changes: Cancel (stay) or Discard. */
+    mayLeave(): Promise<boolean> {
+      if (!this.editing || JSON.stringify(this.editing) == this.editingClean) return Promise.resolve(true);
+      return new Promise<boolean>((done) => {
+        alertController.create({
+          message: (Locale as any).unsaved || 'Leave without saving your changes?',
+          buttons: [
+            { text: Locale.actions.cancel, role: 'cancel', handler: () => done(false) },
+            { text: (Locale as any).discard || 'Discard', role: 'destructive', handler: () => done(true) },
+          ],
+        }).then((a) => { a.onDidDismiss().then(() => done(false)); a.present(); });
+      });
     },
     autoPreview() {
       if (this.editing?.url && this.editing.url !== this.previewedUrl) this.preview();

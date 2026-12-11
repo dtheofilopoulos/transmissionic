@@ -16,7 +16,6 @@ import { FileSharer } from '@byteowls/capacitor-filesharer';
 import { Keyboard, KeyboardStyle } from '@capacitor/keyboard';
 import { UserSettings } from "./UserSettings";
 import { Locale } from "./Locale";
-import Moment from "moment";
 import { Shortcuts } from './Shortcuts';
 import { Emitter } from './Emitter';
 
@@ -39,9 +38,90 @@ const ipToCountryList: Record<string,any> = {};
  * to be on top after a wait: a dialog or another page may have opened since.
  */
 export function closeOwn(vm: any): void {
-  const el = (vm?.$el as HTMLElement | undefined)?.closest?.('ion-modal') as any;
-  if (el?.dismiss) el.dismiss();
+  const el = ownModal(vm);
+  // ("handler": already decided, the page's own leave question isn't asked again)
+  if (el?.dismiss) el.dismiss(undefined, 'handler');
   else modalController.dismiss();
+}
+
+/** The ion-modal a component is shown in. */
+export function ownModal(vm: any): any {
+  return (vm?.$el as HTMLElement | undefined)?.closest?.('ion-modal') as any;
+}
+
+/**
+ * Asks before a page with unsaved changes closes, however it is closed:
+ * the back arrow, Esc, the Android back button, a tap beside it or a swipe
+ * down. `ask` returns whether it may close.
+ */
+export function guardLeave(vm: any, ask: () => Promise<boolean>): void {
+  const el = ownModal(vm);
+  if (el) el.canDismiss = (_data: any, role: string) => role === 'handler' ? Promise.resolve(true) : ask();
+}
+
+/** The app's language for dates and numbers, as the browser knows it. */
+function lang(): string | undefined {
+  const l = UserSettings.getLanguage();
+  try { return (Intl as any).getCanonicalLocales(l)[0]; } catch (e) { return undefined; }
+}
+
+const formatters = new Map<string, Intl.DateTimeFormat | Intl.NumberFormat>();
+/** Date, time and unit formatters, made once per language (they are costly). */
+function fmt(kind: 'time' | 'datetime'): Intl.DateTimeFormat;
+function fmt(kind: string): Intl.NumberFormat;
+function fmt(kind: string): any {
+  const l = lang() || "", key = l + "|" + kind;
+  let f = formatters.get(key);
+  if (!f) {
+    if (kind == 'time') f = new Intl.DateTimeFormat(l || undefined, { timeStyle: 'short' });
+    else if (kind == 'datetime') f = new Intl.DateTimeFormat(l || undefined, { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    else {
+      try { f = new Intl.NumberFormat(l || undefined, { style: 'unit', unit: kind, unitDisplay: 'long' }); }
+      // Unit names arrived in Safari 14.1: before that, plain English
+      catch (e) { f = { format: (n: number) => n + " " + kind + (n == 1 ? "" : "s") } as unknown as Intl.NumberFormat; }
+    }
+    formatters.set(key, f as Intl.NumberFormat);
+  }
+  return f;
+}
+
+/**
+ * A length of time rounded the way people say it (and as the app did
+ * before): under 45 s "1 minute" at most, then minutes, hours, days, months
+ * and years, in the app's language.
+ */
+export function humanize(ms: number): string {
+  const s = Math.abs(ms) / 1000, m = s / 60, h = m / 60, d = h / 24;
+  const say = (n: number, unit: string) => fmt(unit).format(Math.max(1, Math.round(n)));
+  if (s < 45) return "< " + say(1, 'minute');
+  if (s < 90) return say(1, 'minute');
+  if (m < 45) return say(m, 'minute');
+  if (m < 90) return say(1, 'hour');
+  if (h < 22) return say(h, 'hour');
+  if (h < 36) return say(1, 'day');
+  if (d < 26) return say(d, 'day');
+  if (d < 45) return say(1, 'month');
+  if (d < 320) return say(d / 30.44, 'month');
+  if (d < 548) return say(1, 'year');
+  return say(d / 365.25, 'year');
+}
+
+const relFormats = new Map<string, Intl.RelativeTimeFormat>();
+/** How long ago, worded by the browser in the app's language. */
+export function relative(ms: number): string {
+  if (!isFinite(ms)) return "";
+  const l = lang() || "";
+  let f = relFormats.get(l);
+  if (!f) { f = new Intl.RelativeTimeFormat(l || undefined, { numeric: 'auto' }); relFormats.set(l, f); }
+  const s = Math.abs(ms) / 1000, m = s / 60, h = m / 60, d = h / 24;
+  const rf = f;
+  const r = (n: number, u: Intl.RelativeTimeFormatUnit) => rf.format(-Math.max(1, Math.round(n)), u);
+  if (s < 45) return f.format(0, 'second');
+  if (m < 45) return r(m, 'minute');
+  if (h < 22) return r(h, 'hour');
+  if (d < 26) return r(d, 'day');
+  if (d < 320) return r(d / 30.44, 'month');
+  return r(d / 365.25, 'year');
 }
 
 /**
@@ -106,28 +186,28 @@ export const Utils = {
     return ratio.toLocaleString(UserSettings.getLanguage(), {maximumFractionDigits:decimal});
   },
 
-  durationToString(seconds: number): string{
-    if(seconds<0) return "∞";
-    Moment.locale(UserSettings.getLanguage())
-    const duration = Moment.duration(seconds)
-    return duration.humanize();
+  /** A length of time in words ("3 hours", "3 ώρες"); takes milliseconds. */
+  durationToString(ms: number): string{
+    if(ms<0 || !isFinite(ms)) return "∞";
+    return humanize(ms);
   },
 
   secondsToDate(seconds: number, timeSince=false, hourOnly=false): string{
+    // Not known yet (details still loading): nothing rather than an error
     if(seconds === 0) return Locale.never;
-    Moment.locale(UserSettings.getLanguage())
-    const data = Moment(seconds*1000);
-    let result = data.format(hourOnly && data.isSame(Date.now(), 'day') ? 'LT' : 'L LT');
+    if(seconds == null || !isFinite(seconds)) return "";
+    const d = new Date(seconds*1000);
+    const today = new Date().toDateString() === d.toDateString();
+    let result = (hourOnly && today) ? fmt('time').format(d) : fmt('datetime').format(d);
     if(timeSince){
       result += " (" + this.timeSince(seconds) + ")";
     }
     return result
   },
 
+  /** "8 hours ago", "πριν από 8 ώρες", "now": in the language's own grammar. */
   timeSince(seconds: number): string{
-    Moment.locale(UserSettings.getLanguage())
-    const since = Moment.duration(Date.now()-seconds*1000);
-    return Locale.formatString(Locale.ago,since.humanize()) as string;
+    return relative(Date.now()-seconds*1000);
   },
 
   /** Text made safe for v-html, with its web links clickable. */

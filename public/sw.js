@@ -25,7 +25,8 @@ const scopePath = () => new URL(self.registration.scope).pathname;
 function immutable(url) {
   if (url.origin !== self.location.origin) return false;
   const rel = url.pathname.slice(scopePath().length);
-  if (/^(js|css|fonts)\/[^/]+\.[0-9a-f]{8,}\.(js|css|woff2?)$/.test(rel)) return true;
+  // name.<content hash>.ext (the hash: 8 or more letters, digits, - or _)
+  if (/^(js|css|fonts|img)\/[^/]+\.[A-Za-z0-9_-]{8,}\.(js|css|woff2?|png|svg|webp)$/.test(rel)) return true;
   return /^locales\/[a-z-]+\.json$/.test(rel) && /(^|&)v=[^&]+/.test(url.search.slice(1));
 }
 
@@ -40,6 +41,7 @@ function rightKind(url, r) {
   if (ext === 'js') return type === '' || type.includes('javascript') || type.includes('ecmascript');
   if (ext === 'css') return type === '' || type.includes('css');
   if (ext === 'json') return type === '' || type.includes('json');
+  if (ext === 'png' || ext === 'svg' || ext === 'webp') return type === '' || type.includes('image');
   if (ext === 'woff2' || ext === 'woff') return type === '' || type.includes('font') || type.includes('woff') || type.includes('octet-stream');
   return false;
 }

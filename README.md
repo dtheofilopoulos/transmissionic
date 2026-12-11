@@ -246,6 +246,13 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.7.0**
+
+* A health line in the VPN panel: everything is fine, or the one thing to fix and where (with NordVPN Transmission 2.6)
+* Sorting & cleanup and RSS feeds ask before unsaved changes are lost however you leave (Esc, Android back, tapping beside them)
+* A 15% smaller first download: built with Vite, dates and durations by the browser itself, tabs swiped with native scrolling, the torrent-file reader loaded when first needed
+* A Package stops log, to find out how a DSM update stops the package
+
 **2.6.0**
 
 * Starts at once on later visits, and opens even when the NAS can't be reached (over https: QuickConnect or your own certificate)
