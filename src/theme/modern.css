@@ -867,6 +867,15 @@ ion-popover.stats-popover {
   --offset-y: -4px;
 }
 
+/* On a phone the VPN and speed panels sit centred, with the same margin on
+   both sides, rather than pushed against the right edge from the button */
+@media (max-width: 600px) {
+  ion-popover.vpn-popover::part(content),
+  ion-popover.stats-popover::part(content) {
+    left: calc((100vw - var(--width)) / 2) !important;
+  }
+}
+
 ion-popover.sort-popover ion-list {
   padding: var(--s2);
 }
@@ -2741,20 +2750,8 @@ p, .rss-help, ion-label p { text-wrap: pretty; }
   container: torrent-row / inline-size;
 }
 
-/* The health line in the VPN panel */
-#vpn .health {
-  display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 4px 16px 6px;
-  padding: 10px 12px; border-radius: 10px; border: 0; font: inherit; text-align: start; cursor: pointer;
-  background: rgba(var(--ion-color-success-rgb), .1); color: var(--ion-text-color);
-}
-#vpn .health.bad { background: rgba(var(--ion-color-danger-rgb), .1); }
-#vpn .health .dot { flex: 0 0 8px; height: 8px; border-radius: 50%; background: var(--text-good); }
-#vpn .health.bad .dot { background: var(--ion-color-danger); }
-#vpn .health .what { flex: 1 1 auto; font-weight: 500; }
-#vpn .health .more { color: var(--ion-color-medium); font-size: 18px; line-height: 1; }
-#vpn .health:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: 2px; }
-#vpn .health-fix { margin: -2px 16px 8px 34px; font-size: var(--t-meta, 13px); color: var(--ion-color-medium); }
-#vpn .health-list { list-style: none; margin: 0 16px 8px; padding: 0; font-size: var(--t-meta, 13px); }
+/* The health checks, listed when the icon in the VPN panel is tapped */
+#vpn .health-list { list-style: none; margin: 0 0 8px; padding: 0; font-size: var(--t-meta, 13px); }
 #vpn .health-list li { display: flex; gap: 8px; padding: 4px 0; }
 #vpn .health-list .mark { flex: 0 0 14px; color: var(--text-good); font-weight: 700; }
 #vpn .health-list .bad .mark { color: var(--ion-color-danger); }

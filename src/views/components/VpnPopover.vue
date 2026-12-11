@@ -2,17 +2,21 @@
   <div id="vpn">
     <div class="head">
       <span class="title">{{ t.title }}</span>
-      <span :class="['pill', state]"><i></i>{{ stateLabel }}</span>
+      <span class="status">
+        <span :class="['pill', state]" :title="stateLabel"><i></i><span class="pill-text">{{ stateLabel }}</span></span>
+        <!-- Health: a single icon, green when everything is fine; tap for the checks -->
+        <button v-if="health" type="button" class="health-btn" :class="health.ok ? 'ok' : 'bad'"
+          :aria-expanded="healthOpen ? 'true' : 'false'" :aria-label="healthLabel" :title="healthLabel"
+          @click="healthOpen = !healthOpen">
+          <ion-icon :icon="health.ok ? checkmarkCircle : alertCircle" aria-hidden="true"></ion-icon>
+        </button>
+      </span>
     </div>
 
-    <!-- One line: everything is fine, or the one thing to fix and where -->
-    <button v-if="health" type="button" class="health" :class="health.ok ? 'ok' : 'bad'" :aria-expanded="healthOpen ? 'true' : 'false'"
-      @click="healthOpen = !healthOpen">
-      <span class="dot" aria-hidden="true"></span>
-      <span class="what">{{ health.ok ? (t.healthOk || 'Everything is fine') : checkText(firstProblem) }}</span>
-      <span class="more">{{ healthOpen ? '−' : '+' }}</span>
-    </button>
-    <div v-if="health && !health.ok && !healthOpen && firstProblem.fix" class="health-fix">{{ checkFix(firstProblem) }}</div>
+    <!-- Only a problem takes a line: what's wrong and what to do -->
+    <div v-if="health && !health.ok && !healthOpen" class="health-problem">
+      {{ checkText(firstProblem) }}<small v-if="firstProblem.fix"> {{ checkFix(firstProblem) }}</small>
+    </div>
     <ul v-if="health && healthOpen" class="health-list">
       <li v-for="c in health.checks" :key="c.id" :class="c.ok ? 'ok' : 'bad'">
         <span class="mark" aria-hidden="true">{{ c.ok ? '✓' : '✗' }}</span>
@@ -98,7 +102,8 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption } from '@ionic/vue';
+import { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonIcon } from '@ionic/vue';
+import { checkmarkCircle, alertCircle } from 'ionicons/icons';
 import { Locale } from '../../services/Locale';
 import { Utils } from '../../services/Utils';
 import { Vpn, vpnCountries, vpnState, vpnWanted, setVpnEnabled, setVpnCountry, loadVpnCountries, vpnHas, vpnRequest } from '../../services/Vpn';
@@ -111,10 +116,10 @@ function flag(cc?: string): string {
 
 export default defineComponent({
   name: 'VpnPopover',
-  components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption },
+  components: { IonList, IonItem, IonLabel, IonToggle, IonSelect, IonSelectOption, IonIcon },
   data() {
     // picking: Fastest server switched off, waiting for a country to be chosen
-    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null, leaking: false, leak: null as any, health: null as any, healthOpen: false };
+    return { busy: false, picking: false, now: Date.now(), clock: 0 as any, testing: false, tested: null as any[] | null, leaking: false, leak: null as any, health: null as any, healthOpen: false, checkmarkCircle, alertCircle };
   },
   setup() {
     return { Vpn, Locale, vpnWanted, vpnHas };
@@ -181,6 +186,11 @@ export default defineComponent({
       if (d) return `${d} ${u.unitDay || 'd'} ${h} ${u.unitHour || 'h'}`;
       if (h) return `${h} ${u.unitHour || 'h'} ${m} ${u.unitMinute || 'min'}`;
       return m ? `${m} ${u.unitMinute || 'min'}` : (u.underMinute || 'under a minute');
+    },
+    healthLabel(): string {
+      const h: any = this.health;
+      if (!h) return '';
+      return h.ok ? (this.t.healthOk || 'Everything is fine') : (this.checkText(this.firstProblem) || this.t.leakFail || 'Problem');
     },
     firstProblem(): any {
       return (this.health?.checks || []).find((c: any) => !c.ok) || {};
@@ -301,16 +311,32 @@ export default defineComponent({
 }
 .head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--s3);
+  gap: var(--s2) var(--s3);
   margin-bottom: var(--s2);
 }
 .title {
-  flex: 1;
+  flex: 1 0 auto;
   font-size: var(--t-title);
   font-weight: 600;
 }
+/* A long state ("Switching to United Kingdom…") moves under the title and,
+   only if even that is too narrow, is cut short (full text on hover) */
+.status {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+.pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pill {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: var(--s2);
@@ -327,6 +353,35 @@ export default defineComponent({
   height: 8px;
   border-radius: 50%;
   background: var(--ion-color-medium);
+}
+.health-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin: -8px -10px -8px -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-good, var(--ion-color-success));
+  font-size: 24px;
+  cursor: pointer;
+}
+.health-btn.bad { color: var(--ion-color-danger); }
+.health-btn:focus-visible { outline: 2px solid var(--ion-color-primary); outline-offset: -4px; }
+.health-problem {
+  margin: 0 0 var(--s2);
+  color: var(--ion-color-danger);
+  font-weight: 500;
+}
+.health-problem small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ion-color-medium);
+  font-size: var(--t-meta);
+  font-weight: 400;
 }
 .pill.on i { background: var(--ion-color-success); }
 .pill.blocked i, .pill.stale i { background: var(--ion-color-danger); }

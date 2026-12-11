@@ -246,6 +246,11 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
+**2.7.1**
+
+* The VPN panel's health line is now one icon beside Protected (tap it for the checks); only a problem takes a line
+* The VPN and speed panels sit centred on phones
+
 **2.7.0**
 
 * A health line in the VPN panel: everything is fine, or the one thing to fix and where (with NordVPN Transmission 2.6)
