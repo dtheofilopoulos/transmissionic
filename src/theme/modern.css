@@ -2663,10 +2663,10 @@ ion-split-pane.split-pane-visible .filter-chips-bar { display: none; }
 
 /* Rows that scroll sideways (filter chips, the tabs in details and settings)
    move only sideways: no vertical wobble inside them. */
-.filter-chips, ion-segment[scrollable], ion-segment.segment-scrollable {
+.filter-chips, ion-segment.segment-scrollable {
   overflow-y: hidden;
   overscroll-behavior: contain;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
 }
 .filter-chip {
   flex: 0 0 auto;
