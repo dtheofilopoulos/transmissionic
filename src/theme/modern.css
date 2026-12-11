@@ -2649,17 +2649,25 @@ body.backdrop-no-scroll .torrent .progress .fill::after {
 
 /* ---- Filter chips under the header (when the side menu is hidden) -------- */
 ion-split-pane.split-pane-visible .filter-chips-bar { display: none; }
-.filter-chips-bar { --min-height: 0; --padding-top: 0; --padding-bottom: 6px; --padding-start: 0; --padding-end: 0; }
+.filter-chips-bar { --min-height: 0; --padding-top: 0; --padding-bottom: 4px; --padding-start: 0; --padding-end: 0; }
 .filter-chips {
   display: flex;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 2px 16px 2px;
+  padding: 4px 16px;
   scroll-padding-inline: 16px;
   overscroll-behavior-x: contain;
 }
 .filter-chips::-webkit-scrollbar { display: none; }
+
+/* Rows that scroll sideways (filter chips, the tabs in details and settings)
+   move only sideways: no vertical wobble inside them. */
+.filter-chips, ion-segment[scrollable], ion-segment.segment-scrollable {
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-x;
+}
 .filter-chip {
   flex: 0 0 auto;
   display: inline-flex;
