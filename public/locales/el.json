@@ -7,7 +7,11 @@
         "description": "Το Transmissionic είναι ένα δωρεάν τηλεχειριστήριο για το Transmission Daemon που δουλεύει σε πολλές πλατφόρμες και είναι φτιαγμένο με τα Ionic και Vue.js.",
         "github": "Αυτό το project είναι ανοιχτού κώδικα, μπορείτε να βρείτε τον πηγαίο κώδικα στο GitHub: {0}",
         "poeditor": "Εάν θέλετε να βοηθήσετε με τη μετάφραση, μπορείτε να συμμετάσχετε στο project στο POEditor: {0}",
-        "shortDescription": "Τηλεχειριστήριο για το Transmission Daemon"
+        "shortDescription": "Τηλεχειριστήριο για το Transmission Daemon",
+        "donate": "Σας αρέσει; Οι δωρεές σε Bitcoin είναι ευπρόσδεκτες:",
+        "copy": "Αντιγραφή",
+        "copied": "Η διεύθυνση αντιγράφηκε",
+        "copyFailed": "Η αντιγραφή δεν έγινε εδώ: η διεύθυνση είναι επιλεγμένη, αντιγράψτε την εσείς"
     },
     "search": "Αναζήτηση",
     "indexerSearch": {

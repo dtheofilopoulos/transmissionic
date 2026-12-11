@@ -258,6 +258,7 @@ The releases are renumbered: this is the first under the new numbers, with every
 * Update notifications and a Synology-ready [updater script](#updates); a web UI from the old release numbers is replaced by this one automatically
 * Accessibility: zoom allowed, labelled controls, messages read out, high-contrast and forced-colours support
 * Transmission 4.1: download in order and a choice of µTP/TCP connections
+* About: a Bitcoin address for donations, with a Copy button
 * Updated Greek translation
 
 # Development
@@ -286,6 +287,12 @@ TRANSMISSIONIC_URL=http://<host>:9091/transmission/web/ python3 tools/align_audi
 # Translations
 
 Available in Czech, German, Austrian German, Greek, English, Chilean and Costa Rican Spanish, French, Swiss French, Hungarian, Italian, Korean, Dutch, Polish, Portuguese, Brazilian Portuguese, Russian, Slovak, Ukrainian, and simplified and traditional Chinese, thanks to their translators. The translation files are in `public/locales`. New strings fall back to English until translated.
+
+# Support
+
+If it's useful to you, donations in Bitcoin are welcome:
+
+`bc1qykrusqhkp6dhryfcvj2xvygavrala2yufl9a2n`
 
 # Credits
 

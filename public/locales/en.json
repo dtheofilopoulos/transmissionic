@@ -7,7 +7,11 @@
         "description": "Transmissionic is a free multi-platform remote for Transmission Daemon built with Ionic and Vue.js.",
         "github": "This project is open source, you can find the source code on GitHub: {0}",
         "poeditor": "If you want to help with the translation, you can join the project on POEditor: {0}",
-        "shortDescription": "Remote for Transmission Daemon"
+        "shortDescription": "Remote for Transmission Daemon",
+        "donate": "Like it? Donations in Bitcoin are welcome:",
+        "copy": "Copy",
+        "copied": "Address copied",
+        "copyFailed": "Couldn't copy here: the address is selected, copy it yourself"
     },
     "search": "Search",
     "indexerSearch": {

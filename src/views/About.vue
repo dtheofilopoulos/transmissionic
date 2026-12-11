@@ -26,6 +26,13 @@
         <a href="https://github.com/6c65726f79/Transmissionic" target="_blank" rel="noopener">Transmissionic</a>
         (6c65726f79, MIT)
       </p>
+      <div class="donate">
+        <p class="small">{{ Locale.about.donate || 'Like it? Donations in Bitcoin are welcome:' }}</p>
+        <div class="btc">
+          <code ref="btc">{{ btcAddress }}</code>
+          <ion-button fill="clear" size="small" @click="copyBtc()">{{ Locale.about.copy || 'Copy' }}</ion-button>
+        </div>
+      </div>
 
       <div v-if="isWebUI" class="updates">
         <ion-button size="default" @click="checkForUpdates()" :disabled="updates.checking">{{ Locale.checkUpdates }}</ion-button>
@@ -108,6 +115,7 @@ export default defineComponent({
     return { 
       Locale,
       updates: Updates.state,
+      btcAddress: "bc1qykrusqhkp6dhryfcvj2xvygavrala2yufl9a2n",
       iconSrc:"./assets/icon/logo.svg" // Force Vue.js to load relative path without transformAssetUrls
     }
   },
@@ -142,6 +150,18 @@ export default defineComponent({
     }
   },
   methods: {
+    async copyBtc() {
+      try {
+        await Utils.clipboardCopy(this.btcAddress);
+        Utils.responseToast((Locale.about as any).copied || 'Address copied');
+      } catch (e) {
+        // No clipboard here (plain http): the address is selected instead
+        const el = (this.$el as HTMLElement).querySelector('.btc code');
+        const sel = window.getSelection();
+        if (el && sel) { const r = document.createRange(); r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r); }
+        Utils.responseToast((Locale.about as any).copyFailed || "Couldn't copy here: the address is selected, copy it yourself");
+      }
+    },
     openLogs() { Emitter.emit('open-tool', 'logs'); },
     modalClose () {
       modalController.dismiss();
@@ -165,6 +185,19 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.donate { margin-top: var(--s4, 16px); }
+.donate p { margin-bottom: var(--s1, 4px); }
+.btc { display: flex; align-items: center; gap: var(--s2, 8px); flex-wrap: wrap; }
+.btc code {
+  font-size: 12px;
+  letter-spacing: -0.02em;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--app-hairline, rgba(127,127,127,.15));
+  user-select: all;
+  word-break: break-all;
+}
+.btc ion-button { margin-inline-start: -8px; }
 h4 {
   margin-top:0px;
 }
