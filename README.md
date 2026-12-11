@@ -55,6 +55,7 @@
 **Synology**
 * Made for Synology NAS on DSM 7 (for example the DS720+); works with any Transmission 4.0 or 4.1 server
 * Installs and updates itself from Task Scheduler
+* With the [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) package: a sign-in page with HTTPS from your QuickConnect certificate, no sign-in at home, and Transmissionic served from its own copy, so a Transmission update never replaces it
 
 # Install on Synology
 
@@ -118,14 +119,14 @@ Copy the content of the extracted folder into Transmission's `public_html` folde
 
 # Updates
 
-`scripts/webui-updater.sh` checks this repository's latest release and installs it if it's newer. It never asks questions, so it's safe for cron or Synology's Task Scheduler.
+`scripts/webui-updater.sh` checks this repository's latest release and installs it when it differs from the one installed (a rebuilt release too). It never asks questions, so it's safe for cron or Synology's Task Scheduler.
 
 * The first time, it keeps a copy of Transmission's own web UI in `<web folder>.original`. Run it with `--restore` to switch back.
 * `--check` only reports whether an update is available, `--force` reinstalls.
 * A customised `default.json` is kept across updates.
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
-The Web UI also checks GitHub for new releases (at most every 6 hours, sooner to confirm a version it already announced, also while the page stays open; can be turned off in Settings), shows a notification once per version, and puts a dot on the About icon in the header until you update. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (1.2 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
+The Web UI also checks GitHub for new releases (at most every 6 hours, sooner to confirm a version it already announced, also while the page stays open; can be turned off in Settings), shows a notification once per version, and puts a dot on the About icon in the header until you update. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (1.2 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page. Opened through [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist), the page comes from Transmissionist's own copy, which it keeps up to date itself; **Update now** then updates that copy.
 
 # Using it
 
@@ -175,7 +176,7 @@ On a phone:
 
 ## Opening magnet links
 
-The Web UI can open magnet links directly, but browsers only allow this over HTTPS or from localhost ([browser support](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/registerProtocolHandler#browser_compatibility)). For HTTPS you need a reverse proxy, for example [nginx](https://discourse.osmc.tv/t/guide-transmission-web-in-ssl-https-using-nginx-as-a-reverse-proxy/22549). The bookmarklet works without it.
+The Web UI can open magnet links directly, but browsers only allow this over HTTPS or from localhost ([browser support](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/registerProtocolHandler#browser_compatibility)). For HTTPS on a Synology NAS, use [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) (it serves the Web UI over HTTPS with your QuickConnect certificate); elsewhere, a reverse proxy such as [nginx](https://discourse.osmc.tv/t/guide-transmission-web-in-ssl-https-using-nginx-as-a-reverse-proxy/22549). The bookmarklet works without it.
 
 # Configuration
 
@@ -236,13 +237,9 @@ Example:
 
 # VPN
 
-The Web UI only controls Transmission; a VPN has to be set up on the machine Transmission runs on. On a Synology NAS, for example with NordVPN:
+The Web UI only controls Transmission; a VPN has to be set up on the machine Transmission runs on. On a Synology NAS, the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package sends only Transmission's traffic through NordVPN, with a kill switch, and adds the VPN panel to this Web UI (see [NordVPN](#nordvpn) above).
 
-1. In your Nord Account, open **NordVPN → Manual setup → Service credentials** and note the service username and password (they are *not* your Nord login), then download an OpenVPN (UDP) `.ovpn` file for a server.
-2. In DSM, open **Control Panel → Network → Network Interface → Create → Create VPN profile → OpenVPN (via importing a .ovpn file)**, enter the service credentials and import the `.ovpn` file.
-3. Enable **Use default gateway on remote network** and **Reconnect when the VPN connection is lost**, then **Connect**.
-
-This sends all of the NAS's internet traffic through the VPN, not just Transmission's.
+Without it, DSM's own VPN client sends all of the NAS's internet traffic through the VPN, not just Transmission's: in your Nord Account, open **NordVPN → Manual setup → Service credentials** (they are *not* your Nord login) and download an OpenVPN (UDP) `.ovpn` file; then in DSM, **Control Panel → Network → Network Interface → Create → Create VPN profile → OpenVPN (via importing a .ovpn file)**, enable **Use default gateway on remote network** and **Reconnect when the VPN connection is lost**, and **Connect**.
 
 # Changelog
 
@@ -276,7 +273,7 @@ The world map for the peers map is generated by `node tools/make_world_map.mjs` 
 
 Pushing a change to the app to `main` publishes the release automatically through GitHub Actions.
 
-Before a release, check the interface against the design system in [DESIGN.md](DESIGN.md). Both checks open every screen in a browser and fail on anything off-system or misaligned; the server needs at least two torrents:
+`npm run typecheck` and `npm run lint` check the code (the release workflow runs both). Before a release, check the interface against the design system in [DESIGN.md](DESIGN.md). Both checks open every screen in a browser and fail on anything off-system or misaligned; the server needs at least two torrents:
 
 ```
 pip install playwright && playwright install chromium
