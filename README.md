@@ -125,7 +125,7 @@ Copy the content of the extracted folder into Transmission's `public_html` folde
 * A customised `default.json` is kept across updates.
 * It writes `updater.json` next to the Web UI. The **About** page uses it to show that automatic updates are on and when they last ran.
 
-The Web UI also checks GitHub for new releases (at most every 6 hours, also while the page stays open; can be turned off in Settings), shows a notification once per version, and puts a dot on the About icon in the header until you update. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (2.0 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
+The Web UI also checks GitHub for new releases (at most every 6 hours, sooner to confirm a version it already announced, also while the page stays open; can be turned off in Settings), shows a notification once per version, and puts a dot on the About icon in the header until you update. A web page can't write files on the server by itself, so installing is done by the script, or, with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package installed (1.2 or later), by its helper: **About → Update now** (also offered in the update notification) installs the new version on the NAS and reloads the page.
 
 # Using it
 
@@ -246,176 +246,19 @@ This sends all of the NAS's internet traffic through the VPN, not just Transmiss
 
 # Changelog
 
-**2.7.1**
-
-* The VPN panel's health line is now one icon beside Protected (tap it for the checks); only a problem takes a line
-* The VPN and speed panels sit centred on phones
-
-**2.7.0**
-
-* A health line in the VPN panel: everything is fine, or the one thing to fix and where (with NordVPN Transmission 2.6)
-* Sorting & cleanup and RSS feeds ask before unsaved changes are lost however you leave (Esc, Android back, tapping beside them)
-* A 15% smaller first download: built with Vite, dates and durations by the browser itself, tabs swiped with native scrolling, the torrent-file reader loaded when first needed
-* A Package stops log, to find out how a DSM update stops the package
-
-**2.6.0**
-
-* Starts at once on later visits, and opens even when the NAS can't be reached (over https: QuickConnect or your own certificate)
-* Filters as chips under the header on phones; a long press selects; start and stop show at once
-* Search ignores accents and word order and marks what it found; names sort naturally (2 before 10)
-* Shortcuts sheet (`?`); share a magnet link to the app on Android, open .torrent files and magnet links with the installed app
-* Accessibility: zoom allowed, labelled list and buttons, messages read out, high-contrast and forced-colours support
-
-**2.5.2**
-
-* Faster: the list shows about a third sooner, and an idle list does almost no work; a smaller download (the chart loads when first opened)
-* After the phone was away, the whole list is fetched again; folder suggestions and side-menu trackers no longer shrink; label and priority edits no longer blank the list
-* Fixes: Backups could save before its settings had loaded; reconnecting to the same server keeps the selection and a pending Undo; a 32-character hash can be pasted
-
-**2.5.1**
-
-* The tick saves and closes: Settings, Sorting & cleanup, Backups, Server configuration and Server details close once saved (and stay open when a save is refused)
-* Back up now saves a newly typed folder first
-
-**2.5.0**
-
-* Check for leaks in the VPN panel; saved API keys show their last four characters; a low-disk guard and "Removed in the last two weeks" with Put back in Sorting & cleanup (with NordVPN Transmission 2.5)
-* Undo after removing a torrent (when its files stay); pull down to refresh; Paste from clipboard in the Add menu (on https)
-* The list comes back by itself after the NAS was unreachable; settings are kept when you leave the page; a question before unsaved changes are lost
-* Shortcuts work on a Greek keyboard; `Alt` `F` opens Search; touch targets of at least 44 px; readable green and amber text in light mode; one icon style
-* Many fixes: see the release notes
-
-**2.4.1**
-
-* Search and Create a torrent in the Add menu; RSS feeds, Sorting & cleanup and Backups in Settings → On the NAS; Leftover files in Sorting & cleanup; Usage in the statistics panel; Logs on the About page
-* Sorting & cleanup only shows the services that run on the NAS or are set up
-
-**2.4.0**
-
-* With NordVPN Transmission 2.4: Find automatically (Prowlarr, Jackett, Radarr, Sonarr, Jellyfin), torrents the tracker no longer has, stuck downloads, tracker rules, library-aware cleanup, cross-seed, AdGuard DNS
-* Leftover files, Create a torrent, Backups and Logs pages; choose a NordVPN server by measured speed
-* Settings → Torrent rows: what each row shows; a speed graph in torrent details; Home Screen icon shortcuts
-* About as an "i", even header spacing, one icon style, centred dialog buttons, clearer connection errors
-
-**2.3.3**
-
-* About is an "i" in the header, level with the other icons and evenly spaced
-
-**2.3.2**
-
-* Phones: the field you type in stays above the keyboard, in Settings and everywhere else
-
-**2.3.1**
-
-* A dot on the About icon while an update is available; the page checks again every few hours while it stays open
-
-**2.3.0**
-
-* With NordVPN Transmission 2.3: Movies and TV in Search, through Radarr and Sonarr (poster, year, summary; tap to add and search), set up under Sorting & cleanup
-
-**2.2.2**
-
-* Settings and About are icons in the header, next to the light/dark switch, instead of at the bottom of the side menu
-* Fix: the list's search box showed "[object Object]" in English and Greek
-
-**2.2.1**
-
-* Updater: finds the web folder Transmission actually serves, and archives a default web UI that hides Transmissionic
-
-**2.2.0**
-
-* Notifications on this device from the NAS (Settings → This device), and an icon badge with the number of active downloads
-* Web app manifest and icons for the Home Screen
-
-**2.1.0**
-
-* With NordVPN Transmission 2.1: Sorting & cleanup (Jellyfin sorting, pause while streaming, cleanup rules), Search (Prowlarr, Jackett), Usage history, Siri Shortcuts and a widget page
-
-**2.0.3**
-
-* Battery: no polling while the page is in the background; catches up on return
-* Fix: a timer left running 20 times a second after each Add Torrent screen; another that could poll forever
-* Faster filters and selections with thousands of torrents
-
-**2.0.2**
-
-* Phones: swipe right anywhere on the list to open the side menu, swipe left to close it
-
-**2.0.1**
-
-* One logo everywhere: side menu, browser tab and home-screen icon match the About page (and NordVPN Transmission)
-
-**2.0.0**
-
-* Update now: with NordVPN Transmission 2.0, a new version installs on the NAS from the About page or the update notification, and the page reloads into it
-* RSS feeds (side menu → Automation, or the command bar), checked on the NAS even with this page closed: words to look for and to skip, or a regular expression, a download folder and how often to check, with a live preview that follows your rules as you type
-* Bulk changes for a selection: labels (add, remove or replace), priority, top or bottom of the queue
-* Accessibility: readable contrast for links, labels and error text, names for every icon-only button, and icons that screen readers skip as decoration
-* Browser checks on every change (layout, script errors, accessibility) against a real Transmission, on desktop and phone, light and dark
-
-**1.9.6**
-
-* Dialogs: Cancel and OK side by side at the bottom right at a comfortable size on every device (on iPhone they were full-width bars stacked on top of each other)
-* Side menu on phones: its header lines up with the page header, logo level with the header icons
-
-**1.9.5**
-
-* Alignment pass on phone and desktop: titles no longer run into the back button on iPhone, tabs share the width evenly (all five fit on a phone), every row, dropdown, switch, footnote and edge icon sits on the same lines
-
-**1.9.4**
-
-* NordVPN: a Fastest server switch; turn it off to choose a country, which connects to it straight away (and turns the VPN on)
-* NordVPN: Switch server and All settings removed; choosing is all it takes
-* NordVPN: the server's flag, how long you've been connected and how much has gone through the VPN (NordVPN Transmission 1.3.2)
-
-**1.9.3**
-
-* NordVPN controls work with the browser's own Transmission login, and All settings opens already signed in
-* The shield says Protected only when Transmission's own traffic is on the VPN (NordVPN Transmission 1.3.0)
-* VPN switching never gets stuck, and status checks stay calm when the NAS can't be reached
-* Updater: installs in one step, rolls back properly, and keeps the original web interface after `--restore`
-
-**1.9.2**
-
-* Choosing a NordVPN country switches to it straight away ("Switching to …"), no need to press Switch server
-* A note under Port forwarding explains it has no effect while the VPN is on
-
 **1.9.1**
 
-* NordVPN on/off and Switch server work through a login proxy in front of Transmission (the proxy forwards `/vpn/` to the VPN helper)
-* NordVPN switch shows "Connecting…" / "Turning off…" and no longer flips back while the change happens; the country picker always lists NordVPN's countries, named in the interface language
-* Switches in Server settings and elsewhere line up on iPhone and iPad
-* Click the status bar speeds to switch between Mb/s and MB/s
-* Taller, wider box for pasting magnet links
-* Download folder prefilled from Transmission's setting; relative paths caught before they reach Transmission
+The releases are renumbered: this is the first under the new numbers, with everything from before in it.
 
-**1.9.0**
-
-* New logo, and Sort moved into the header
-* Redesigned interface on a lean design system: Manrope font, five text sizes, consistent corners and spacing ([DESIGN.md](DESIGN.md)), with exact alignment throughout
-* Modern dark theme on an OKLCH blue scale, matching light theme, and a light/dark switch with a smooth crossfade
-* Blurred background behind dialogs and menus; new toggles, menus, sort list and floating + button; SVG icons
-* Progress bars coloured by state, with a moving highlight while downloading
-* The sidebar shows only the filters you need; errors stand out in red
-* Torrent list as a floating rounded panel on a quiet canvas, with an Add button in the header (the + button stays on phones)
-* Command bar and full keyboard control; Shift-click range selection; start, stop and remove buttons for a selection
-* Labels (when adding, per torrent, and as a sidebar filter), bandwidth groups, and a tracker health view that can remove failing trackers
-* Peers map in the torrent details
-* Alternative speed days on a week grid; fixes the days being mapped wrongly
-* Tracker names show again on Transmission 4
-* Click the speeds in the status bar to switch between Mb/s and MB/s
-* Download folder prefilled from Transmission's setting when adding or moving torrents; a relative path is caught before it reaches Transmission
-* NordVPN status in the status bar, with controls, for the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package; the updater task also starts that package's helper
-* The port check tests IPv4 and IPv6 separately, applies unsaved port settings first and explains a closed port
-* Piece map in the torrent details, and a live speed graph in the status bar
-* Free disk space shown when adding, with a warning when a torrent won't fit
-* Download directories are remembered per server, and the last one used is pre-filled
-* Update notifications and a Synology-ready [updater script](#updates)
-* More server settings (scripts, deleting .torrent files after adding) and sorting options
-* Transmission 4.1: download in order (per torrent, when adding, or by default) and a choice of µTP/TCP connections
-* Adding `.torrent` files works over plain HTTP; base32 magnet links work; sizes match Transmission
+* A redesigned interface on a lean design system ([DESIGN.md](DESIGN.md)): Manrope font, a modern dark theme and a matching light one, exact alignment on phone and desktop, touch targets of at least 44 px
+* Starts at once on later visits and opens even when the NAS can't be reached; a list of thousands of torrents stays fast and an idle page does almost no work
+* Command bar and full keyboard control, a shortcuts sheet, search that ignores accents and word order, filter chips on phones, long press and Shift-click selection, bulk changes, Undo after removing a torrent
+* Labels, bandwidth groups, tracker health, a peers map, a piece map and speed graphs in the torrent details
+* With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package (1.2): the VPN panel with server choice, speed tests, a leak check and a health icon; RSS feeds, Search (Prowlarr, Jackett, Radarr, Sonarr), Sorting & cleanup, Backups, Logs, Usage, notifications on this device, and Update now
+* Update notifications and a Synology-ready [updater script](#updates); a web UI from the old release numbers is replaced by this one automatically
+* Accessibility: zoom allowed, labelled controls, messages read out, high-contrast and forced-colours support
+* Transmission 4.1: download in order and a choice of µTP/TCP connections
 * Updated Greek translation
-* General bug fixes
 
 # Development
 

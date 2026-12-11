@@ -158,13 +158,16 @@ export const Updates = {
     if (!this.isWebUI() || !UserSettings.state.checkForUpdates) return;
     // What the last check found, until the next one: keeps the dot showing.
     const known = (await Preferences.get({ key: "latestRelease" })).value || "";
-    if (known && !this.state.checked && isNewerVersion(currentVersion(), known)) {
+    const cachedNewer = !!known && isNewerVersion(currentVersion(), known);
+    if (cachedNewer && !this.state.checked) {
       this.state.latest = known;
       this.state.url = `${RELEASES_URL}/tag/${known}`;
       this.state.available = true;
     }
     const last = parseInt((await Preferences.get({ key: "lastUpdateCheck" })).value || "0");
-    if (Date.now() - last < CHECK_INTERVAL) return;
+    // A remembered newer version is confirmed sooner (it may have been
+    // withdrawn, or the releases renumbered), at most every 10 minutes.
+    if (Date.now() - last < (cachedNewer ? 10 * 60 * 1000 : CHECK_INTERVAL)) return;
     if (await this.check()) {
       const notified = (await Preferences.get({ key: "notifiedUpdate" })).value;
       if (notified !== this.state.latest) {

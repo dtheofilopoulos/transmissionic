@@ -110,9 +110,11 @@ export default defineComponent({
       return ok;
     },
     async now() {
-      // A folder typed but not yet saved is saved first.
-      const typed = String(this.cfg.backup_dir || '').trim();
-      if (typed && typed != String(this.saved.backup_dir || '').trim() && !await this.save()) return;
+      // Unsaved changes (a new folder, keys and logins switched on) are
+      // saved first: the backup is made with the saved settings.
+      const changed = ['backup_dir', 'backup_days', 'backup_keep', 'backup_secrets']
+        .some((k) => String(this.cfg[k] ?? '').trim() != String(this.saved[k] ?? '').trim());
+      if (changed && !await this.save()) return;
       this.busy = true;
       try {
         await vpnRequest('/vpn/backups/now', {}, 60000);
