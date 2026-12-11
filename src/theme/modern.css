@@ -2661,6 +2661,9 @@ ion-split-pane.split-pane-visible .filter-chips-bar { display: none; }
 }
 .filter-chips::-webkit-scrollbar { display: none; }
 
+/* The side menu scrolls only up and down */
+ion-menu ion-content::part(scroll) { overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; }
+
 /* Rows that scroll sideways (filter chips, the tabs in details and settings)
    move only sideways: no vertical wobble inside them. */
 .filter-chips, ion-segment.segment-scrollable {

@@ -1,7 +1,7 @@
 <template>
   <ion-app>
     <ion-split-pane contentId="main-content" :disabled="!sharedState.expandMenu">
-      <ion-menu contentId="main-content" type="overlay" menu-id="left" :swipeGesture="privateState.swipeEnabled" v-on:ionDidClose="closeTrackerList()" v-on:ionDidOpen="Utils.pushState()">
+      <ion-menu contentId="main-content" type="overlay" menu-id="left" :swipeGesture="privateState.swipeEnabled && !privateState.menuOpen" v-on:ionDidClose="privateState.menuOpen=false; closeTrackerList()" v-on:ionDidOpen="privateState.menuOpen=true; Utils.pushState()">
 
         <!-- Main menu -->
         <div class="brand">
@@ -224,6 +224,7 @@ export default defineComponent({
         displayTrackerCount: 0,
         fullTrackerList: [] as Record<string, any>[],
         swipeEnabled:true,
+        menuOpen:false,
         trackerListOpened:false,
         connectionStatus:{
           connected:false,
@@ -438,6 +439,7 @@ export default defineComponent({
     Emitter.on('settings', this.openSettingsModal);
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
+    this.swipeToCloseMenu();
     // Keep this device's notification sign-up current (and its worker running)
     setTimeout(() => { refreshPush().catch(() => undefined); }, 4000);
     // Back on screen: catch up straight away instead of waiting for the timer.
@@ -663,6 +665,36 @@ export default defineComponent({
       }, { passive: true });
       main.addEventListener("touchend", () => { track = false; }, { passive: true });
       main.addEventListener("touchcancel", () => { track = false; }, { passive: true });
+    },
+
+    /**
+     * While the side menu is open, Ionic's own drag is off (switched once the
+     * menu is fully open or closed, as Ionic can't change it mid-animation;
+     * it also caught
+     * slanted swipes, so scrolling the menu moved it sideways). The menu
+     * scrolls only up and down, and a clearly sideways swipe left closes it.
+     */
+    swipeToCloseMenu() {
+      const menu = document.querySelector("ion-menu") as HTMLElement | null; // the only one
+      if (!menu) return;
+      let x0 = 0, y0 = 0, t0 = 0, track = false;
+      menu.addEventListener("touchstart", (e: TouchEvent) => {
+        track = e.touches.length === 1 && !document.querySelector("ion-split-pane.split-pane-visible");
+        if (!track) return;
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      }, { passive: true });
+      menu.addEventListener("touchmove", (e: TouchEvent) => {
+        if (!track) return;
+        const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+        if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { track = false; return; } // scrolling the menu
+        if (dx > 12) { track = false; return; } // a swipe right
+        if (-dx > 70 && Math.abs(dy) < -dx * 0.5 && Date.now() - t0 < 800) {
+          track = false;
+          menuController.close("left");
+        }
+      }, { passive: true });
+      menu.addEventListener("touchend", () => { track = false; }, { passive: true });
+      menu.addEventListener("touchcancel", () => { track = false; }, { passive: true });
     },
 
     /** Home Screen icon shortcuts (long-press the icon): ?action=… */
