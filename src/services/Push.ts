@@ -39,14 +39,28 @@ async function tmRequest(path: string, body: Record<string, any>, ms = 15000): P
   }
 }
 
-let tmChecked: Promise<boolean> | null = null;
+let tmKnown: boolean | null = null;
 
-/** Is this page served by Transmissionist, with its notifications? */
-function tmHere(): Promise<boolean> {
-  if (!tmChecked) {
-    tmChecked = tmRequest('', {}, 8000).then((j) => typeof j.key === 'string' && j.from === 'Transmissionist').catch(() => false);
+/** Is this page served by Transmissionist, with its notifications? Only a
+ *  clear answer is kept: a timeout or a signed-out page asks again later. */
+async function tmHere(): Promise<boolean> {
+  if (tmKnown !== null) return tmKnown;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(TM, {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    if (r.status === 401 || r.status === 403 || r.status >= 500) return false;
+    const j = await r.json().catch(() => null);
+    tmKnown = !!(r.ok && j && typeof j.key === 'string' && j.from === 'Transmissionist');
+    return tmKnown;
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(t);
   }
-  return tmChecked;
 }
 
 async function backend(): Promise<'' | 'transmissionist' | 'nordvpn'> {
@@ -93,9 +107,9 @@ function deviceName(): string {
 
 /** Works out what's possible here, and whether this device is signed up. */
 export async function refreshPush(): Promise<void> {
+  Push.from = await backend();
   if (!window.isSecureContext) { Push.state = 'needs-https'; return; }
   if (isIOS() && !standalone()) { Push.state = 'needs-home-screen'; return; }
-  Push.from = await backend();
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !Push.from) {
     Push.state = 'unsupported'; return;
   }
@@ -131,6 +145,11 @@ export async function enablePush(): Promise<void> {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
     const j: any = sub.toJSON();
     await request('/subscribe', { endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, name: deviceName() });
+    // Signed up with Transmissionist: not with the NordVPN helper too, or
+    // every notification would come twice.
+    if (Push.from === 'transmissionist' && vpnHas('push')) {
+      vpnRequest('/vpn/push/unsubscribe', { endpoint: j.endpoint }).catch(() => undefined);
+    }
     Push.state = 'on';
   } catch (e: any) {
     Push.error = e?.message || String(e);
