@@ -251,7 +251,7 @@ The releases are renumbered: this is the first under the new numbers, with every
 * Starts at once on later visits and opens even when the NAS can't be reached; a list of thousands of torrents stays fast and an idle page does almost no work
 * Command bar and full keyboard control, a shortcuts sheet, search that ignores accents and word order, filter chips on phones, long press and Shift-click selection, bulk changes, Undo after removing a torrent
 * Labels, bandwidth groups, tracker health, a peers map, a piece map and speed graphs in the torrent details
-* With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package (1.2): the VPN panel with server choice, speed tests, a leak check and a health icon; RSS feeds, Search (Prowlarr, Jackett, Radarr, Sonarr), Sorting & cleanup, Backups, Logs, Usage, notifications on this device, and Update now
+* With the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package (1.2): the VPN panel with server choice, speed tests, a leak check and a health icon; RSS feeds, Search (Prowlarr, Jackett, Radarr, Sonarr), Sorting & cleanup, Backups, Logs, Usage, notifications on this device, and Update now (with [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist), notifications come from it, finished downloads included, also without NordVPN Transmission)
 * Update notifications and a Synology-ready [updater script](#updates); a web UI from the old release numbers is replaced by this one automatically
 * Accessibility: zoom allowed, labelled controls, messages read out, high-contrast and forced-colours support
 * Transmission 4.1: download in order and a choice of µTP/TCP connections

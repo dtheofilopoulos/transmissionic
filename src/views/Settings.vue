@@ -363,12 +363,13 @@ export default defineComponent({
       ];
     },
     P(): Record<string, string> { return (Locale as any).push || {}; },
-    pushOffered(): boolean { return vpnHas('push') && this.bookmarkletEnabled; },
+    pushOffered(): boolean { return (this.push.from !== '' || vpnHas('push')) && this.bookmarkletEnabled; },
     L(): any { return Locale as any; },
     badgeSupported(): boolean { return 'setAppBadge' in navigator && window.isSecureContext; },
     pushHint(): string {
       const P: any = (Locale as any).push || {};
-      return ({ 'needs-https': P.needsHttps, 'needs-home-screen': P.needsHomeScreen, denied: P.denied, unsupported: P.unsupported, on: P.on, off: P.help } as any)[this.push.state] || '';
+      const help = this.push.from === 'transmissionist' ? (P.helpTm || P.help) : P.help;
+      return ({ 'needs-https': P.needsHttps, 'needs-home-screen': P.needsHomeScreen, denied: P.denied, unsupported: P.unsupported, on: P.on, off: help } as any)[this.push.state] || '';
     },
     bookmarkletEnabled(): boolean {
       return !isPlatform("electron") && !isPlatform("capacitor")

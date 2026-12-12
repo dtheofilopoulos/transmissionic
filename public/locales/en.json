@@ -707,6 +707,7 @@
         "title": "This device",
         "notifications": "Notifications",
         "help": "VPN lost and back, finished downloads, and what RSS and cleanup do, as set in the NordVPN Transmission settings.",
+        "helpTm": "Finished downloads, sent by Transmissionist on the NAS. With NordVPN Transmission, also the VPN lost and back and what RSS and cleanup do, as set in its settings.",
         "on": "On for this device.",
         "needsHttps": "Open the web UI over HTTPS (https://…) to turn these on.",
         "needsHomeScreen": "On iPhone and iPad: add the web UI to the Home Screen (Share → Add to Home Screen) and open it from there.",

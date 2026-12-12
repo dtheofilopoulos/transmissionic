@@ -1,8 +1,10 @@
 /**
  * Notifications and the icon badge on this device (phone or computer).
  *
- * Push messages come from the NordVPN Transmission helper on the NAS (it
- * signs and encrypts them itself). Browsers only allow this on HTTPS pages;
+ * Push messages come from Transmissionist on the NAS when the web UI is
+ * opened through it (finished downloads, and NordVPN Transmission's messages
+ * handed over to it); otherwise from the NordVPN Transmission helper. Both
+ * sign and encrypt them themselves. Browsers only allow this on HTTPS pages;
  * on iPhone, also only in the web UI added to the Home Screen (iOS 16.4+).
  */
 import { reactive } from 'vue';
@@ -14,7 +16,48 @@ export const Push = reactive({
   state: 'off' as PushState,
   busy: false,
   error: '',
+  /** Who sends them: 'transmissionist', 'nordvpn', or '' (neither is there). */
+  from: '' as '' | 'transmissionist' | 'nordvpn',
 });
+
+const TM = '/transmissionist/api/push';
+
+/** A request to Transmissionist's notifications API (same address as this page). */
+async function tmRequest(path: string, body: Record<string, any>, ms = 15000): Promise<any> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(TM + path, {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: ctl.signal,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+let tmChecked: Promise<boolean> | null = null;
+
+/** Is this page served by Transmissionist, with its notifications? */
+function tmHere(): Promise<boolean> {
+  if (!tmChecked) {
+    tmChecked = tmRequest('', {}, 8000).then((j) => typeof j.key === 'string' && j.from === 'Transmissionist').catch(() => false);
+  }
+  return tmChecked;
+}
+
+async function backend(): Promise<'' | 'transmissionist' | 'nordvpn'> {
+  if (await tmHere()) return 'transmissionist';
+  return vpnHas('push') ? 'nordvpn' : '';
+}
+
+/** The notifications API of whichever sends them. */
+function request(path: string, body: Record<string, any>, ms?: number): Promise<any> {
+  return Push.from === 'transmissionist' ? tmRequest(path, body, ms) : vpnRequest('/vpn/push' + path, body, ms);
+}
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (navigator as any).standalone === true;
@@ -52,7 +95,8 @@ function deviceName(): string {
 export async function refreshPush(): Promise<void> {
   if (!window.isSecureContext) { Push.state = 'needs-https'; return; }
   if (isIOS() && !standalone()) { Push.state = 'needs-home-screen'; return; }
-  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !vpnHas('push')) {
+  Push.from = await backend();
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !Push.from) {
     Push.state = 'unsupported'; return;
   }
   if (Notification.permission === 'denied') { Push.state = 'denied'; return; }
@@ -60,7 +104,7 @@ export async function refreshPush(): Promise<void> {
   const sub = reg ? await reg.pushManager.getSubscription() : null;
   if (!sub) { Push.state = 'off'; return; }
   try {
-    const r = await vpnRequest('/vpn/push', { endpoint: sub.endpoint });
+    const r = await request('', { endpoint: sub.endpoint });
     Push.state = r.subscribed ? 'on' : 'off';
   } catch (e) {
     Push.state = 'off';
@@ -75,9 +119,10 @@ export async function enablePush(): Promise<void> {
     if (perm !== 'granted') { Push.state = perm === 'denied' ? 'denied' : 'off'; return; }
     const reg = await worker();
     if (!reg) throw new Error('This browser couldn\'t start notifications.');
-    const { key } = await vpnRequest('/vpn/push', {});
+    if (!Push.from) Push.from = await backend();
+    const { key } = await request('', {});
     let sub = await reg.pushManager.getSubscription();
-    // A subscription made for another key (a reinstalled helper) won't work.
+    // A subscription made for another key (a reinstalled package) won't work.
     if (sub && sub.options && sub.options.applicationServerKey) {
       const had = new Uint8Array(sub.options.applicationServerKey as ArrayBuffer);
       const want = b64ToBytes(key);
@@ -85,7 +130,7 @@ export async function enablePush(): Promise<void> {
     }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
     const j: any = sub.toJSON();
-    await vpnRequest('/vpn/push/subscribe', { endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, name: deviceName() });
+    await request('/subscribe', { endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, name: deviceName() });
     Push.state = 'on';
   } catch (e: any) {
     Push.error = e?.message || String(e);
@@ -100,7 +145,7 @@ export async function disablePush(): Promise<void> {
     const reg = await worker();
     const sub = reg ? await reg.pushManager.getSubscription() : null;
     if (sub) {
-      await vpnRequest('/vpn/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => undefined);
+      await request('/unsubscribe', { endpoint: sub.endpoint }).catch(() => undefined);
       await sub.unsubscribe();
     }
     Push.state = 'off';
@@ -115,7 +160,7 @@ export async function testPush(): Promise<void> {
   const reg = await worker();
   const sub = reg ? await reg.pushManager.getSubscription() : null;
   if (!sub) throw new Error('Notifications aren\'t on for this device.');
-  await vpnRequest('/vpn/push/test', { endpoint: sub.endpoint }, 30000);
+  await request('/test', { endpoint: sub.endpoint }, 30000);
 }
 
 // --- icon badge ----------------------------------------------------------------
