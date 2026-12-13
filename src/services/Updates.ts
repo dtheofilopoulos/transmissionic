@@ -9,6 +9,8 @@
  *
  * With the NordVPN Transmission package installed, its helper (which runs as
  * root on the NAS) can also install an update on request: "Update now".
+ * Opened through Transmissionist, "Update now" updates Transmissionist's own
+ * copy instead (it answers /vpn/webui itself).
  */
 import { reactive } from 'vue';
 import { isPlatform } from '@ionic/vue';
@@ -16,6 +18,23 @@ import { Preferences } from '@capacitor/preferences';
 import { UserSettings } from './UserSettings';
 import { Locale } from './Locale';
 import { vpnHas, vpnRequest } from './Vpn';
+import { Push } from './Push';
+
+/** Opened through Transmissionist: it keeps its own copy of the web UI and
+ *  answers /vpn/webui itself, on this page's own address. */
+function viaTransmissionist(): boolean {
+  return Push.from === 'transmissionist';
+}
+
+async function webuiRequest(path: string, body?: Record<string, any>): Promise<any> {
+  if (!viaTransmissionist()) return vpnRequest(path, body);
+  const r = await fetch(path, body === undefined
+    ? { cache: 'no-store', credentials: 'same-origin' }
+    : { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+  return j;
+}
 
 export const GITHUB_REPO = process.env.GITHUB_REPO || "dtheofilopoulos/Transmissionic";
 export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
@@ -57,7 +76,7 @@ export const Updates = {
 
   /** Whether this NAS can install the update itself. */
   canInstall(): boolean {
-    return this.isWebUI() && vpnHas("webui-update");
+    return this.isWebUI() && (vpnHas("webui-update") || viaTransmissionist());
   },
 
   /** Installs the latest release on the NAS, then reloads the page. */
@@ -67,13 +86,13 @@ export const Updates = {
     this.state.installError = "";
     this.state.installStep = "checking";
     try {
-      await vpnRequest("/vpn/webui/update", {});
+      await webuiRequest("/vpn/webui/update", {});
       const until = Date.now() + 5 * 60 * 1000;
       for (;;) {
         await new Promise((r) => setTimeout(r, 1500));
         let st: any;
         try {
-          st = await vpnRequest("/vpn/webui");
+          st = await webuiRequest("/vpn/webui");
         } catch (e) {
           if (Date.now() > until) throw e;
           continue; // a slow answer while unpacking: ask again
