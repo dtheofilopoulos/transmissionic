@@ -23,7 +23,7 @@ import { Push } from './Push';
 /** Opened through Transmissionist: it keeps its own copy of the web UI and
  *  answers /vpn/webui itself, on this page's own address. */
 function viaTransmissionist(): boolean {
-  return Push.from === 'transmissionist';
+  return Push.from === 'transmissionist' && Push.tmWebUI;
 }
 
 async function webuiRequest(path: string, body?: Record<string, any>): Promise<any> {

@@ -18,6 +18,8 @@ export const Push = reactive({
   error: '',
   /** Who sends them: 'transmissionist', 'nordvpn', or '' (neither is there). */
   from: '' as '' | 'transmissionist' | 'nordvpn',
+  /** Transmissionist serves its own copy of the web UI (and can update it). */
+  tmWebUI: false,
 });
 
 const TM = '/transmissionist/api/push';
@@ -55,6 +57,7 @@ async function tmHere(): Promise<boolean> {
     if (r.status === 401 || r.status === 403 || r.status >= 500) return false;
     const j = await r.json().catch(() => null);
     tmKnown = !!(r.ok && j && typeof j.key === 'string' && j.from === 'Transmissionist');
+    Push.tmWebUI = tmKnown && j.webui === true;
     return tmKnown;
   } catch (e) {
     return false;
