@@ -73,10 +73,42 @@ async function fromCacheFirst(event, url) {
   return res;
 }
 
+/** The page from the server. A connection that fails at once (iPhone reusing
+ *  one the NAS has just closed, a moment without signal) is tried again. */
+async function fromServer(event) {
+  const req = event.request;
+  try {
+    const pre = await event.preloadResponse;
+    if (pre) return pre;
+  } catch (e) { /* asked again below */ }
+  try {
+    return await fetch(req);
+  } catch (e) {
+    await new Promise((r) => setTimeout(r, 700));
+    return fetch(req);
+  }
+}
+
+/** Shown when the NAS can't be reached and no copy of the app is kept yet:
+ *  better than the browser's own error. */
+function unreachable() {
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    + '<meta name="color-scheme" content="light dark"><title>Transmissionic</title>'
+    + '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,-apple-system,sans-serif;'
+    + 'background:#f6f7fb;color:#0f172a;text-align:center;padding:24px;box-sizing:border-box}'
+    + '@media (prefers-color-scheme:dark){body{background:#0a1224;color:#eff4fc}p{color:#9da8be}}'
+    + 'h1{font-size:20px;margin:0 0 8px}p{color:#5f6e84;margin:0 0 20px}'
+    + 'button{font:inherit;font-weight:600;border:0;border-radius:10px;height:44px;padding:0 20px;background:#4363ee;color:#fff}</style></head>'
+    + '<body><div><h1>Can\'t reach the NAS</h1><p>Check the connection, then try again.</p>'
+    + '<button onclick="location.reload()">Try again</button></div></body></html>';
+  return new Response(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
 async function page(event) {
   const req = event.request;
   try {
-    const res = (await event.preloadResponse) || await fetch(req);
+    const res = await fromServer(event);
     try {
       const type = res.headers.get('content-type') || '';
       if (keepable(res) && type.includes('text/html')) {
@@ -91,7 +123,7 @@ async function page(event) {
     return res;
   } catch (e) {
     // Offline: the app itself opens (it says the NAS can't be reached); any
-    // other page under it is left to fail as it would.
+    // other page under it gets a short "can't reach the NAS" page.
     const rel = new URL(req.url).pathname.slice(scopePath().length);
     if (rel === '' || rel === 'index.html') {
       try {
@@ -99,7 +131,7 @@ async function page(event) {
         if (shell) return shell;
       } catch (e2) { /* nothing kept */ }
     }
-    throw e;
+    return unreachable();
   }
 }
 
