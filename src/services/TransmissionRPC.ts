@@ -477,7 +477,18 @@ class TRPC {
     return this.rpcCall("torrent-add", args);
   }
 
+  /** A torrent's hash by its number (set by the app from the list). */
+  hashOf: (id: number) => string | undefined = () => undefined;
+
   async rpcCall(method: string, args: Record<string, any> = {}, retry=true, ignoreError=false) {
+    // Torrents are named by their hash, not their number, in anything that
+    // changes them: the numbers change when Transmission restarts, so a
+    // change made from a list shown before that (the saved one, or waiting
+    // offline) still reaches the right torrent.
+    if (method.startsWith('torrent-') && method !== 'torrent-get' && method !== 'torrent-add' && Array.isArray(args.ids)) {
+      const hashes = args.ids.map((id: any) => typeof id === 'number' ? this.hashOf(id) : id);
+      if (hashes.every((h: any) => typeof h === 'string' && h)) args = { ...args, ids: hashes };
+    }
     try {
       return await this.rpcCallNow(method, args, retry, ignoreError);
     } catch (e: any) {
@@ -490,6 +501,9 @@ class TRPC {
       throw e;
     }
   }
+
+  /** Drops what waits (signed out: not sent as someone else). */
+  clearQueue() { try { localStorage.removeItem(this.queueKey()); } catch (e) { /* nothing kept */ } }
 
   /** What waits to be sent (kept on this device, per server address). */
   queueKey(): string { return 'transmissionic.queue.' + this.getRequestUrl(); }
@@ -509,13 +523,14 @@ class TRPC {
   /** Sends what waited, oldest first; returns how many went. */
   async flushQueue(): Promise<number> {
     if (flushing) return 0;
-    const q = this.queued();
-    if (q.length === 0) return 0;
+    if (this.queued().length === 0) return 0;
     flushing = true;
     let sent = 0;
     try {
-      while (q.length) {
-        const item = q[0];
+      for (;;) {
+        // Read afresh each time: something may have been added meanwhile.
+        const item = this.queued()[0];
+        if (!item) break;
         // Older than a week: dropped (the moment for it has passed).
         if (Date.now() - item.at < 7 * 864e5) {
           try { await this.rpcCallNow(item.method, item.args); sent++; }
@@ -524,7 +539,9 @@ class TRPC {
             // Refused (the torrent is gone, a bad link): not tried again.
           }
         }
-        q.shift();
+        const q = this.queued();
+        const i = q.findIndex((x) => x.at === item.at && x.method === item.method);
+        if (i >= 0) q.splice(i, 1);
         try { localStorage.setItem(this.queueKey(), JSON.stringify(q)); } catch (e) { /* kept as it was */ }
       }
     } finally { flushing = false; }

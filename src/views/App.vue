@@ -193,8 +193,8 @@ let liveMissed = false; // live changes that came during a load
 let shortWarned = false; // "won't fit" told once per opening
 
 // The list as last seen, kept on this device so the app opens with it at
-// once (and shows it while the NAS can't be reached). Saved at most every
-// 20 seconds and when the app goes to the background.
+// once (and shows it while the NAS can't be reached). Saved at most once a
+// minute and when the app goes to the background.
 const SNAP = (server: number) => 'transmissionic.snapshot.' + location.origin + '.' + server;
 let snapTimer: ReturnType<typeof setTimeout> | undefined;
 let snapGet: (() => { server: number, list: any[] }) | null = null;
@@ -207,10 +207,13 @@ function saveSnapshot() {
 }
 function queueSnapshot(get: () => { server: number, list: any[] }) {
   snapGet = get;
-  if (!snapTimer) snapTimer = setTimeout(saveSnapshot, 20000);
+  if (!snapTimer) snapTimer = setTimeout(saveSnapshot, 60000);
 }
 function loadSnapshot(server: number): any[] {
   try { const s = JSON.parse(localStorage.getItem(SNAP(server)) || 'null'); return s && Array.isArray(s.list) ? s.list : []; } catch (e) { return []; }
+}
+function dropSnapshot(server: number) {
+  try { localStorage.removeItem(SNAP(server)); } catch (e) { /* nothing kept */ }
 }
 function snapshotAt(server: number): number {
   try { const s = JSON.parse(localStorage.getItem(SNAP(server)) || 'null'); return (s && s.at) || 0; } catch (e) { return 0; }
@@ -457,6 +460,11 @@ export default defineComponent({
     Utils.customScrollbar(this.$refs.navigation);
     Utils.customScrollbar(this.$refs.trackers);
     
+    // Torrents named by hash in changes (see TransmissionRPC.rpcCall).
+    TransmissionRPC.hashOf = (id: number) => {
+      const t = (this.privateState.torrentList as any[]).find((x) => x.id === id);
+      return t ? t.hashString : undefined;
+    };
     Emitter.on('refresh', (clean: any) => { this.refresh(clean); });
     // Offline: what was started, stopped or added waits, and goes when the NAS answers.
     Emitter.on('queued', () => {
@@ -592,6 +600,12 @@ export default defineComponent({
           // A load is under way: asked again for what changed once it's back
           // (its answer could be older than these rows).
           if(pollBusy) { liveMissed = true; return; }
+          // Showing a list that isn't current (or after an error): the whole
+          // list first, which also sends what waited offline.
+          if(this.privateState.connectionStatus.offlineSince || this.privateState.connectionStatus.error) {
+            this.getTorrents(false, false);
+            return;
+          }
           this.privateState.connectionStatus.error="";
           this.privateState.connectionStatus.connected=true;
           this.parseTorrentListResponse(c as any, false, true);
@@ -849,6 +863,7 @@ export default defineComponent({
     },
 
     selectServer(serverId=0) {
+      Live.stop(); // the old server's stream: started again once this one answers
       // Reconnecting to the same server (after it couldn't be reached) keeps
       // the selection and a removal still waiting for Undo.
       const other = Number(UserSettings.state.selectedServer) !== Number(serverId) || this.privateState.serverList.length == 0;
@@ -915,9 +930,18 @@ export default defineComponent({
           .catch((error) => {
             if(error.message){
               this.privateState.connectionStatus.error=error.message;
+              // Signed out or refused: nothing of the list is kept or shown,
+              // and what waited isn't sent.
+              if(/401|403|Authentication/.test(error.message)){
+                this.privateState.torrentList=[];
+                this.privateState.connectionStatus.connected=false;
+                this.privateState.connectionStatus.offlineSince=0;
+                dropSnapshot(Number(this.privateState.selectedServer) || 0);
+                TransmissionRPC.clearQueue();
+              }
               // A list to show (the last one seen): it stays, marked as
               // not current, instead of the "can't connect" page.
-              if(this.privateState.torrentList.length>0){
+              else if(this.privateState.torrentList.length>0){
                 this.privateState.connectionStatus.connected=true;
                 if(!this.privateState.connectionStatus.offlineSince) this.privateState.connectionStatus.offlineSince = lastListAt || Date.now();
               } else {
