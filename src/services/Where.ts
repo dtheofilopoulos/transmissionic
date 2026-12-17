@@ -97,11 +97,15 @@ export const Where = {
       if (!r.ok) return;
       const a = await r.json() as Addresses;
       if (a && (valid(a.home) || valid(a.away))) {
-        localStorage.setItem(KEY, JSON.stringify({ home: a.home || '', away: a.away || '' }));
+        // A missing one (the NAS couldn't look up the home's public address
+        // just then) keeps the one known before.
+        const before = saved() || {};
+        const kept = { home: valid(a.home) ? a.home : (before.home || ''), away: valid(a.away) ? a.away : (before.away || '') };
+        localStorage.setItem(KEY, JSON.stringify(kept));
         // The service worker waits less for the home address (see sw.js).
-        const home = valid(a.home), away = valid(a.away);
+        const home = valid(kept.home), away = valid(kept.away);
         const where = home && location.origin === home.origin ? 'home' : away && location.origin === away.origin ? 'away' : 'other';
-        navigator.serviceWorker?.controller?.postMessage({ where });
+        navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ where })).catch(() => undefined);
       }
     } catch (e) { /* not Transmissionist, or offline */ }
   },
@@ -124,7 +128,10 @@ export const Where = {
       if (!(await answers(home, 2500)) && await answers(away, 6000)) go(away);
       return;
     }
-    // Away, or on an away name from before the home's address changed.
+    // Away, or on an away name from before the home's address changed
+    // (another address altogether, such as your own domain, is left alone).
+    const qc = home.hostname.split('.').slice(1).join('.');
+    if (location.origin !== away.origin && !(qc.endsWith('.direct.quickconnect.to') && location.hostname.endsWith('.' + qc))) return;
     if (await answers(home, 1500)) { go(home); return; }
     if (location.origin !== away.origin && !(await answers(new URL(location.href), 2500)) && await answers(away, 6000)) go(away);
   },
