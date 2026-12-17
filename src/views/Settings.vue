@@ -87,6 +87,14 @@
         </div>
       </ion-list>
 
+      <!-- Home and away: the NAS's own address at home, QuickConnect away -->
+      <ion-list v-if="whereKnown">
+        <ion-item>
+          <ion-label class="ion-text-wrap">{{ L.where?.title || 'Switch between home and away' }}<p>{{ L.where?.help || 'At home the app opens on the NAS\u2019s own address; away, on your QuickConnect address. Each keeps its own settings and notifications.' }}</p></ion-label>
+          <ion-toggle slot="end" v-model="whereOn" :aria-label="L.where?.title || 'Switch between home and away'"></ion-toggle>
+        </ion-item>
+      </ion-list>
+
       <!-- This device: notifications from the NAS and the app icon's badge -->
       <ion-list v-if="pushOffered">
         <ion-list-header>
@@ -288,6 +296,7 @@ import { FileHandler } from '../services/FileHandler';
 import { Push, refreshPush, enablePush, disablePush, testPush, setBadge } from '../services/Push';
 import { vpnHas } from '../services/Vpn';
 import { Emitter } from '../services/Emitter';
+import { Where } from '../services/Where';
 
 declare global {
   interface Window {
@@ -328,7 +337,9 @@ export default defineComponent({
     return {
       sharedState: UserSettings.state,
       privateState: {},
-      push: Push
+      push: Push,
+      whereKnown: Where.known(),
+      whereOn: Where.enabled()
     }
   },
   components: { 
@@ -398,6 +409,7 @@ export default defineComponent({
     refreshPush().catch(() => undefined);
   },
   watch: {
+    whereOn(on: boolean) { Where.setEnabled(on); },
     'sharedState.iconBadge'(on: boolean) { if (!on) setBadge(0); },
   },
   methods: {

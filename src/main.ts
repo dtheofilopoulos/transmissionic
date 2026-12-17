@@ -12,6 +12,7 @@ import { defineCustomElements } from '@ionic/pwa-elements/loader';
 import { FileHandler } from "./services/FileHandler";
 import { Shortcuts } from "./services/Shortcuts";
 import { Utils } from "./services/Utils";
+import { Where } from "./services/Where";
 
 /* Core CSS required for Ionic components to work properly */
 import '@ionic/vue/css/core.css';
@@ -67,6 +68,9 @@ Utils.backButtonHandle();
 router.isReady().then(() => {
   app.mount('#app');
   watchKeyboard();
+  // Home or away: the address that suits where the device is (in the
+  // background, so the first screen isn't held up).
+  Where.check().finally(() => Where.refresh());
 });
 
 // The service worker (notifications, and the cache that makes later starts
