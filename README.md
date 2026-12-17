@@ -55,7 +55,7 @@
 **Synology**
 * Made for Synology NAS on DSM 7 (for example the DS720+); works with any Transmission 4.0 or 4.1 server
 * Installs and updates itself from Task Scheduler
-* With the [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) package: a sign-in page with HTTPS from your QuickConnect certificate, no sign-in at home, and Transmissionic served from its own copy, so a Transmission update never replaces it
+* With the [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) package: a sign-in page with HTTPS from your QuickConnect certificate, no sign-in at home, and Transmissionic served from its own copy, so a Transmission update never replaces it; and home and away: the app opens on the NAS's own address at home and on your public address away (your Synology DDNS name when you have one with a certificate), moving between them by itself (Settings → Switch between home and away)
 
 # Install on Synology
 
