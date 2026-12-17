@@ -130,6 +130,26 @@ detect_webui_dir() {
     found_webui_dirs | head -n 1
 }
 
+# DSM 7 doesn't let packages run anything as root. This task already runs as
+# root, so it keeps the VPN package's helper installed as a boot service.
+NORDVPN_PKG=/var/packages/NordVPNTransmission
+nordvpn_helper() {
+    [ "$(id -u)" = 0 ] || return 0
+    if [ -f "$NORDVPN_PKG/target/bin/root-helper.sh" ]; then
+        sh "$NORDVPN_PKG/target/bin/root-helper.sh" || log "NordVPN helper setup failed"
+    elif [ ! -f "$NORDVPN_PKG/INFO" ] && [ -f /etc/systemd/system/nordvpnd.service ]; then
+        # The package was removed (not just being upgraded): remove its boot
+        # service too.
+        systemctl disable --now nordvpnd >/dev/null 2>&1 || true
+        rm -f /etc/systemd/system/nordvpnd.service
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        log "NordVPN helper removed"
+    fi
+}
+
+# First, so it runs even when Transmission's web folder isn't found below.
+case "$MODE" in --check|--restore) ;; *) nordvpn_helper ;; esac
+
 TR_PID="$(tr_pid)"
 [ -n "${WEBUI_DIR:-}${TRANSMISSION_WEB_HOME:-}" ] || archive_stray_webui
 WEBUI_DIR="$(detect_webui_dir)"
@@ -177,23 +197,6 @@ EOF
 }
 
 # --- NordVPN Transmission (optional) -----------------------------------------
-# DSM 7 doesn't let packages run anything as root. This task already runs as
-# root, so it keeps the VPN package's helper installed as a boot service.
-NORDVPN_PKG=/var/packages/NordVPNTransmission
-nordvpn_helper() {
-    [ "$(id -u)" = 0 ] || return 0
-    if [ -f "$NORDVPN_PKG/target/bin/root-helper.sh" ]; then
-        sh "$NORDVPN_PKG/target/bin/root-helper.sh" || log "NordVPN helper setup failed"
-    elif [ ! -f "$NORDVPN_PKG/INFO" ] && [ -f /etc/systemd/system/nordvpnd.service ]; then
-        # The package was removed (not just being upgraded): remove its boot
-        # service too.
-        systemctl disable --now nordvpnd >/dev/null 2>&1 || true
-        rm -f /etc/systemd/system/nordvpnd.service
-        systemctl daemon-reload >/dev/null 2>&1 || true
-        log "NordVPN helper removed"
-    fi
-}
-
 KEEP_ORIGINAL="${WEBUI_DIR}.keep-original"
 
 # --- Restore -----------------------------------------------------------------
@@ -206,10 +209,6 @@ if [ "$MODE" = "--restore" ]; then
     : > "$KEEP_ORIGINAL"
     log "Original web UI restored in $WEBUI_DIR (Transmissionic kept in ${WEBUI_DIR}.transmissionic). Scheduled runs leave it alone; run with --force to install Transmissionic again."
     exit 0
-fi
-
-if [ "$MODE" != "--check" ]; then
-    nordvpn_helper
 fi
 
 if [ -f "$KEEP_ORIGINAL" ]; then
@@ -284,12 +283,13 @@ if [ ! -d "$BACKUP_DIR" ] && ! grep -qi transmissionic "$WEBUI_DIR/index.html" 2
 fi
 
 # Keep a customised default.json (server list / default settings)
-if [ -f "$WEBUI_DIR/default.json" ] && [ "$(tr -d ' \r\n' < "$WEBUI_DIR/default.json")" != "{}" ]; then
+# (a plain file only, never what a link points at: this runs as root)
+if [ -f "$WEBUI_DIR/default.json" ] && [ ! -L "$WEBUI_DIR/default.json" ] && [ "$(tr -d ' \r\n' < "$WEBUI_DIR/default.json")" != "{}" ]; then
     cp "$WEBUI_DIR/default.json" "$TMP/new/default.json"
 fi
 
 # The VPN package's status file, so the VPN shield shows straight away
-if [ -f "$WEBUI_DIR/vpn.json" ]; then cp -p "$WEBUI_DIR/vpn.json" "$TMP/new/vpn.json" 2>/dev/null || true; fi
+if [ -f "$WEBUI_DIR/vpn.json" ] && [ ! -L "$WEBUI_DIR/vpn.json" ]; then cp -p "$WEBUI_DIR/vpn.json" "$TMP/new/vpn.json" 2>/dev/null || true; fi
 
 # Same owner and permissions as the current folder
 OWNER="$(stat -c '%u:%g' "$WEBUI_DIR" 2>/dev/null || echo '')"

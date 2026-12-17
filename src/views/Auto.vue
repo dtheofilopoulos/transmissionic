@@ -520,6 +520,14 @@ export default defineComponent({
           ...this.cfg,
           sort: this.cfg.sort.filter((r: any) => r.label || r.folder),
           cleanup: this.cfg.cleanup.map((r: any) => ({ ...r, ratio: Number(r.ratio) || 0, days: Number(r.days) || 0 })),
+          // A cleared box is "" and a decimal stays one: whole numbers where
+          // the NAS expects them, or the save would be refused.
+          tracker_rules: (this.cfg.tracker_rules || []).map((r: any) => ({
+            ...r,
+            ratio: Math.max(0, Number(r.ratio) || 0),
+            idle_mins: Math.max(0, Math.round(Number(r.idle_mins) || 0)),
+            up_kbps: Math.max(0, Math.round(Number(r.up_kbps) || 0)),
+          })),
         };
         const body: any = { config };
         if (this.jellyKey) body.jellyfin_key = this.jellyKey;

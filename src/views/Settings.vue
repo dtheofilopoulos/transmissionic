@@ -395,7 +395,7 @@ export default defineComponent({
   },
   mounted() {
     Utils.customScrollbar(this.$refs.content);
-    refreshPush();
+    refreshPush().catch(() => undefined);
   },
   watch: {
     'sharedState.iconBadge'(on: boolean) { if (!on) setBadge(0); },
