@@ -873,6 +873,19 @@ ion-popover.stats-popover {
   ion-popover.vpn-popover::part(content),
   ion-popover.stats-popover::part(content) {
     left: calc((100vw - var(--width)) / 2) !important;
+    /* Rest on the bottom toolbar and never run past it or the top of the
+       screen: a tall panel scrolls inside instead (Safari doesn't always
+       keep Ionic's own placement within the screen) */
+    top: auto !important;
+    bottom: calc(56px + var(--ion-safe-area-bottom, 0px)) !important;
+    max-height: calc(100dvh - 56px - 72px - var(--ion-safe-area-top, 0px) - var(--ion-safe-area-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    transform-origin: 50% 100% !important;
+  }
+  ion-popover.vpn-popover::part(arrow),
+  ion-popover.stats-popover::part(arrow) {
+    display: none;
   }
 }
 

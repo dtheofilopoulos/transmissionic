@@ -336,6 +336,9 @@ export default defineComponent({
   text-overflow: ellipsis;
 }
 .pill {
+  /* Its full width when it fits (Safari cut "Protected" short otherwise) */
+  flex: 0 0 auto;
+  max-width: 100%;
   min-width: 0;
   display: inline-flex;
   align-items: center;
