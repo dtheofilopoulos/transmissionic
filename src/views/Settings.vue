@@ -95,7 +95,7 @@
       <!-- Home and away: the NAS's own address at home, QuickConnect away -->
       <ion-list v-if="whereKnown">
         <ion-item>
-          <ion-label class="ion-text-wrap">{{ L.where?.title || 'Switch between home and away' }}<p>{{ L.where?.help || 'At home the app opens on the NAS\u2019s own address; away, on your QuickConnect address. Each keeps its own settings and notifications.' }}</p></ion-label>
+          <ion-label class="ion-text-wrap">{{ L.where?.title || 'Switch between home and away' }}<p>{{ L.where?.help || 'When the address the app was opened on doesn\u2019t answer, it moves to the other one: the NAS\u2019s own address at home, your public address away. Each keeps its own settings and notifications.' }}</p></ion-label>
           <ion-toggle slot="end" v-model="whereOn" :aria-label="L.where?.title || 'Switch between home and away'"></ion-toggle>
         </ion-item>
       </ion-list>

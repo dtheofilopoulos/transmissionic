@@ -6,6 +6,10 @@
 //     (91-138-130-157.<ID>.direct.quickconnect.to). It changes whenever the
 //     provider gives the home a new address.
 //
+// The app stays on the address it was opened on while that one answers (a
+// move is another site to the phone: outside the full-screen app). Only when
+// it doesn't answer does it move to the other one.
+//
 // Transmissionist says which ones they are (/transmissionist/api/addresses),
 // and the app asks again at each start and whenever it comes back, so it
 // learns a new away name whenever it reaches the NAS. They're kept here, so
@@ -123,16 +127,12 @@ export const Where = {
     const a = saved();
     const home = valid(a?.home), away = valid(a?.away);
     if (!home || !away || home.origin === away.origin) return;
-    if (location.origin === home.origin) {
-      // Opened at home but the page came from the kept copy: away now?
-      if (!(await answers(home, 2500)) && await answers(away, 6000)) go(away);
-      return;
-    }
-    // Away, or on an away name from before the home's address changed
-    // (another address altogether, such as your own domain, is left alone).
-    const qc = home.hostname.split('.').slice(1).join('.');
-    if (location.origin !== away.origin && !(qc.endsWith('.direct.quickconnect.to') && location.hostname.endsWith('.' + qc))) return;
-    if (await answers(home, 1500)) { go(home); return; }
-    if (location.origin !== away.origin && !(await answers(new URL(location.href), 2500)) && await answers(away, 6000)) go(away);
+    // The address in use answers: it stays. Each move is another site to
+    // the phone (shown outside the full-screen app, with its own sign-in),
+    // so the app moves only when it has to.
+    if (await answers(new URL(location.href), 2500)) return;
+    // It doesn't (the page came from the kept copy): home, then away.
+    if (location.origin !== home.origin && await answers(home, 1500)) { go(home); return; }
+    if (location.origin !== away.origin && await answers(away, 6000)) go(away);
   },
 };
