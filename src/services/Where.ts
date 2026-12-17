@@ -1,16 +1,20 @@
 // Home and away: with Transmissionist, the web UI has two addresses.
 //
-//   - home: the NAS's own address on the home network (with Synology's
-//     HTTPS name for it when the QuickConnect certificate names it);
-//   - away: <QuickConnect ID>.direct.quickconnect.to.
+//   - home: the NAS's own address on the home network, by Synology's HTTPS
+//     name for it (10-27-27-100.<QuickConnect ID>.direct.quickconnect.to);
+//   - away: the home's public address, by the same kind of name
+//     (91-138-130-157.<ID>.direct.quickconnect.to). It changes whenever the
+//     provider gives the home a new address.
 //
-// Transmissionist says which ones they are (/transmissionist/api/addresses).
-// They're kept here, so even a copy of the app opened without the NAS knows
-// them. At each start the app checks, in the background, whether the other
+// Transmissionist says which ones they are (/transmissionist/api/addresses),
+// and the app asks again at each start and whenever it comes back, so it
+// learns a new away name whenever it reaches the NAS. They're kept here, so
+// even a copy of the app opened without the NAS knows them. At each start
+// (and on coming back) the app checks, in the background, whether another
 // address suits where the device is now, and moves there:
-//   - opened on the away address and the NAS answers at home: home;
-//   - opened on the home address and the NAS doesn't answer there, but does
-//     away: away.
+//   - the NAS answers at home: home;
+//   - otherwise, when it doesn't answer here but does at the away address:
+//     away (also from an away name the home no longer has).
 
 interface Addresses { home?: string; away?: string }
 
@@ -81,9 +85,9 @@ export const Where = {
     let hiddenAt = 0;
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (hiddenAt && Date.now() - hiddenAt > 30000) Where.check().catch(() => undefined);
+      if (hiddenAt && Date.now() - hiddenAt > 30000) Where.check().finally(() => Where.refresh());
     });
-    window.addEventListener('online', () => { Where.check().catch(() => undefined); });
+    window.addEventListener('online', () => { Where.check().finally(() => Where.refresh()); });
   },
 
   /** Ask Transmissionist for the addresses and keep them. */
@@ -94,6 +98,10 @@ export const Where = {
       const a = await r.json() as Addresses;
       if (a && (valid(a.home) || valid(a.away))) {
         localStorage.setItem(KEY, JSON.stringify({ home: a.home || '', away: a.away || '' }));
+        // The service worker waits less for the home address (see sw.js).
+        const home = valid(a.home), away = valid(a.away);
+        const where = home && location.origin === home.origin ? 'home' : away && location.origin === away.origin ? 'away' : 'other';
+        navigator.serviceWorker?.controller?.postMessage({ where });
       }
     } catch (e) { /* not Transmissionist, or offline */ }
   },
@@ -111,11 +119,13 @@ export const Where = {
     const a = saved();
     const home = valid(a?.home), away = valid(a?.away);
     if (!home || !away || home.origin === away.origin) return;
-    if (location.origin === away.origin) {
-      if (await answers(home, 1500)) go(home);
-    } else if (location.origin === home.origin) {
+    if (location.origin === home.origin) {
       // Opened at home but the page came from the kept copy: away now?
       if (!(await answers(home, 2500)) && await answers(away, 6000)) go(away);
+      return;
     }
+    // Away, or on an away name from before the home's address changed.
+    if (await answers(home, 1500)) { go(home); return; }
+    if (location.origin !== away.origin && !(await answers(new URL(location.href), 2500)) && await answers(away, 6000)) go(away);
   },
 };

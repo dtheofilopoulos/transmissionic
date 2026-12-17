@@ -75,7 +75,7 @@ async function fromCacheFirst(event, url) {
 
 /** The page from the server. A connection that fails at once (iPhone reusing
  *  one the NAS has just closed, a moment without signal) is tried again. */
-async function fromServer(event) {
+async function fromServer(event, wait) {
   const req = event.request;
   const start = Date.now();
   const attempt = async () => {
@@ -91,9 +91,11 @@ async function fromServer(event) {
       return fetch(req);
     }
   };
-  // No answer at all (packets lost): the kept copy after 10 seconds.
+  // No answer at all (packets lost): the kept copy after 10 seconds, or 3.5
+  // on the NAS's home address (at home it answers at once; no answer there
+  // means away, and the app then moves to the away address).
   let timer;
-  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout')), 10000); });
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('timeout')), wait || 10000); });
   try {
     return await Promise.race([attempt(), late]);
   } finally {
@@ -118,23 +120,37 @@ function unreachable() {
     // the app both and the NAS answers there.
     + '<script>(function(){try{'
     + 'if(localStorage.getItem("transmissionist.addresses.off")==="1")return;'
-    + 'var a=JSON.parse(localStorage.getItem("transmissionist.addresses")||"null");if(!a||!a.home||!a.away)return;'
-    + 'var h=new URL(a.home),w=new URL(a.away);if(h.origin===w.origin)return;'
-    + 'if(location.origin===w.origin){var x=h;h=w;w=x}else if(location.origin!==h.origin)return;'
-    + 'if(location.protocol==="https:"&&w.protocol==="http:")return;'
-    + 'var p=document.querySelector("p");p.textContent="Trying your other address\u2026";'
-    + 'var c=new AbortController();setTimeout(function(){c.abort()},6000);'
+    + 'var a=JSON.parse(localStorage.getItem("transmissionist.addresses")||"null");if(!a)return;'
+    + 'var t=[a.home,a.away].map(function(u){try{return new URL(u)}catch(e){return null}}).filter(function(u){'
+    + 'return u&&u.origin!==location.origin&&!(location.protocol==="https:"&&u.protocol==="http:")});'
+    + 'if(!t.length)return;var p=document.querySelector("p");p.textContent="Trying your other address\\u2026";'
+    + 'var i=0;(function next(){if(i>=t.length){p.textContent="Check the connection, then try again.";return}'
+    + 'var w=t[i++],c=new AbortController();setTimeout(function(){c.abort()},6000);'
     + 'fetch(w.origin+"/transmissionist/ping",{cache:"no-store",credentials:"omit",signal:c.signal}).then(function(r){'
-    + 'if(r.status!==204)throw 0;w.searchParams.set("moved","1");w.hash=location.hash;location.replace(w.href)})'
-    + '.catch(function(){p.textContent="Check the connection, then try again."})'
+    + 'if(r.status!==204)throw 0;w.searchParams.set("moved","1");w.hash=location.hash;location.replace(w.href)}).catch(next)})()'
     + '}catch(e){}})()</script></body></html>';
   return new Response(html, { status: 503, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// Whether this is the NAS's home address, as the app last said
+// (Transmissionist's home and away addresses).
+const WHERE = () => new URL('./__where', self.registration.scope).href;
+async function isHomeAddress() {
+  try {
+    const r = await (await caches.open(SHELL)).match(WHERE());
+    return !!r && (await r.text()) === 'home';
+  } catch (e) { return false; }
+}
+self.addEventListener('message', (event) => {
+  const w = event.data && event.data.where;
+  if (w !== 'home' && w !== 'away' && w !== 'other') return;
+  event.waitUntil(caches.open(SHELL).then((c) => c.put(WHERE(), new Response(w))).catch(() => undefined));
+});
+
 async function page(event) {
   const req = event.request;
   try {
-    const res = await fromServer(event);
+    const res = await fromServer(event, (await isHomeAddress()) ? 3500 : 10000);
     try {
       const type = res.headers.get('content-type') || '';
       if (keepable(res) && type.includes('text/html')) {
