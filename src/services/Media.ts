@@ -22,6 +22,7 @@ const state = reactive({
   off: false, // Radarr and Sonarr aren't set up in Transmissionist
 });
 const askedAt: Record<string, number> = {};
+const tries: Record<string, number> = {}; // re-asked when left out of an answer (Radarr/Sonarr busy or down)
 let queue = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let unavailable = false;
@@ -54,9 +55,12 @@ async function flush() {
     state.off = !!j.off;
     state.jellyfin = Number(j.jellyfin) || 0;
     for (const [h, v] of Object.entries(j.items || {})) state.items[h] = v as MediaInfo | null;
+    // Not answered this time (the NAS looks up only a few older ones per
+    // request): asked again in the next batch.
+    for (const h of batch) if (!(h in (j.items || {})) && (tries[h] = (tries[h] || 0) + 1) <= 20) queue.add(h);
     save();
   } catch (e) { /* offline: asked again later */ }
-  if (queue.size) timer = setTimeout(flush, 300);
+  if (queue.size) timer = setTimeout(flush, 1500);
 }
 
 export const Media = {

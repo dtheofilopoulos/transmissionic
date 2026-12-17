@@ -477,8 +477,8 @@ class TRPC {
     return this.rpcCall("torrent-add", args);
   }
 
-  /** A torrent's hash by its number (set by the app from the list). */
-  hashOf: (id: number) => string | undefined = () => undefined;
+  /** Torrents' hashes by their numbers (set by the app from the list). */
+  hashesOf: (ids: number[]) => Array<string | undefined> = (ids) => ids.map(() => undefined);
 
   async rpcCall(method: string, args: Record<string, any> = {}, retry=true, ignoreError=false) {
     // Torrents are named by their hash, not their number, in anything that
@@ -486,7 +486,9 @@ class TRPC {
     // change made from a list shown before that (the saved one, or waiting
     // offline) still reaches the right torrent.
     if (method.startsWith('torrent-') && method !== 'torrent-get' && method !== 'torrent-add' && Array.isArray(args.ids)) {
-      const hashes = args.ids.map((id: any) => typeof id === 'number' ? this.hashOf(id) : id);
+      const known = this.hashesOf(args.ids.filter((id: any) => typeof id === 'number'));
+      let k = 0;
+      const hashes = args.ids.map((id: any) => typeof id === 'number' ? known[k++] : id);
       if (hashes.every((h: any) => typeof h === 'string' && h)) args = { ...args, ids: hashes };
     }
     try {

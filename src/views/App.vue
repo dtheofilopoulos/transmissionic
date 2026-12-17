@@ -461,9 +461,10 @@ export default defineComponent({
     Utils.customScrollbar(this.$refs.trackers);
     
     // Torrents named by hash in changes (see TransmissionRPC.rpcCall).
-    TransmissionRPC.hashOf = (id: number) => {
-      const t = (this.privateState.torrentList as any[]).find((x) => x.id === id);
-      return t ? t.hashString : undefined;
+    TransmissionRPC.hashesOf = (ids: number[]) => {
+      const m = new Map<number, string>();
+      for (const t of toRaw(this.privateState.torrentList) as any[]) m.set(t.id, t.hashString);
+      return ids.map((id) => m.get(id));
     };
     Emitter.on('refresh', (clean: any) => { this.refresh(clean); });
     // Offline: what was started, stopped or added waits, and goes when the NAS answers.
