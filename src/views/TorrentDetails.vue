@@ -16,6 +16,10 @@
               :icon="privateState.details.status==0 ? playOutline : pauseOutline">
             </ion-icon>
           </ion-button>
+          <ion-button v-if="watchURL" :href="watchURL" target="_blank" rel="noopener" fill="clear"
+            :aria-label="(Locale as any).watchInJellyfin || 'Watch in Jellyfin'" :title="(Locale as any).watchInJellyfin || 'Watch in Jellyfin'">
+            <ion-icon slot="icon-only" :icon="tvOutline"></ion-icon>
+          </ion-button>
           <ion-button @click="saveDetails()" fill="clear" v-if="privateState.modified" :aria-label="Locale.save" :title="Locale.save">
             <ion-icon slot="icon-only" :icon="checkmarkOutline"></ion-icon>
           </ion-button>
@@ -117,6 +121,7 @@ import {
   IonFabButton,
 } from '@ionic/vue';
 import {
+  tvOutline,
   playOutline,
   pauseOutline,
   playSharp,
@@ -130,6 +135,7 @@ import {
 } from 'ionicons/icons';
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
+import { Media } from "../services/Media";
 import { Utils } from "../services/Utils";
 import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from '../services/FileHandler';
@@ -232,6 +238,7 @@ export default defineComponent({
       LocaleController,
       Utils,
       tabController,
+      tvOutline,
       playOutline,
       pauseOutline,
       playSharp,
@@ -268,6 +275,15 @@ export default defineComponent({
 
     this.tabController.init(this.$refs.swiper, this.$refs.tabs);
 
+  },
+  computed: {
+    // Finished, and Radarr/Sonarr know what it is: Jellyfin's search for it.
+    watchURL(): string {
+      const d: any = this.privateState.details;
+      if (!d || d.percentDone < 1 || !d.hashString) return '';
+      const m = Media.get(d.hashString);
+      return (m && Media.jellyfinURL(m)) || '';
+    },
   },
   methods: {
     addTracker() {

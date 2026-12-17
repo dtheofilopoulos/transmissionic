@@ -8,9 +8,10 @@
         <ion-icon :md="caretDownOutline" :ios="caretDownOutline" color="medium" aria-hidden="true"></ion-icon>
       </button>
     </div>
-    <button v-else type="button" class="control" :class="{ paused: (torrent.status==0) }"
+    <button v-else type="button" class="control" :class="{ paused: (torrent.status==0), poster: !!posterURL }"
       :aria-label="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
       :title="torrent.status==0 ? Locale.actions.start : Locale.actions.stop"
+      :style="posterURL ? { backgroundImage: 'url(' + posterURL + ')' } : undefined"
       @click="switchTorrentState($event)">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path v-if="torrent.status==0" d="M9 6.8v10.4c0 .8.9 1.3 1.6.8l8-5.2c.6-.4.6-1.2 0-1.6l-8-5.2C9.9 5.5 9 6 9 6.8z"/>
@@ -20,7 +21,8 @@
     <div class="right">
 
       <div class="title" :title="torrent.name">
-        <span class="name"><template v-for="(p, i) in nameParts" :key="i"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
+        <span class="name" v-if="mediaLabel">{{ mediaLabel }}</span>
+        <span class="name" v-else><template v-for="(p, i) in nameParts" :key="i"><mark v-if="p.hit">{{ p.text }}</mark><template v-else>{{ p.text }}</template></template></span>
         <template v-if="show('labels')"><span v-for="l in (torrent.labels || [])" :key="l" class="label-chip">{{ l }}</span></template>
       </div>
 
@@ -116,6 +118,7 @@ import { Locale } from "../../services/Locale";
 import { Utils, fold } from "../../services/Utils";
 import { Emitter } from "../../services/Emitter";
 import { UserSettings } from '../../services/UserSettings';
+import { Media, MediaInfo } from '../../services/Media';
 
 export default defineComponent({
   props: ['torrent', 'highlight'],
@@ -180,6 +183,18 @@ export default defineComponent({
         else parts.push({ text: name[i], hit: hit[i] });
       }
       return parts;
+    },
+    // Radarr/Sonarr's name for it and its poster (through Transmissionist);
+    // while searching, the file name with what was found marked.
+    media(): MediaInfo | null {
+      if (!UserSettings.state.mediaInfo) return null;
+      return Media.get(this.torrent?.hashString);
+    },
+    mediaLabel(): string {
+      return this.media && !(this.highlight || '').trim() ? Media.label(this.media) : '';
+    },
+    posterURL(): string {
+      return this.media && this.media.poster ? this.media.poster : '';
     },
     orderByPosition() {
       return UserSettings.state.orderBy=="queuePosition";
@@ -298,6 +313,32 @@ img.icon {
   fill: currentColor;
 }
 
+/* With a poster: the poster fills the button, the play/pause mark on a
+   small dark disc so it stays readable on any picture */
+.torrent .control.poster {
+  width: 36px;
+  height: 52px;
+  margin-top: -8px;
+  margin-bottom: -8px;
+  border-radius: 6px;
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+}
+.torrent .control.poster svg {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 50%;
+  background: rgba(0,0,0,.5);
+}
+.torrent.condensed .control.poster {
+  width: 26px;
+  height: 36px;
+  margin-top: -4px;
+  margin-bottom: -4px;
+}
 .torrent .control:hover {
   background: rgba(var(--state-rgb), 0.26);
 }

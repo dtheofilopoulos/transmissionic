@@ -24,6 +24,8 @@ const defaultSettings: Record<string,any> = {
   iconBadge:true,
   compactMode: false,
   showTrackerList: false,
+  // Posters and titles from Radarr/Sonarr (through Transmissionist).
+  mediaInfo: true,
   // What each torrent row shows, comma-separated, while downloading and once finished.
   rowActive: "down,up,ratio,eta,size,labels",
   rowDone: "down,up,ratio,size,labels"

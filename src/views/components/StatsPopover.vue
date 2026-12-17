@@ -28,6 +28,13 @@
         </tr>
       </table>
     </ion-item>
+    <ion-item v-if="disk.free >= 0" class="stats-disk" lines="none">
+      <div class="disk">
+        <div>{{ Locale.formatString((Locale as any).diskFree || '{0} free', Utils.formatBytes(disk.free,1)) }}<template v-if="disk.needed > 0"> · {{ Locale.formatString((Locale as any).stillToDownload || '{0} still to download', Utils.formatBytes(disk.needed,1)) }}</template></div>
+        <div v-if="disk.needed > disk.free" class="disk-warn">{{ (Locale as any).diskWontFit || 'Not enough space for the downloads under way' }}</div>
+        <div v-else-if="disk.daysLeft >= 0" class="disk-note">{{ forecast }}</div>
+      </div>
+    </ion-item>
     <ion-item v-if="usage" button :detail="true" @click="openUsage()" class="stats-usage">
       {{ (Locale as any).usage?.open || 'Usage by day and month' }}
     </ion-item>
@@ -50,6 +57,7 @@ import { Emitter } from "../../services/Emitter";
 import { vpnHas } from "../../services/Vpn";
 import { Utils } from "../../services/Utils";
 import { TransmissionRPC } from '../../services/TransmissionRPC';
+import { Disk } from '../../services/Disk';
 import type { Chart as ChartT } from "chart.js";
 
 // The chart library is loaded the first time the statistics are opened, not
@@ -147,6 +155,13 @@ export default defineComponent({
   },
   computed: {
     usage(): boolean { return vpnHas('usage'); },
+    disk() { return Disk.state; },
+    // "Full in about 9 days at this rate (12 GB a day)"
+    forecast(): string {
+      const d = Disk.state.daysLeft;
+      const when = d < 1 ? ((Locale as any).lessThanADay || 'less than a day') : d > 365 ? ((Locale as any).overAYear || 'over a year') : Math.round(d) + ' ' + ((Locale as any).daysWord || 'days');
+      return Locale.formatString((Locale as any).diskForecast || 'Full in about {0} at this rate ({1} a day)', when, Utils.formatBytes(Disk.state.perDay,1) as string) as string;
+    },
   },
   data() {
     return {
@@ -249,6 +264,14 @@ export default defineComponent({
 #stats {
   padding: var(--s4);
 }
+.disk {
+  width: 100%;
+  font-size: var(--t-meta, 13px);
+  line-height: 1.45;
+  padding: 4px 0;
+}
+.disk-note { color: var(--ion-color-medium); }
+.disk-warn { color: var(--ion-color-danger); font-weight: 600; }
 #title {
   --padding-start: 0;
   --inner-padding-end: 0;

@@ -55,7 +55,7 @@
 **Synology**
 * Made for Synology NAS on DSM 7 (for example the DS720+); works with any Transmission 4.0 or 4.1 server
 * Installs and updates itself from Task Scheduler
-* With the [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) package: a sign-in page with HTTPS from your QuickConnect certificate, no sign-in at home, and Transmissionic served from its own copy, so a Transmission update never replaces it; and home and away: the app opens on the NAS's own address at home and on your public address away (your Synology DDNS name when you have one with a certificate), moving between them by itself (Settings → Switch between home and away)
+* With the [Transmissionist](https://github.com/dtheofilopoulos/Transmissionist) package: a sign-in page with HTTPS from your QuickConnect certificate, no sign-in at home, and Transmissionic served from its own copy, so a Transmission update never replaces it; and home and away: the app opens on the NAS's own address at home and on your public address away (your Synology DDNS name when you have one with a certificate), moving between them by itself (Settings → Switch between home and away); live updates (only what changed, as it changes, instead of asking every few seconds); posters and titles from Radarr/Sonarr with a Watch in Jellyfin button; and Face ID sign-in with passkeys
 
 # Install on Synology
 
@@ -83,6 +83,10 @@ docker run --rm -v /volume1/docker/transmission/webui:/out ghcr.io/dtheofilopoul
 ```
 
 Run it again (or pull `:latest` on a schedule) to update. For Transmission in Docker, use a folder on a mounted volume and point the container's `TRANSMISSION_WEB_HOME` at it, otherwise the Web UI is lost when the container is recreated.
+
+## Works offline
+
+The app opens at once with the list as it was last seen, marked with when, while it reaches the NAS. When the NAS can't be reached, the list stays on screen; starting, pausing and adding torrents wait on the device and are sent as soon as the NAS answers again. The statistics show the free space, what the downloads under way still need (with a warning when they won't fit) and, with Transmissionist, how long the space lasts at the rate it's been filling.
 
 ## NordVPN
 

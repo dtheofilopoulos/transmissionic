@@ -3,6 +3,7 @@
 */
 
 import { _ } from './lodash';
+import { Emitter } from './Emitter';
 
 declare const Buffer: any
 declare global {
@@ -17,6 +18,9 @@ type Serializer = "json" | "urlencoded" | "utf8" | "multipart" | "raw" | undefin
 let freeSpaceRefreshInterval: any;
 let sessionStatsRefreshInterval: any;
 let trackerId=0;
+// Sent later when the NAS can't be reached (see rpcCall).
+const QUEUEABLE = ['torrent-start', 'torrent-start-now', 'torrent-stop', 'torrent-add'];
+let flushing = false;
 
 class TRPC {
   sessionToken: any;
@@ -205,12 +209,9 @@ class TRPC {
     return token;
   }
 
-  async getTorrents(refresh=false) {
-    let result: Record<string,Array<any>>={};
-    let loadPersistent=false;
-    const args: Record<string,any> = {
-      format: 'table',
-      fields: [
+  /** The fields the list shows (also what Transmissionist's live feed sends). */
+  listFields(): string[] {
+    return [
         'id',
         'name',
         'percentDone',
@@ -230,8 +231,23 @@ class TRPC {
         'queuePosition',
         'downloadDir',
         'bandwidthPriority',
+        'hashString',
         ...(this.supportsLabels() ? ['labels'] : [])
       ]
+  }
+
+  /** Transmission is reached on this page's own address (through
+   *  Transmissionist), so its live feed can be used. */
+  sameOriginRpc(): boolean {
+    try { return new URL(this.getRequestUrl(), location.href).origin === location.origin; } catch (e) { return false; }
+  }
+
+  async getTorrents(refresh=false) {
+    let result: Record<string,Array<any>>={};
+    let loadPersistent=false;
+    const args: Record<string,any> = {
+      format: 'table',
+      fields: this.listFields()
     }
     // Folders and trackers are rebuilt from the whole list only: from a
     // "recently active" answer they would shrink to what moved lately.
@@ -462,6 +478,61 @@ class TRPC {
   }
 
   async rpcCall(method: string, args: Record<string, any> = {}, retry=true, ignoreError=false) {
+    try {
+      return await this.rpcCallNow(method, args, retry, ignoreError);
+    } catch (e: any) {
+      // No connection: starting, stopping and adding wait here and are sent
+      // as soon as the NAS answers again (see flushQueue).
+      if (QUEUEABLE.includes(method) && /^Unable to reach host/.test(String(e?.message || e)) && this.enqueue(method, args)) {
+        Emitter.emit('queued', method);
+        return { result: 'success', arguments: {}, queued: true };
+      }
+      throw e;
+    }
+  }
+
+  /** What waits to be sent (kept on this device, per server address). */
+  queueKey(): string { return 'transmissionic.queue.' + this.getRequestUrl(); }
+
+  queued(): Array<{ method: string, args: Record<string, any>, at: number }> {
+    try { return JSON.parse(localStorage.getItem(this.queueKey()) || '[]'); } catch (e) { return []; }
+  }
+
+  enqueue(method: string, args: Record<string, any>): boolean {
+    const q = this.queued();
+    const size = JSON.stringify(args).length;
+    if (q.length >= 50 || size > 1500000) return false;
+    q.push({ method, args, at: Date.now() });
+    try { localStorage.setItem(this.queueKey(), JSON.stringify(q)); return true; } catch (e) { return false; }
+  }
+
+  /** Sends what waited, oldest first; returns how many went. */
+  async flushQueue(): Promise<number> {
+    if (flushing) return 0;
+    const q = this.queued();
+    if (q.length === 0) return 0;
+    flushing = true;
+    let sent = 0;
+    try {
+      while (q.length) {
+        const item = q[0];
+        // Older than a week: dropped (the moment for it has passed).
+        if (Date.now() - item.at < 7 * 864e5) {
+          try { await this.rpcCallNow(item.method, item.args); sent++; }
+          catch (e: any) {
+            if (/^Unable to reach host/.test(String(e?.message || e))) break; // still offline
+            // Refused (the torrent is gone, a bad link): not tried again.
+          }
+        }
+        q.shift();
+        try { localStorage.setItem(this.queueKey(), JSON.stringify(q)); } catch (e) { /* kept as it was */ }
+      }
+    } finally { flushing = false; }
+    if (sent) Emitter.emit('queue-sent', sent);
+    return sent;
+  }
+
+  async rpcCallNow(method: string, args: Record<string, any> = {}, retry=true, ignoreError=false): Promise<Record<string, any>> {
     const argsClone = _.cloneDeep(args);
     let ret: Record<string, any>={};
     const token = await this.getToken()
@@ -481,7 +552,7 @@ class TRPC {
         this.sessionToken=this.readToken(response);
         if(retry){
           // Try with the new token
-          ret = this.rpcCall(method,args,false);
+          ret = await this.rpcCallNow(method,args,false);
         }
         else {
           throw Error("Invalid token");

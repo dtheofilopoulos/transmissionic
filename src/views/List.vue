@@ -56,6 +56,16 @@
         </template>
       </ion-toolbar>
       <!-- Phones: the filters one tap away, as chips under the header -->
+      <!-- The list shown isn't current: the NAS can't be reached (or not yet) -->
+      <ion-toolbar v-if="connectionStatus.connected && connectionStatus.offlineSince" class="offline-bar" role="status">
+        <div class="offline-text">
+          <span class="dot" :class="{ busy: connectionStatus.loading }" aria-hidden="true"></span>
+          {{ connectionStatus.loading && !connectionStatus.error ? ((Locale as any).updatingList || 'Updating\u2026') : Locale.formatString((Locale as any).offlineList || "Can't reach the NAS \u00b7 list from {0}", offlineWhen) }}
+        </div>
+        <ion-buttons slot="end" v-if="connectionStatus.error">
+          <ion-button size="small" @click="retry()">{{ (Locale as any).retry || 'Retry' }}</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
       <ion-toolbar v-if="connectionStatus.connected && filterChips && filterChips.length" class="filter-chips-bar">
         <div class="filter-chips" role="group" :aria-label="Locale.filters.filters">
           <button v-for="c in filterChips" :key="c.index" type="button" class="filter-chip"
@@ -457,6 +467,15 @@ export default defineComponent({
     IonLabel
   },
   computed: {
+    // When the list shown was current: a time today, a date before.
+    offlineWhen(): string {
+      const t = Number((this.connectionStatus as any)?.offlineSince) || 0;
+      if (!t) return '';
+      const d = new Date(t);
+      return d.toDateString() === new Date().toDateString()
+        ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+        : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    },
     updateLabel(): string { return Locale.formatString(Locale.updateAvailable, this.updates.latest) as string; },
     torrentSelectedList: function(): Array<any> {
       let list = this.torrentList;
@@ -1501,6 +1520,27 @@ export default defineComponent({
 
 
 
+.offline-bar {
+  --min-height: 34px;
+  --background: color-mix(in srgb, var(--ion-color-warning, #ffc409) 14%, var(--ion-background-color, #fff));
+}
+.offline-bar .offline-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: var(--ion-text-color);
+}
+.offline-bar .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ion-color-warning, #ffc409);
+}
+.offline-bar .dot.busy { animation: offline-pulse 1s ease-in-out infinite alternate; }
+@keyframes offline-pulse { to { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .offline-bar .dot.busy { animation: none; } }
 #torrentList .removed {
   display:none;
 }

@@ -174,6 +174,8 @@ import Logs from './Logs.vue'
 import Shortcuts from './Shortcuts.vue'
 import { vpnHas } from '../services/Vpn'
 import { setBadge, refreshPush } from '../services/Push'
+import { Live } from "../services/Live";
+import { Disk } from "../services/Disk";
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
@@ -187,6 +189,33 @@ import { Updates } from "../services/Updates";
 
 /** A torrent-list request is on its way; when the list was last handed over. */
 let pollBusy = false, lastListAt = 0, pollSeq = 0, pendingFull = false;
+let liveMissed = false; // live changes that came during a load
+let shortWarned = false; // "won't fit" told once per opening
+
+// The list as last seen, kept on this device so the app opens with it at
+// once (and shows it while the NAS can't be reached). Saved at most every
+// 20 seconds and when the app goes to the background.
+const SNAP = (server: number) => 'transmissionic.snapshot.' + location.origin + '.' + server;
+let snapTimer: ReturnType<typeof setTimeout> | undefined;
+let snapGet: (() => { server: number, list: any[] }) | null = null;
+function saveSnapshot() {
+  snapTimer = undefined;
+  if (!snapGet) return;
+  const { server, list } = snapGet();
+  if (!list.length) return;
+  try { localStorage.setItem(SNAP(server), JSON.stringify({ at: Date.now(), list: list.slice(0, 5000) })); } catch (e) { /* too big or storage off */ }
+}
+function queueSnapshot(get: () => { server: number, list: any[] }) {
+  snapGet = get;
+  if (!snapTimer) snapTimer = setTimeout(saveSnapshot, 20000);
+}
+function loadSnapshot(server: number): any[] {
+  try { const s = JSON.parse(localStorage.getItem(SNAP(server)) || 'null'); return s && Array.isArray(s.list) ? s.list : []; } catch (e) { return []; }
+}
+function snapshotAt(server: number): number {
+  try { const s = JSON.parse(localStorage.getItem(SNAP(server)) || 'null'); return (s && s.at) || 0; } catch (e) { return 0; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && snapTimer) { clearTimeout(snapTimer); saveSnapshot(); } });
 
 /** Retries after the server couldn't be reached: how many, since when. */
 const retryState = { n: 0, at: 0, failing: false };
@@ -231,6 +260,7 @@ export default defineComponent({
           loading:true,
           error:"",
           sessionArguments:null as any,
+          offlineSince:0, // showing a list that isn't current (since when)
         },
         filters: [
           {
@@ -428,6 +458,14 @@ export default defineComponent({
     Utils.customScrollbar(this.$refs.trackers);
     
     Emitter.on('refresh', (clean: any) => { this.refresh(clean); });
+    // Offline: what was started, stopped or added waits, and goes when the NAS answers.
+    Emitter.on('queued', () => {
+      Toast.show({ text: (Locale as any).queuedOffline || "Can't reach the NAS: it's sent as soon as it answers", duration: "short" });
+    });
+    Emitter.on('queue-sent', (n: any) => {
+      Toast.show({ text: Locale.formatString((Locale as any).queueSent || "Sent what waited ({0})", String(n)) as string, duration: "short" });
+      this.getTorrents(false, false);
+    });
     Emitter.on('add-server', this.addServer);
     Emitter.on('swipe-enabled', (value: any) => this.privateState.swipeEnabled=value );
     Emitter.on('about', this.openAboutModal);
@@ -521,6 +559,8 @@ export default defineComponent({
         if(st.loading || pollBusy) return;
         if(st.error=="") {
           rt.n = 0; rt.failing = false;
+          // Transmissionist sends what changes: nothing to ask meanwhile.
+          if(Live.healthy()) return;
           this.getTorrents(false, true)
           return;
         }
@@ -539,7 +579,26 @@ export default defineComponent({
       if(this.privateState.serverList.length>0) {
         this.setRefreshInterval();
         this.getTorrents(clean, false);
+        this.startLive();
       }
+    },
+
+    // Live updates through Transmissionist (see Live.ts); the timer above
+    // stays as the fallback and takes over whenever the stream is quiet.
+    startLive() {
+      if(!TransmissionRPC.sameOriginRpc()) { Live.stop(); return; }
+      Live.start(TransmissionRPC.listFields(), Math.max(1, Number(this.sharedState.refreshInterval) || 5), {
+        changes: (c) => {
+          // A load is under way: asked again for what changed once it's back
+          // (its answer could be older than these rows).
+          if(pollBusy) { liveMissed = true; return; }
+          this.privateState.connectionStatus.error="";
+          this.privateState.connectionStatus.connected=true;
+          this.parseTorrentListResponse(c as any, false, true);
+        },
+        resync: () => { this.getTorrents(false, true); },
+        trouble: () => { this.getTorrents(false, true); },
+      });
     },
 
     openTrackerList(e: Event) {
@@ -798,19 +857,24 @@ export default defineComponent({
         Emitter.emit("server-changed");
       }
       UserSettings.setValue("selectedServer",serverId,true);
-      this.privateState.torrentList=[];
+      // The list as last seen, straight away; the server's own follows.
+      this.privateState.torrentList = other ? [] : (this.privateState.torrentList.length ? this.privateState.torrentList : loadSnapshot(serverId));
       this.privateState.selectedIds=[];
       this.privateState.selectedTracker="";
       this.privateState.selectedLabel="";
       this.privateState.selectedServer=serverId;
       this.privateState.connectionStatus.error="";
       this.privateState.connectionStatus.loading=true;
-      this.privateState.connectionStatus.connected=false;
+      // With a saved list it shows at once (marked as not current until the
+      // server answers); without one, the "connecting" page.
+      this.privateState.connectionStatus.connected=this.privateState.torrentList.length>0;
+      this.privateState.connectionStatus.offlineSince=this.privateState.torrentList.length>0 ? (snapshotAt(serverId) || Date.now()) : 0;
       TransmissionRPC.setServer(this.privateState.serverList[serverId], this.sharedState.timeout)
         .then((response) => {
           this.privateState.connectionStatus.sessionArguments = response;
           this.setRefreshInterval();
           this.getTorrents(true);
+          this.startLive();
           TransmissionRPC.getPersistentData('trackers').then(trackers => this.privateState.fullTrackerList=trackers);
         })
         .catch((error) => {
@@ -819,6 +883,7 @@ export default defineComponent({
           if(error.message){
             this.privateState.connectionStatus.loading=false;
             this.privateState.connectionStatus.error=error.message;
+            if(this.privateState.torrentList.length==0) this.privateState.connectionStatus.connected=false;
           }
         })
     },
@@ -837,32 +902,46 @@ export default defineComponent({
         if(clean){
           this.setRefreshInterval();
           this.privateState.connectionStatus.error="";
-          this.privateState.torrentList=[];
+          // The list stays until the new one is here (the saved one at start).
         }
         TransmissionRPC.getTorrents((refresh && !clean))
           .then((response: Record<string,Array<any>>) => {
             this.privateState.connectionStatus.error="";
             this.privateState.connectionStatus.connected=true;
+            this.privateState.connectionStatus.offlineSince=0;
             this.parseTorrentListResponse(response, clean, refresh);
+            TransmissionRPC.flushQueue().catch(() => undefined);
           })
           .catch((error) => {
             if(error.message){
-              this.privateState.connectionStatus.connected=false;
               this.privateState.connectionStatus.error=error.message;
-              this.privateState.torrentList=[];
+              // A list to show (the last one seen): it stays, marked as
+              // not current, instead of the "can't connect" page.
+              if(this.privateState.torrentList.length>0){
+                this.privateState.connectionStatus.connected=true;
+                if(!this.privateState.connectionStatus.offlineSince) this.privateState.connectionStatus.offlineSince = lastListAt || Date.now();
+              } else {
+                this.privateState.connectionStatus.connected=false;
+              }
             }
           })
           .then(() => {
             if(mine !== pollSeq) return; // a newer load has taken over
             pollBusy = false;
             this.privateState.connectionStatus.loading=false;
-            if(pendingFull){ pendingFull = false; this.getTorrents(false, false); }
+            if(pendingFull){ pendingFull = false; liveMissed = false; this.getTorrents(false, false); }
+            else if(liveMissed){ liveMissed = false; this.getTorrents(false, true); }
           })
       }
     },
 
     // The app icon's number: torrents downloading right now
     updateBadge() {
+      Disk.update(this.privateState.torrentList as any[]);
+      if (Disk.short() && !shortWarned) {
+        shortWarned = true;
+        Toast.show({ text: Locale.formatString((Locale as any).diskShort || "The downloads under way need {0}, only {1} is free", Utils.formatBytes(Disk.state.needed) as string, Utils.formatBytes(Disk.state.free) as string) as string, duration: "long" });
+      }
       if (!UserSettings.state.iconBadge) return;
       let n = 0;
       for (const t of this.privateState.torrentList as Array<any>) if (t.status === 4) n++;
@@ -870,6 +949,7 @@ export default defineComponent({
     },
 
     parseTorrentListResponse(response: Record<string,Array<any>>, clean: boolean, refresh: boolean) {
+      queueSnapshot(() => ({ server: Number(this.privateState.selectedServer) || 0, list: toRaw(this.privateState.torrentList) as any[] }));
       // A refresh that came back as the whole list (the folders and trackers
       // had to be rebuilt) is taken as the whole list.
       refresh = refresh && Array.isArray(response.removed);

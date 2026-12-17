@@ -68,6 +68,11 @@
           <ion-toggle v-model="sharedState.compactMode"></ion-toggle>
         </ion-item>
 
+        <ion-item v-if="mediaKnown">
+          <ion-label class="ion-text-wrap">{{ (Locale as any).mediaInfo || 'Posters and titles' }}<p>{{ (Locale as any).mediaInfoHelp || 'From Radarr and Sonarr, through Transmissionist: the movie or episode instead of the file name.' }}</p></ion-label>
+          <ion-toggle v-model="sharedState.mediaInfo"></ion-toggle>
+        </ion-item>
+
         <ion-item>
           <ion-label>{{ Locale.expandSideMenu }}</ion-label>
           <ion-toggle v-model="sharedState.expandMenu"></ion-toggle>
@@ -297,6 +302,7 @@ import { Push, refreshPush, enablePush, disablePush, testPush, setBadge } from '
 import { vpnHas } from '../services/Vpn';
 import { Emitter } from '../services/Emitter';
 import { Where } from '../services/Where';
+import { Media } from '../services/Media';
 
 declare global {
   interface Window {
@@ -339,6 +345,7 @@ export default defineComponent({
       privateState: {},
       push: Push,
       whereKnown: Where.known(),
+      mediaKnown: Object.keys(Media.state.items).length > 0 && !Media.state.off,
       whereOn: Where.enabled()
     }
   },
