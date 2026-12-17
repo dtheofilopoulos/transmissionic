@@ -71,6 +71,7 @@ router.isReady().then(() => {
   // Home or away: the address that suits where the device is (in the
   // background, so the first screen isn't held up).
   Where.check().finally(() => Where.refresh());
+  Where.watch();
 });
 
 // The service worker (notifications, and the cache that makes later starts

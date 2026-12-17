@@ -114,14 +114,15 @@ function unreachable() {
     + '@media (prefers-color-scheme:dark){body{background:#0a1224;color:#eff4fc}p{color:#9da8be}}</style></head>'
     + '<body><div><h1>Can\'t reach the NAS</h1><p>Check the connection, then try again.</p>'
     + '<button onclick="location.reload()">Try again</button></div>'
-    // Opened on the home address while away: the away one (QuickConnect),
-    // when Transmissionist told the app both and it answers there.
+    // The other address (home or QuickConnect), when Transmissionist told
+    // the app both and the NAS answers there.
     + '<script>(function(){try{'
     + 'if(localStorage.getItem("transmissionist.addresses.off")==="1")return;'
     + 'var a=JSON.parse(localStorage.getItem("transmissionist.addresses")||"null");if(!a||!a.home||!a.away)return;'
-    + 'var h=new URL(a.home),w=new URL(a.away);if(location.origin!==h.origin||h.origin===w.origin)return;'
+    + 'var h=new URL(a.home),w=new URL(a.away);if(h.origin===w.origin)return;'
+    + 'if(location.origin===w.origin){var x=h;h=w;w=x}else if(location.origin!==h.origin)return;'
     + 'if(location.protocol==="https:"&&w.protocol==="http:")return;'
-    + 'var p=document.querySelector("p");p.textContent="Trying your QuickConnect address\u2026";'
+    + 'var p=document.querySelector("p");p.textContent="Trying your other address\u2026";'
     + 'var c=new AbortController();setTimeout(function(){c.abort()},6000);'
     + 'fetch(w.origin+"/transmissionist/ping",{cache:"no-store",credentials:"omit",signal:c.signal}).then(function(r){'
     + 'if(r.status!==204)throw 0;w.searchParams.set("moved","1");w.hash=location.hash;location.replace(w.href)})'

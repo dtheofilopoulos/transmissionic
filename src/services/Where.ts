@@ -67,10 +67,23 @@ export const Where = {
     } catch (e) { /* not kept */ }
   },
 
-  /** Both addresses known (so the setting is worth showing). */
+  /** Both addresses known, and the app can move between them (an https
+   *  page can't check an http one), so the setting is worth showing. */
   known(): boolean {
     const a = saved();
-    return !!(a && valid(a.home) && valid(a.away));
+    const home = valid(a?.home), away = valid(a?.away);
+    return !!(home && away && home.origin !== away.origin && home.protocol === away.protocol);
+  },
+
+  /** Check again when the app comes back after a while (a Home Screen app is
+   *  mostly resumed, not started) or the connection returns. */
+  watch() {
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (hiddenAt && Date.now() - hiddenAt > 30000) Where.check().catch(() => undefined);
+    });
+    window.addEventListener('online', () => { Where.check().catch(() => undefined); });
   },
 
   /** Ask Transmissionist for the addresses and keep them. */
