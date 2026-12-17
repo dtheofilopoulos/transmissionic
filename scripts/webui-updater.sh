@@ -196,7 +196,6 @@ EOF
     chmod 644 "$WEBUI_DIR/updater.json"
 }
 
-# --- NordVPN Transmission (optional) -----------------------------------------
 KEEP_ORIGINAL="${WEBUI_DIR}.keep-original"
 
 # --- Restore -----------------------------------------------------------------
