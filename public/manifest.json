@@ -2,7 +2,7 @@
   "name": "Transmissionic",
   "short_name": "Transmissionic",
   "description": "Transmission on your NAS: add, follow and manage torrents.",
-  "id": "./",
+  "id": "/transmission/web/",
   "start_url": "./",
   "scope": "/",
   "display": "standalone",

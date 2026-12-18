@@ -2,23 +2,20 @@
 //
 //   - home: the NAS's own address on the home network, by Synology's HTTPS
 //     name for it (10-27-27-100.<QuickConnect ID>.direct.quickconnect.to);
-//   - away: the home's public address, by the same kind of name
-//     (91-138-130-157.<ID>.direct.quickconnect.to). It changes whenever the
-//     provider gives the home a new address.
+//   - away: your own name for the home (a Synology DDNS name) when there's a
+//     certificate for it, else the home's public address by Synology's name
+//     for it (91-138-130-157.<ID>.direct.quickconnect.to), which changes
+//     when the provider gives the home a new address.
 //
-// The app stays on the address it was opened on while that one answers (a
-// move is another site to the phone: outside the full-screen app). Only when
-// it doesn't answer does it move to the other one.
+// The app stays on the address it was opened on while that one answers: a
+// move is another site to the phone (outside the full-screen app, with its
+// own sign-in). Only when it doesn't answer (the page came from the kept
+// copy) does the app move: home if the NAS answers there, else away.
 //
-// Transmissionist says which ones they are (/transmissionist/api/addresses),
-// and the app asks again at each start and whenever it comes back, so it
-// learns a new away name whenever it reaches the NAS. They're kept here, so
-// even a copy of the app opened without the NAS knows them. At each start
-// (and on coming back) the app checks, in the background, whether another
-// address suits where the device is now, and moves there:
-//   - the NAS answers at home: home;
-//   - otherwise, when it doesn't answer here but does at the away address:
-//     away (also from an away name the home no longer has).
+// Transmissionist says which ones they are (/transmissionist/api/addresses);
+// the app asks again at each start and whenever it comes back, so it learns
+// a new away name whenever it reaches the NAS. They're kept here, so even a
+// copy of the app opened without the NAS knows them.
 
 interface Addresses { home?: string; away?: string }
 
@@ -130,8 +127,16 @@ export const Where = {
     // The address in use answers: it stays. Each move is another site to
     // the phone (shown outside the full-screen app, with its own sign-in),
     // so the app moves only when it has to.
-    if (await answers(new URL(location.href), 2500)) return;
-    // It doesn't (the page came from the kept copy): home, then away.
+    // Twice, a while each, so a slow moment on mobile data isn't taken
+    // for "no answer".
+    const self = new URL(location.href);
+    if (await answers(self, 5000) || await answers(self, 5000)) return;
+    // Another address altogether (your own domain, say) is left alone.
+    const qc = home.hostname.split('.').slice(1).join('.');
+    const known = location.origin === home.origin || location.origin === away.origin ||
+      (qc.endsWith('.direct.quickconnect.to') && location.hostname.endsWith('.' + qc));
+    if (!known) return;
+    // It doesn't answer (the page came from the kept copy): home, then away.
     if (location.origin !== home.origin && await answers(home, 1500)) { go(home); return; }
     if (location.origin !== away.origin && await answers(away, 6000)) go(away);
   },
