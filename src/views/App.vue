@@ -117,6 +117,7 @@ import {
   modalController,
   toastController,
   menuController,
+  isPlatform,
   IonApp, 
   IonContent, 
   IonIcon, 
@@ -749,18 +750,27 @@ export default defineComponent({
      * went back instead. A touch that starts that close to the edge is kept
      * from Safari (the menu still opens from it); a plain tap there still
      * taps what's under it. (Only the left edge: the right one is where a
-     * thumb scrolls the list.)
+     * thumb scrolls the list. iPhone and iPad only.)
      */
     noEdgeBack() {
-      const EDGE = 20;
+      if (!isPlatform("ios")) return; // (Android's Back can't be kept from a page)
+      const EDGE = 24;
       let tap: { el: HTMLElement, x: number, y: number, t: number } | null = null;
       document.addEventListener("touchstart", (e: TouchEvent) => {
         tap = null;
-        if (e.touches.length !== 1) return;
+        // (Not cancelable while the list still glides: that tap only stops it)
+        if (e.touches.length !== 1 || !e.cancelable) return;
         const x = e.touches[0].clientX;
         if (x > EDGE) return;
+        // The element really touched, also inside Ionic's own parts
+        const el = (e.composedPath?.()[0] ?? e.target) as HTMLElement;
+        // Text fields and pickers keep their own handling
+        if (el.closest?.("input, textarea, select, [contenteditable]")) return;
+        // On a page or dialog over the list, Back closes it, as before
+        if (document.querySelector("ion-split-pane.split-pane-visible, ion-modal:not(.overlay-hidden), ion-popover:not(.overlay-hidden), ion-action-sheet:not(.overlay-hidden), ion-alert:not(.overlay-hidden)")) return;
         e.preventDefault();
-        tap = { el: e.target as HTMLElement, x, y: e.touches[0].clientY, t: Date.now() };
+        if (!e.defaultPrevented) return;
+        tap = { el, x, y: e.touches[0].clientY, t: Date.now() };
       }, { passive: false, capture: true });
       document.addEventListener("touchmove", (e: TouchEvent) => {
         if (tap && Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 10) tap = null;
@@ -768,10 +778,7 @@ export default defineComponent({
       document.addEventListener("touchend", () => {
         const t = tap; tap = null;
         // (The tap's own click was cancelled with the swipe)
-        if (t && Date.now() - t.t < 600 && t.el?.isConnected) {
-          const f = t.el.closest?.("input, textarea, select, [contenteditable]") as HTMLElement | null;
-          if (f) f.focus(); else t.el.click?.();
-        }
+        if (t && Date.now() - t.t < 600 && t.el?.isConnected) t.el.click?.();
       }, { passive: true, capture: true });
       document.addEventListener("touchcancel", () => { tap = null; }, { passive: true, capture: true });
     },
