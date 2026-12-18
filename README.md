@@ -31,7 +31,7 @@
 * Peers map: where the peers of a torrent are, by country
 
 **Torrents**
-* Add from files (drag & drop anywhere), magnet links or URLs, or straight away without the dialog (Settings → **Add without asking**: uses your default folder and starts the torrent)
+* Add from files (drag & drop anywhere), magnet links or URLs, or straight away without the dialog (Settings → **Add without asking**: uses the folder and preset you'd get in the dialog; the dialog shows only if something goes wrong)
 * Shows free disk space when adding, and warns when a torrent won't fit
 * Remembers your download directories and pre-fills the last one used
 * Start, stop, verify, reannounce, move and delete one torrent or many (Shift-click selects a range)
@@ -152,7 +152,7 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 | `Space`                      | Start or stop the selection (or the torrent you're on) |
 | `Delete`                     | Remove the selection (asks first; without its files, Undo for 5 seconds) |
 | `X`                          | Select or deselect the torrent you're on  |
-| `A`-`Z` `0`-`9`              | Type a name to jump to it (`J`, `K` and `X` stay shortcuts, so a name starting with them needs the command bar) |
+| `A`-`Z` `0`-`9`              | Type a name to jump to it (`Backspace` corrects, `Esc` cancels; `J`, `K`, `X`, `/`, `?` and `Space` stay shortcuts, so for a name starting with `J`, `K` or `X` use the command bar) |
 | `Shift` `↑` `↓`              | Extend the selection                      |
 | `Shift` `Click`              | Select a range                            |
 | `Ctrl` `Click`               | Add to or remove from the selection       |

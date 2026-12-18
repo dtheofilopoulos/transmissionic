@@ -276,7 +276,7 @@ import VirtualScroll from './components/VirtualScroll.vue';
 import Files from './components/Files.vue';
 import Preset from './Preset.vue';
 import TabController from '../services/TabController';
-import { Utils } from "../services/Utils";
+import { Utils, ownModal, closeOwn } from "../services/Utils";
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
 import { Emitter } from "../services/Emitter";
@@ -316,6 +316,8 @@ export default defineComponent({
   },
   data() {
     return {
+      duplicates: 0,
+      sent: 0,
       settings:{
         start:true,
         bandwidthPriority:0,
@@ -408,6 +410,35 @@ export default defineComponent({
   },
   async created() {
     this.connectionStatus = inject('connectionStatus') as Record<string,any>;
+    // Add without asking: straight in; the screen shows only on a problem
+    // (any error on the way included, so it never stays up unseen).
+    if(!this.auto) return this.prepare();
+    let ok = false;
+    try {
+      await this.prepare();
+      ok = await this.add();
+    }
+    catch(e: any) {
+      Utils.responseToast(e?.message || "");
+    }
+    if(!ok) this.reveal();
+  },
+  unmounted() {
+    this.tabController.destroy();
+  },
+  mounted() {
+    Utils.customScrollbar(this.$refs.content);
+
+    this.tabController.init(this.$refs.swiper, this.$refs.tabs);
+  },
+  methods: {
+    reveal() {
+      const el = ownModal(this);
+      if(!el) return;
+      el.classList.remove('quick-add');
+      el.backdropDismiss = true;
+    },
+    async prepare() {
 
     if(!this.multiple && this.data.files){
       this.fileStats = _.clone(this.data.files);
@@ -440,23 +471,10 @@ export default defineComponent({
       this.settings.downloadDir = this.defaultDownloadDir;
     }
     this.checkFreeSpace();
-    // Add without asking: straight in; the screen shows only on a problem.
-    if(this.auto){
-      const ok = await this.add();
-      if(!ok) document.querySelector('ion-modal.quick-add')?.classList.remove('quick-add');
-    }
   },
-  unmounted() {
-    this.tabController.destroy();
-  },
-  mounted() {
-    Utils.customScrollbar(this.$refs.content);
-
-    this.tabController.init(this.$refs.swiper, this.$refs.tabs);
-  },
-  methods: {
     modalClose() {
-      modalController.dismiss();
+      // This add screen's own modal (several can be open with Add without asking)
+      if(ownModal(this)) closeOwn(this);
     },
     retry() {
       Emitter.emit("refresh",true);
@@ -513,13 +531,18 @@ export default defineComponent({
     },
     async add(): Promise<boolean> {
       let error = false;
+      this.duplicates = 0;
+      this.sent = 0;
 
       const args = {
         paused:!this.settings.start
       } as Record<string,any>;
       
       if(this.settings.downloadDir.trim()!=""){
-        if(!Utils.isAbsolutePath(this.settings.downloadDir)) return false;
+        if(!Utils.isAbsolutePath(this.settings.downloadDir)){
+          if(this.auto) Utils.responseToast((Locale as any).folderNotFull || "The download folder must be a full path, starting with /");
+          return false;
+        }
         args["download-dir"]=this.settings.downloadDir.trim();
       }
 
@@ -566,11 +589,16 @@ export default defineComponent({
 
       if(!error){
         if(UserSettings.state.rememberDownloadDir){
-          await DownloadDirs.remember(this.settings.downloadDir || this.defaultDownloadDir);
+          // (Added already: a failure here mustn't make it look otherwise)
+          await DownloadDirs.remember(this.settings.downloadDir || this.defaultDownloadDir).catch(() => undefined);
         }
         // Reload the server's directory list on next refresh
         TransmissionRPC.invalidatePersitentData();
-        Utils.responseToast("success");
+        if(this.sent>0 && this.duplicates==this.sent){
+          Utils.responseToast((Locale as any).alreadyAdded || "Already in the list");
+        } else {
+          Utils.responseToast("success");
+        }
         this.modalClose();
       }
       return !error;
@@ -580,6 +608,8 @@ export default defineComponent({
         if(!this.notWanted.includes(torrentFile.data.infoHash)){
           await this.send(args,torrentFile.torrent)
             .then(async (result) => {
+              this.sent++;
+              if(result?.arguments?.["torrent-duplicate"]) this.duplicates++;
               await this.applyPreset(result.arguments);
             })
             .catch((e) => {

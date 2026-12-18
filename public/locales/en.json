@@ -518,12 +518,13 @@
         "resume": "Resume",
         "export": "Export",
         "import": "Import",
-        "exportedPrivate": "Saved. The feed addresses can include your tracker key: keep the file private.",
         "importBad": "That file isn’t a list of feeds.",
         "importNone": "All of those feeds are here already.",
         "importTooMany": "100 feeds at most: remove some first.",
         "importTitle": "Import feeds",
-        "importConfirm": "Add these feeds ({0})? The ones switched on start checking straight away."
+        "importConfirm": "Add these feeds ({0})? The ones switched on start checking straight away.",
+        "exportPrivate": "The feed addresses can include your tracker key: keep the file private.",
+        "off": "off"
     },
     "bulk": {
         "labels": "Labels…",
@@ -838,5 +839,7 @@
         "backups": "These settings, saved to a NAS folder"
     },
     "quickAdd": "Add without asking",
-    "quickAddHelp": "Magnet links and .torrent files go straight in, with your usual folder and preset. The add screen shows only if something needs fixing."
+    "quickAddHelp": "Magnet links and .torrent files go straight in, with your usual folder and preset. The add screen shows only if something needs fixing.",
+    "alreadyAdded": "Already in the list",
+    "folderNotFull": "The download folder must be a full path, starting with /"
 }

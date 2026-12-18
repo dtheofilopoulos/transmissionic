@@ -118,9 +118,6 @@
       v-on:retry="retry()">
     </ConnectionStatus>
 
-    <!-- Type to jump: what's being typed, for a moment -->
-    <div v-if="privateState.typed" class="typeahead" role="status" aria-live="polite">{{ privateState.typed }}</div>
-
     <VirtualScroll v-else ref="list" id="torrentList" :listbox="(Locale as any).torrentList || 'Torrents'" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id" @pull="pullRefresh">
       <template v-slot:start>
       </template>
@@ -199,6 +196,9 @@
         </ion-fab>
       </template>
     </VirtualScroll>
+
+    <!-- Type to jump: what's being typed, for a moment -->
+    <div v-if="privateState.typed" class="typeahead" role="status" aria-live="polite">{{ privateState.typed }}</div>
 
     <ion-footer v-if="connectionStatus.connected" :translucent="true">
       <ion-toolbar v-if="privateState.selection.length>0" id="footer" color="primary">
@@ -384,10 +384,6 @@ import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from "../services/FileHandler";
 import { LocaleController } from "../services/LocaleController";
 import { Shortcuts, latinKey } from '../services/Shortcuts';
-
-// Type to jump (see onListKey)
-let typeBuf = "", typeAt = 0;
-let typeTimer: ReturnType<typeof setTimeout> | undefined;
 import { Locale } from "../services/Locale";
 import { Utils, themeState, logoFor, fold, nameCollator } from '../services/Utils';
 import { Emitter } from "../services/Emitter";
@@ -398,6 +394,10 @@ import { mdEnterAnimation } from '@ionic/core/dist/collection/components/modal/a
 import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/animations/md.leave';
 
 import { _ } from '../services/lodash';
+
+// Type to jump (see onListKey)
+let typeBuf = "", typeAt = 0;
+let typeTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Folded names, kept between searches (a name is folded once, not per keystroke). */
 const foldMemo = new Map<string, string>();
@@ -730,6 +730,7 @@ export default defineComponent({
   unmounted() {
     this.themeObserver?.disconnect();
     document.removeEventListener("keydown", this.onListKey);
+    clearTimeout(typeTimer); typeBuf = "";
   },
   mounted() {
     // Keep the sun/moon icon in sync with the theme, however it changes
@@ -891,8 +892,21 @@ export default defineComponent({
       // starts with what was typed (or has it, failing that). J, K and X stay
       // shortcuts unless a name is already being typed; then every key,
       // space included, adds to it.
-      const ch = e.key.length===1 ? e.key : "";
+      const ch = e.key.length===1 && !e.isComposing ? e.key : "";
       const typing = Date.now()-typeAt < 1000 && typeBuf!=="";
+      const endTyping = () => { typeBuf = ""; this.privateState.typed = ""; clearTimeout(typeTimer); };
+      // While a name is being typed, Backspace corrects it and Esc drops it
+      // (never Remove or clearing the selection by mistake).
+      if(typing && (e.key=="Backspace" || e.key=="Escape")){
+        e.preventDefault();
+        if(e.key=="Escape" || typeBuf.length<=1){ endTyping(); return; }
+        typeBuf = typeBuf.slice(0,-1); typeAt = Date.now();
+        this.privateState.typed = typeBuf;
+        clearTimeout(typeTimer);
+        typeTimer = setTimeout(endTyping, 1000);
+        return;
+      }
+      if(ch && e.repeat && typing){ e.preventDefault(); return; }
       if(ch){
         const shortcut = ["j","k","x","/","?"," "].includes(latinKey(e));
         if(typing || (!shortcut && /[\p{L}\p{N}]/u.test(ch))){
@@ -900,7 +914,7 @@ export default defineComponent({
           typeAt = Date.now();
           this.privateState.typed = typeBuf;
           clearTimeout(typeTimer);
-          typeTimer = setTimeout(() => { this.privateState.typed = ""; }, 1000);
+          typeTimer = setTimeout(endTyping, 1000);
           const q = fold(typeBuf);
           let i = list.findIndex((x) => fold(x.name || "").startsWith(q));
           if(i<0) i = list.findIndex((x) => fold(x.name || "").includes(q));

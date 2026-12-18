@@ -47,7 +47,10 @@ export function closeOwn(vm: any): void {
 
 /** The ion-modal a component is shown in. */
 export function ownModal(vm: any): any {
-  return (vm?.$el as HTMLElement | undefined)?.closest?.('ion-modal') as any;
+  // ($el is a text node when the component has several root elements)
+  const el = vm?.$el as Node | undefined;
+  const start = el && el.nodeType !== 1 ? el.parentElement : el as HTMLElement | undefined;
+  return start?.closest?.('ion-modal') as any;
 }
 
 /**

@@ -168,6 +168,15 @@ interface Item { title: string; link: string; date?: string; match: boolean }
 
 const INTERVALS = [5, 15, 30, 60, 180, 360, 1440];
 
+function hostOf(url: string): string {
+  try { return new URL(url).hostname; } catch (e) { return url.slice(0, 40); }
+}
+
+// Plain text in an alert's message (which takes HTML)
+function esc(t: string): string {
+  return t.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+}
+
 function newId(): string {
   return Math.random().toString(36).slice(2, 10) || 'f' + Date.now().toString(36);
 }
@@ -303,6 +312,18 @@ export default defineComponent({
     // The feeds and their rules as a file. Their addresses can hold a
     // private tracker's key, so the file is to be kept private (said once).
     async exportFeeds() {
+      // Said before the file goes anywhere (a share sheet sends it at once)
+      const alert = await alertController.create({
+        header: this.T.export || 'Export',
+        message: this.T.exportPrivate || 'The feed addresses can include your tracker key: keep the file private.',
+        buttons: [
+          { text: Locale.actions.cancel, role: 'cancel' },
+          { text: this.T.export || 'Export', handler: () => { this.saveFeeds(); } },
+        ],
+      });
+      await alert.present();
+    },
+    async saveFeeds() {
       const data = {
         app: 'transmissionic-rss', version: 1, exported: new Date().toISOString(),
         feeds: this.feeds.map(({ name, url, include, exclude, download_dir, interval, enabled }) =>
@@ -323,7 +344,6 @@ export default defineComponent({
           a.click();
           setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
         }
-        Utils.responseToast(this.T.exportedPrivate || 'Saved. The feed addresses can include your tracker key: keep the file private.');
       } catch (e: any) {
         if (e?.name !== 'AbortError') Utils.responseToast(e?.message || String(e));
       }
@@ -353,9 +373,11 @@ export default defineComponent({
         have.add(url.toLowerCase());
         const interval = INTERVALS.includes(Number(x.interval)) ? Number(x.interval) : 15;
         add.push({
-          id: newId(), name: String(x.name || '').slice(0, 100), url,
-          include: String(x.include || ''), exclude: String(x.exclude || ''),
-          download_dir: typeof x.download_dir === 'string' && x.download_dir.startsWith('/') ? x.download_dir : '',
+          id: newId(), name: (String(x.name || '').trim() || hostOf(url)).slice(0, 100), url,
+          include: String(x.include || '').slice(0, 500), exclude: String(x.exclude || '').slice(0, 500),
+          // A full path, without .. (otherwise the default folder)
+          download_dir: typeof x.download_dir === 'string' && x.download_dir.startsWith('/')
+            && !x.download_dir.split('/').includes('..') ? x.download_dir : '',
           interval, enabled: x.enabled !== false,
         });
       }
@@ -369,7 +391,9 @@ export default defineComponent({
       }
       const alert = await alertController.create({
         header: this.T.importTitle || 'Import feeds',
-        message: Locale.formatString(this.T.importConfirm || 'Add these feeds ({0})? The ones switched on start checking straight away.', add.length) as string,
+        message: Locale.formatString(this.T.importConfirm || 'Add these feeds ({0})? The ones switched on start checking straight away.', add.length) as string
+          + ' ' + add.slice(0, 10).map((x) => esc(x.name + ' (' + hostOf(x.url) + ')' + (x.enabled ? '' : ' – ' + (this.T.off || 'off')))).join(', ')
+          + (add.length > 10 ? ', …' : ''),
         buttons: [
           { text: Locale.actions.cancel, role: 'cancel' },
           { text: this.T.import || 'Import', handler: () => { this.push([...this.feeds, ...add]); } },

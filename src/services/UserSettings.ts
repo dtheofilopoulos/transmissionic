@@ -3,6 +3,10 @@ import { isPlatform } from '@ionic/vue';
 import { Preferences } from '@capacitor/preferences';
 import { SecureStoragePlugin } from 'capacitor-secure-storage-plugin';
 
+// Settles once the saved settings are read (a magnet link can arrive sooner)
+let markReady: () => void = () => undefined;
+const settingsReady = new Promise<void>((resolve) => { markReady = resolve; });
+
 const defaultSettings: Record<string,any> = {
   colorScheme:"default",
   language:"default",
@@ -26,10 +30,10 @@ const defaultSettings: Record<string,any> = {
   showTrackerList: false,
   // Posters and titles from Radarr/Sonarr (through Transmissionist).
   mediaInfo: true,
-  // What each torrent row shows, comma-separated, while downloading and once finished.
   // Magnet links and .torrent files go straight in, with the usual folder
   // and preset, without the add screen.
   quickAdd: false,
+  // What each torrent row shows, comma-separated, while downloading and once finished.
   rowActive: "down,up,ratio,eta,size,labels",
   rowDone: "down,up,ratio,size,labels"
 }
@@ -59,6 +63,10 @@ export const UserSettings = {
     }
   },
 
+  ready(): Promise<void> {
+    return settingsReady;
+  },
+
   async loadSettings(): Promise<void> {
 
     await this.loadDefaultSettings();
@@ -79,6 +87,7 @@ export const UserSettings = {
           }
         });
     }
+    markReady();
   },
 
   async loadDefaultSettings(): Promise<void> {

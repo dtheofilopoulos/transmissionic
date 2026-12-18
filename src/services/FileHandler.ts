@@ -228,6 +228,7 @@ export const FileHandler = {
     router.isReady().then(async () => {
       // Add without asking: the add screen works unseen and adds straight
       // away; it shows only if something needs fixing.
+      await UserSettings.ready();
       const auto = !!UserSettings.state.quickAdd;
       const modal = await modalController
         .create({
@@ -238,7 +239,9 @@ export const FileHandler = {
             auto
           },
           cssClass: auto ? 'quick-add' : undefined,
-          animated: !auto
+          animated: !auto,
+          // (Shown again on a problem, when it can be closed as usual)
+          backdropDismiss: !auto
         })
       modal.onDidDismiss()
         .then(() => {
