@@ -486,6 +486,7 @@ export default defineComponent({
     Emitter.on('toggle-menu', () => { menuController.toggle("left") });
     this.swipeToOpenMenu();
     this.swipeToCloseMenu();
+    this.noEdgeBack();
     // Keep this device's notification sign-up current (and its worker running)
     setTimeout(() => { refreshPush().catch(() => undefined); }, 4000);
     // Back on screen: catch up straight away instead of waiting for the timer.
@@ -740,6 +741,39 @@ export default defineComponent({
       }, { passive: true });
       main.addEventListener("touchend", () => { track = false; }, { passive: true });
       main.addEventListener("touchcancel", () => { track = false; }, { passive: true });
+    },
+
+    /**
+     * Safari on iPhone (also the Home Screen app) takes a swipe that starts
+     * at the screen's left edge as Back: a swipe meant to open the side menu
+     * went back instead. A touch that starts that close to the edge is kept
+     * from Safari (the menu still opens from it); a plain tap there still
+     * taps what's under it. (Only the left edge: the right one is where a
+     * thumb scrolls the list.)
+     */
+    noEdgeBack() {
+      const EDGE = 20;
+      let tap: { el: HTMLElement, x: number, y: number, t: number } | null = null;
+      document.addEventListener("touchstart", (e: TouchEvent) => {
+        tap = null;
+        if (e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        if (x > EDGE) return;
+        e.preventDefault();
+        tap = { el: e.target as HTMLElement, x, y: e.touches[0].clientY, t: Date.now() };
+      }, { passive: false, capture: true });
+      document.addEventListener("touchmove", (e: TouchEvent) => {
+        if (tap && Math.hypot(e.touches[0].clientX - tap.x, e.touches[0].clientY - tap.y) > 10) tap = null;
+      }, { passive: true, capture: true });
+      document.addEventListener("touchend", () => {
+        const t = tap; tap = null;
+        // (The tap's own click was cancelled with the swipe)
+        if (t && Date.now() - t.t < 600 && t.el?.isConnected) {
+          const f = t.el.closest?.("input, textarea, select, [contenteditable]") as HTMLElement | null;
+          if (f) f.focus(); else t.el.click?.();
+        }
+      }, { passive: true, capture: true });
+      document.addEventListener("touchcancel", () => { tap = null; }, { passive: true, capture: true });
     },
 
     /**
