@@ -205,6 +205,11 @@
           <ion-toggle v-model="sharedState.rememberDownloadDir"></ion-toggle>
         </ion-item>
 
+        <ion-item>
+          <ion-label class="ion-text-wrap">{{ (Locale as any).quickAdd || 'Add without asking' }}<p>{{ (Locale as any).quickAddHelp || 'Magnet links and .torrent files go straight in, with your usual folder and preset. The add screen shows only if something needs fixing.' }}</p></ion-label>
+          <ion-toggle v-model="sharedState.quickAdd"></ion-toggle>
+        </ion-item>
+
         <ion-item v-if="bookmarkletEnabled">
           <ion-label class="ion-text-wrap">{{ Locale.checkForUpdatesAuto }}</ion-label>
           <ion-toggle v-model="sharedState.checkForUpdates"></ion-toggle>
@@ -378,6 +383,7 @@ export default defineComponent({
         { id: 'ratio', label: R.ratio || 'Ratio' }, { id: 'eta', label: R.eta || 'Time left' },
         { id: 'size', label: R.size || 'Size and progress' }, { id: 'labels', label: R.labels || 'Labels' },
         { id: 'added', label: R.added || 'Date added' }, { id: 'dir', label: R.dir || 'Folder' },
+        { id: 'seeding', label: R.seeding || 'Seeding time' },
       ];
     },
     P(): Record<string, string> { return (Locale as any).push || {}; },

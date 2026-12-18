@@ -78,6 +78,12 @@
             {{ Utils.localizeError(torrent.errorString) }}
           </span>
 
+          <!-- Seeding time -->
+          <span class="bloc fit muted" v-if="show('seeding') && torrent.secondsSeeding>0" :title="(Locale as any).rows?.seeding || 'Seeding time'">
+            <ion-icon :md="arrowUpCircleOutline" :ios="arrowUpCircleOutline"></ion-icon>
+            {{ Utils.durationToString(torrent.secondsSeeding*1000) }}
+          </span>
+
           <!-- Added, folder -->
           <span class="bloc fit muted" v-if="show('added') && torrent.addedDate">{{ added }}</span>
           <span class="bloc truncate muted" v-if="show('dir') && torrent.downloadDir" :title="torrent.downloadDir">{{ folder }}</span>
@@ -103,6 +109,7 @@ import {
   IonIcon
 } from '@ionic/vue';
 import {
+  arrowUpCircleOutline,
   timeSharp,
   timeOutline,
   hourglassSharp,
@@ -146,6 +153,7 @@ export default defineComponent({
     return { 
       Locale,
       Utils,
+      arrowUpCircleOutline,
       timeSharp,
       timeOutline,
       hourglassSharp,

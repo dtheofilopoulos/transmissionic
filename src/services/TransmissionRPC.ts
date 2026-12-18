@@ -232,6 +232,7 @@ class TRPC {
         'downloadDir',
         'bandwidthPriority',
         'hashString',
+        'secondsSeeding',
         ...(this.supportsLabels() ? ['labels'] : [])
       ]
   }

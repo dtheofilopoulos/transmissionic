@@ -118,6 +118,9 @@
       v-on:retry="retry()">
     </ConnectionStatus>
 
+    <!-- Type to jump: what's being typed, for a moment -->
+    <div v-if="privateState.typed" class="typeahead" role="status" aria-live="polite">{{ privateState.typed }}</div>
+
     <VirtualScroll v-else ref="list" id="torrentList" :listbox="(Locale as any).torrentList || 'Torrents'" :fullscreen="true" :items="torrentOrderedList" :item-size="itemSize" key-field="id" @pull="pullRefresh">
       <template v-slot:start>
       </template>
@@ -381,6 +384,10 @@ import { UserSettings } from "../services/UserSettings";
 import { FileHandler } from "../services/FileHandler";
 import { LocaleController } from "../services/LocaleController";
 import { Shortcuts, latinKey } from '../services/Shortcuts';
+
+// Type to jump (see onListKey)
+let typeBuf = "", typeAt = 0;
+let typeTimer: ReturnType<typeof setTimeout> | undefined;
 import { Locale } from "../services/Locale";
 import { Utils, themeState, logoFor, fold, nameCollator } from '../services/Utils';
 import { Emitter } from "../services/Emitter";
@@ -435,6 +442,7 @@ export default defineComponent({
         altSpeedEnabled:false,
         // Keyboard: the row the arrow keys are on, and where a Shift range starts
         cursor: null as number|null,
+        typed: "", // what's being typed to jump to a torrent
         anchor: null as number|null,
         palette: false,
         // Torrents that finished in the last moments (row pulses once)
@@ -879,6 +887,33 @@ export default defineComponent({
         ? [...this.privateState.selection]
         : (at>=0 ? [ids[at]] : []);
 
+      // Type to jump: letters and digits go to the first torrent whose name
+      // starts with what was typed (or has it, failing that). J, K and X stay
+      // shortcuts unless a name is already being typed; then every key,
+      // space included, adds to it.
+      const ch = e.key.length===1 ? e.key : "";
+      const typing = Date.now()-typeAt < 1000 && typeBuf!=="";
+      if(ch){
+        const shortcut = ["j","k","x","/","?"," "].includes(latinKey(e));
+        if(typing || (!shortcut && /[\p{L}\p{N}]/u.test(ch))){
+          typeBuf = (typing ? typeBuf : "") + ch;
+          typeAt = Date.now();
+          this.privateState.typed = typeBuf;
+          clearTimeout(typeTimer);
+          typeTimer = setTimeout(() => { this.privateState.typed = ""; }, 1000);
+          const q = fold(typeBuf);
+          let i = list.findIndex((x) => fold(x.name || "").startsWith(q));
+          if(i<0) i = list.findIndex((x) => fold(x.name || "").includes(q));
+          if(i>=0){
+            this.privateState.cursor = list[i].id;
+            this.privateState.anchor = list[i].id;
+            (this.$refs.list as any)?.scrollToIndex(i);
+          }
+          e.preventDefault();
+          return;
+        }
+      }
+
       switch(latinKey(e)){
         case "ArrowDown": case "j": move(at<0 ? 0 : at+1); break;
         case "ArrowUp": case "k": move(at<0 ? 0 : at-1); break;
@@ -924,7 +959,7 @@ export default defineComponent({
         ["Enter", K.open || "Open the torrent"], ["Space", K.startStop || "Start or stop"], ["X", K.select || "Select"],
         ["Shift ↑ ↓", K.extend || "Extend the selection"], ["Ctrl A", K.selectAll || "Select all"], ["Delete", K.remove || "Remove"],
         ["Esc", K.clear || "Clear the selection"], ["Alt T / M / U", K.add || "Add a file / magnet / URL"], ["Alt F", K.find || "Search indexers"],
-        ["Alt S", Locale.settings], ["Alt 1–9", K.filter || "Choose a filter"], ["?", (Locale as any).shortcutsTitle || "Keyboard shortcuts"],
+        ["Alt S", Locale.settings], ["Alt 1–9", K.filter || "Choose a filter"], ["A–Z, 0–9", K.typeToJump || "Type a name to jump to it"], ["?", (Locale as any).shortcutsTitle || "Keyboard shortcuts"],
       ];
       const esc = (x: string) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as any)[c]);
       const alert = await alertController.create({
@@ -1521,6 +1556,24 @@ export default defineComponent({
 
 
 
+.typeahead {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + var(--ion-safe-area-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font: 600 15px/1.3 var(--ion-font-family);
+  color: #fff;
+  background: rgba(20, 28, 48, .86);
+  box-shadow: 0 6px 20px rgba(0,0,0,.25);
+  pointer-events: none;
+  max-width: 70vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
 .offline-bar {
   --min-height: 34px;
   --background: color-mix(in srgb, var(--ion-color-warning, #ffc409) 14%, var(--ion-background-color, #fff));

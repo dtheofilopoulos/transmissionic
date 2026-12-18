@@ -287,7 +287,7 @@ import { _ } from '../services/lodash';
 
 export default defineComponent({
   name: 'AddTorrent',
-  props: ["files","type"],
+  props: ["files","type","auto"],
   components: { 
     ConnectionStatus,
     Autocomplete,
@@ -440,6 +440,11 @@ export default defineComponent({
       this.settings.downloadDir = this.defaultDownloadDir;
     }
     this.checkFreeSpace();
+    // Add without asking: straight in; the screen shows only on a problem.
+    if(this.auto){
+      const ok = await this.add();
+      if(!ok) document.querySelector('ion-modal.quick-add')?.classList.remove('quick-add');
+    }
   },
   unmounted() {
     this.tabController.destroy();
@@ -506,7 +511,7 @@ export default defineComponent({
         this.notWanted.push(hash)
       }
     },
-    async add(){
+    async add(): Promise<boolean> {
       let error = false;
 
       const args = {
@@ -514,7 +519,7 @@ export default defineComponent({
       } as Record<string,any>;
       
       if(this.settings.downloadDir.trim()!=""){
-        if(!Utils.isAbsolutePath(this.settings.downloadDir)) return;
+        if(!Utils.isAbsolutePath(this.settings.downloadDir)) return false;
         args["download-dir"]=this.settings.downloadDir.trim();
       }
 
@@ -568,6 +573,7 @@ export default defineComponent({
         Utils.responseToast("success");
         this.modalClose();
       }
+      return !error;
     },
     async sendFiles(args: Record<string,any>){
       for(const torrentFile of this.files) {

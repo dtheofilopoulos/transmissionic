@@ -45,6 +45,16 @@
             <ion-icon slot="start" :ios="addOutline" :md="addOutline"></ion-icon>
             {{ T.addFeed }}
           </ion-button>
+          <!-- The feeds and their rules to a file, and back (another NAS, a backup) -->
+          <ion-button fill="clear" @click="exportFeeds()" :disabled="!loaded || !feeds.length">
+            <ion-icon slot="start" :ios="shareOutline" :md="shareOutline"></ion-icon>
+            {{ T.export || 'Export' }}
+          </ion-button>
+          <ion-button fill="clear" @click="($refs.importFile as HTMLInputElement).click()" :disabled="!loaded || busy">
+            <ion-icon slot="start" :ios="downloadOutline" :md="downloadOutline"></ion-icon>
+            {{ T.import || 'Import' }}
+          </ion-button>
+          <input ref="importFile" type="file" accept=".json,application/json" hidden @change="importFeeds($event)">
         </div>
 
         <ion-list>
@@ -142,6 +152,7 @@ import {
 import {
   refreshOutline, refreshSharp, trashOutline, trashSharp, checkmarkOutline, checkmarkSharp, addOutline, addSharp,
   lockClosedOutline, lockClosedSharp, lockOpenOutline, lockOpenSharp, checkmarkCircle, ellipseOutline,
+  shareOutline, downloadOutline,
 } from 'ionicons/icons';
 import { TransmissionRPC } from "../services/TransmissionRPC";
 import { Locale } from "../services/Locale";
@@ -208,6 +219,7 @@ export default defineComponent({
     return {
       Locale, refreshOutline, refreshSharp, trashOutline, trashSharp, checkmarkOutline, checkmarkSharp, addOutline, addSharp,
       lockClosedOutline, lockClosedSharp, lockOpenOutline, lockOpenSharp, checkmarkCircle, ellipseOutline,
+      shareOutline, downloadOutline,
     }
   },
   computed: {
@@ -287,6 +299,83 @@ export default defineComponent({
       } finally {
         this.busy = false;
       }
+    },
+    // The feeds and their rules as a file. Their addresses can hold a
+    // private tracker's key, so the file is to be kept private (said once).
+    async exportFeeds() {
+      const data = {
+        app: 'transmissionic-rss', version: 1, exported: new Date().toISOString(),
+        feeds: this.feeds.map(({ name, url, include, exclude, download_dir, interval, enabled }) =>
+          ({ name, url, include, exclude, download_dir, interval, enabled })),
+      };
+      const name = 'rss-feeds-' + new Date().toISOString().slice(0, 10) + '.json';
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const file = new File([blob], name, { type: 'application/json' });
+      try {
+        // iPhone: the share sheet (Save to Files, AirDrop…)
+        if ((navigator as any).canShare?.({ files: [file] })) {
+          await (navigator as any).share({ files: [file], title: name });
+        } else {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = name;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }
+        Utils.responseToast(this.T.exportedPrivate || 'Saved. The feed addresses can include your tracker key: keep the file private.');
+      } catch (e: any) {
+        if (e?.name !== 'AbortError') Utils.responseToast(e?.message || String(e));
+      }
+    },
+    // Feeds from such a file are added to these (one whose address is
+    // already here is skipped), and saved after a yes.
+    async importFeeds(ev: Event) {
+      const input = ev.target as HTMLInputElement;
+      const f = input.files && input.files[0];
+      input.value = '';
+      if (!f) return;
+      let list: any[] = [];
+      try {
+        if (f.size > 512 * 1024) throw new Error('big');
+        const j = JSON.parse(await f.text());
+        list = Array.isArray(j) ? j : Array.isArray(j?.feeds) ? j.feeds : [];
+      } catch (e) {
+        Utils.responseToast(this.T.importBad || 'That file isn\u2019t a list of feeds.');
+        return;
+      }
+      const have = new Set(this.feeds.map((x) => x.url.trim().toLowerCase()));
+      const add: Feed[] = [];
+      for (const x of list) {
+        if (!x || typeof x.url !== 'string' || !/^https?:\/\//i.test(x.url.trim())) continue;
+        const url = x.url.trim();
+        if (have.has(url.toLowerCase())) continue;
+        have.add(url.toLowerCase());
+        const interval = INTERVALS.includes(Number(x.interval)) ? Number(x.interval) : 15;
+        add.push({
+          id: newId(), name: String(x.name || '').slice(0, 100), url,
+          include: String(x.include || ''), exclude: String(x.exclude || ''),
+          download_dir: typeof x.download_dir === 'string' && x.download_dir.startsWith('/') ? x.download_dir : '',
+          interval, enabled: x.enabled !== false,
+        });
+      }
+      if (!add.length) {
+        Utils.responseToast(list.length ? (this.T.importNone || 'All of those feeds are here already.') : (this.T.importBad || 'That file isn\u2019t a list of feeds.'));
+        return;
+      }
+      if (this.feeds.length + add.length > 100) {
+        Utils.responseToast(this.T.importTooMany || '100 feeds at most: remove some first.');
+        return;
+      }
+      const alert = await alertController.create({
+        header: this.T.importTitle || 'Import feeds',
+        message: Locale.formatString(this.T.importConfirm || 'Add these feeds ({0})? The ones switched on start checking straight away.', add.length) as string,
+        buttons: [
+          { text: Locale.actions.cancel, role: 'cancel' },
+          { text: this.T.import || 'Import', handler: () => { this.push([...this.feeds, ...add]); } },
+        ],
+      });
+      await alert.present();
     },
     async toggle(f: Feed, on: boolean, el?: any) {
       if (f.enabled === on) return;

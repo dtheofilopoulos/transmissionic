@@ -27,6 +27,9 @@ const defaultSettings: Record<string,any> = {
   // Posters and titles from Radarr/Sonarr (through Transmissionist).
   mediaInfo: true,
   // What each torrent row shows, comma-separated, while downloading and once finished.
+  // Magnet links and .torrent files go straight in, with the usual folder
+  // and preset, without the add screen.
+  quickAdd: false,
   rowActive: "down,up,ratio,eta,size,labels",
   rowDone: "down,up,ratio,size,labels"
 }

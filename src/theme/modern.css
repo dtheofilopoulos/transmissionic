@@ -2780,3 +2780,8 @@ p, .rss-help, ion-label p { text-wrap: pretty; }
 #vpn .health-list .mark { flex: 0 0 14px; color: var(--text-good); font-weight: 700; }
 #vpn .health-list .bad .mark { color: var(--ion-color-danger); }
 #vpn .health-list small { display: block; color: var(--ion-color-medium); font-size: inherit; margin-top: 2px; }
+
+/* Add without asking: the add screen works unseen (shown only on a problem) */
+ion-modal.quick-add {
+  visibility: hidden;
+}

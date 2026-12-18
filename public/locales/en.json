@@ -515,7 +515,15 @@
         "menu": "RSS feeds",
         "section": "Automation",
         "pause": "Pause",
-        "resume": "Resume"
+        "resume": "Resume",
+        "export": "Export",
+        "import": "Import",
+        "exportedPrivate": "Saved. The feed addresses can include your tracker key: keep the file private.",
+        "importBad": "That file isn’t a list of feeds.",
+        "importNone": "All of those feeds are here already.",
+        "importTooMany": "100 feeds at most: remove some first.",
+        "importTitle": "Import feeds",
+        "importConfirm": "Add these feeds ({0})? The ones switched on start checking straight away."
     },
     "bulk": {
         "labels": "Labels…",
@@ -554,7 +562,8 @@
         "clear": "Clear the selection",
         "add": "Add a file / magnet / URL",
         "find": "Search indexers",
-        "filter": "Choose a filter"
+        "filter": "Choose a filter",
+        "typeToJump": "Type a name to jump to it"
     },
     "undo": "Undo",
     "removedUndo": "{0} removed",
@@ -810,7 +819,8 @@
         "size": "Size and progress",
         "labels": "Labels",
         "added": "Date added",
-        "dir": "Folder"
+        "dir": "Folder",
+        "seeding": "Seeding time"
     },
     "speedGraph": {
         "title": "Speed, last few minutes"
@@ -826,5 +836,7 @@
         "rss": "Feeds checked on the NAS, with this page closed",
         "auto": "Sorting, cleanup, search and connected services",
         "backups": "These settings, saved to a NAS folder"
-    }
+    },
+    "quickAdd": "Add without asking",
+    "quickAddHelp": "Magnet links and .torrent files go straight in, with your usual folder and preset. The add screen shows only if something needs fixing."
 }

@@ -11,6 +11,7 @@ async function parseTorrent(input: any): Promise<any> {
   return (m.default || m)(input);
 }
 import AddTorrent from '../views/AddTorrent.vue'
+import { UserSettings } from './UserSettings'
 import { Utils } from './Utils';
 import { Emitter } from "./Emitter";
 import { TransmissionRPC } from "./TransmissionRPC";
@@ -225,13 +226,19 @@ export const FileHandler = {
   },
   newTorrentModal(files: Array<any>, type: string): void {
     router.isReady().then(async () => {
+      // Add without asking: the add screen works unseen and adds straight
+      // away; it shows only if something needs fixing.
+      const auto = !!UserSettings.state.quickAdd;
       const modal = await modalController
         .create({
           component: AddTorrent,
           componentProps: {
             files,
-            type
-          }
+            type,
+            auto
+          },
+          cssClass: auto ? 'quick-add' : undefined,
+          animated: !auto
         })
       modal.onDidDismiss()
         .then(() => {
