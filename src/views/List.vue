@@ -411,7 +411,7 @@ function foldCached(s: string): string {
   return f;
 }
 
-/** When the screen was last touched: a long press then means "select". */
+/** When the screen was last touched: a long press then opens the menu. */
 let lastTouch = 0, pressed = false;
 if (typeof window !== 'undefined') window.addEventListener('touchstart', () => { lastTouch = Date.now(); pressed = false; }, { passive: true, capture: true });
 
@@ -1208,13 +1208,15 @@ export default defineComponent({
     async torrentActions(id: number) {
       Utils.pushState();
       const torrent = this.getTorrentsByIds([id])[0];
-      const selection = this.privateState.selection.length>0 ? this.privateState.selection : [torrent.id];
+      // The selection, when this torrent is in it; otherwise just this one
+      const inSelection = this.privateState.selection.includes(id);
+      const selection = inSelection ? [...this.privateState.selection] : [torrent.id];
 
       let buttons = [
         {
-          text: (this.privateState.selection.length==0) ? Locale.actions.select : Locale.actions.selectAll,
+          text: !inSelection ? Locale.actions.select : Locale.actions.selectAll,
           handler: () => {
-            if(this.privateState.selection.length==0){
+            if(!inSelection){
               this.selectTorrent(torrent.id);
             }
             else {
@@ -1297,7 +1299,7 @@ export default defineComponent({
 
       const actionSheet = await actionSheetController
         .create({
-          header: (this.privateState.selection.length==0) ? torrent.name : Locale.selection,
+          header: inSelection && selection.length>1 ? Locale.selection : torrent.name,
           buttons
         });
       return actionSheet.present();
@@ -1449,17 +1451,16 @@ export default defineComponent({
         return modal.present();
       }
     },
-    // Right-click opens the torrent's menu. A long press on a touch screen
-    // selects it instead (as in Photos or Files): the bar that appears has
-    // start, stop, remove and the same menu under "More", and further taps
-    // add to the selection.
+    // Right-click, or a long press on a touch screen, opens the torrent's
+    // menu: remove, start, stop, move, labels… and Select, to go on picking
+    // more with taps.
     longPress(e: Event, id: number) {
       if(e){
         e.preventDefault();
       }
       this.privateState.needFallback = false;
       const touch = (e as any)?.pointerType === 'touch' || Date.now() - lastTouch < 1500;
-      if(touch) this.pressSelect(id);
+      if(touch) this.pressMenu(id);
       else this.torrentActions(id);
     },
     longPressFallback(id: number) {
@@ -1468,16 +1469,16 @@ export default defineComponent({
         this.privateState.needFallback = true;
       }
       else if(this.privateState.needFallback) {
-        // Touch: select. A mouse button held down opens the menu, as before.
-        if(Date.now() - lastTouch < 1500) this.pressSelect(id);
+        // Touch, or a mouse button held down: the menu
+        if(Date.now() - lastTouch < 1500) this.pressMenu(id);
         else this.torrentActions(id);
       }
     },
-    pressSelect(id: number) {
+    pressMenu(id: number) {
       try { (navigator as any).vibrate?.(10); } catch (e) { /* no haptics here */ }
-      pressed = true;
-      this.selectTorrent(id);
-      this.privateState.anchor = id;
+      pressed = true; // (the tap that ends the press doesn't open the torrent)
+      if(document.querySelector("ion-action-sheet:not(.overlay-hidden)")) return; // one at a time
+      this.torrentActions(id);
     },
     // Light/dark switch: saved like the setting in Settings
     toggleTheme() {
