@@ -382,7 +382,7 @@ import { FileHandler } from "../services/FileHandler";
 import { LocaleController } from "../services/LocaleController";
 import { Shortcuts, latinKey } from '../services/Shortcuts';
 import { Locale } from "../services/Locale";
-import { Utils, fold, nameCollator } from '../services/Utils';
+import { Utils, themeState, logoFor, fold, nameCollator } from '../services/Utils';
 import { Emitter } from "../services/Emitter";
 import { Updates } from "../services/Updates";
 import { iosEnterAnimation } from '@ionic/core/dist/collection/components/modal/animations/ios.enter';
@@ -467,6 +467,8 @@ export default defineComponent({
     IonLabel
   },
   computed: {
+    // The logo for the app's theme (its own setting, not only the system's).
+    logoSrc(): string { return logoFor(themeState.dark); },
     // When the list shown was current: a time today, a date before.
     offlineWhen(): string {
       const t = Number((this.connectionStatus as any)?.offlineSince) || 0;
@@ -654,7 +656,6 @@ export default defineComponent({
   setup() {
     return { 
       // Bound so webpack doesn't bundle it (served next to index.html)
-      logoSrc: "./assets/icon/logo.svg",
       Locale,
       LocaleController,
       Utils,

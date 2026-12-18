@@ -1,3 +1,4 @@
+import { reactive } from 'vue';
 import {
   isPlatform,
   modalController,
@@ -155,6 +156,11 @@ export function fold(s: string): string {
 
 /** Names sorted as people expect: "Episode 2" before "Episode 10", accents and case aside. */
 export const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/** The app's own theme (its setting, not only the system's): the logo follows it. */
+export const themeState = reactive({ dark: false });
+/** The logo drawn for the app's current theme. */
+export const logoFor = (dark: boolean): string => dark ? './assets/icon/logo-dark.svg' : './assets/icon/logo-light.svg';
 
 export const Utils = {
   formatBytes(bytes: number, decimals = 2, speed = false): string|void{
@@ -351,6 +357,7 @@ export const Utils = {
         break;
     }
     document.body.classList.toggle('dark', dark);
+    themeState.dark = dark;
     if(isPlatform("ios")){
       Keyboard.setStyle({ style: dark ? KeyboardStyle.Dark : KeyboardStyle.Light});
     }

@@ -181,7 +181,7 @@ import { UserSettings } from "../services/UserSettings";
 import { Locale } from "../services/Locale";
 import { LocaleController } from "../services/LocaleController";
 import { FileHandler } from '../services/FileHandler';
-import { Utils } from "../services/Utils";
+import { Utils, themeState, logoFor } from "../services/Utils";
 import { Emitter } from "../services/Emitter";
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Toast } from '@capacitor/toast';
@@ -364,7 +364,6 @@ export default defineComponent({
   setup() {
     return { 
       // Bound so webpack doesn't bundle it (served next to index.html)
-      logoSrc: "./assets/icon/favicon.svg",
       Locale,
       LocaleController,
       Utils,
@@ -508,6 +507,8 @@ export default defineComponent({
     Emitter.on('select-server', (i: any) => { this.selectServer(i) })
   },
   computed: {
+    // The logo for the app's theme (its own setting, not only the system's).
+    logoSrc(): string { return logoFor(themeState.dark); },
     colorScheme: function(): string {
       return this.sharedState.colorScheme
     },

@@ -85,7 +85,7 @@ import {
 } from '@ionic/vue';
 import { defineComponent } from 'vue';
 import { Locale } from "../services/Locale";
-import { Utils } from "../services/Utils";
+import { Utils, themeState, logoFor } from "../services/Utils";
 import { Updates, currentVersion, GITHUB_REPO } from "../services/Updates";
 import { Emitter } from "../services/Emitter";
 import { vpnHas } from "../services/Vpn";
@@ -116,7 +116,6 @@ export default defineComponent({
       Locale,
       updates: Updates.state,
       btcAddress: "bc1qykrusqhkp6dhryfcvj2xvygavrala2yufl9a2n",
-      iconSrc:"./assets/icon/logo.svg" // Force Vue.js to load relative path without transformAssetUrls
     }
   },
   mounted() {
@@ -124,6 +123,8 @@ export default defineComponent({
     Updates.loadUpdaterInfo();
   },
   computed: {
+    // The logo for the app's theme (its own setting, not only the system's).
+    iconSrc(): string { return logoFor(themeState.dark); },
     logs(): boolean { return vpnHas('logs'); },
     appVersion: function(): string {
       return currentVersion();

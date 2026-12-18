@@ -129,8 +129,12 @@ export const Where = {
     // so the app moves only when it has to.
     // Twice, a while each, so a slow moment on mobile data isn't taken
     // for "no answer".
-    const self = new URL(location.href);
-    if (await answers(self, 5000) || await answers(self, 5000)) return;
+    const cur = new URL(location.href);
+    const t0 = Date.now();
+    if (await answers(cur, 5000)) return;
+    // A second try only when the first ran out of time (slow data), not when
+    // it failed at once (unreachable) or the device is offline.
+    if (navigator.onLine && Date.now() - t0 >= 4500 && await answers(cur, 5000)) return;
     // Another address altogether (your own domain, say) is left alone.
     const qc = home.hostname.split('.').slice(1).join('.');
     const known = location.origin === home.origin || location.origin === away.origin ||
