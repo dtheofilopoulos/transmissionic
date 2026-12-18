@@ -396,7 +396,7 @@ import { mdLeaveAnimation } from '@ionic/core/dist/collection/components/modal/a
 import { _ } from '../services/lodash';
 
 // Type to jump (see onListKey)
-let typeBuf = "", typeAt = 0;
+let typeBuf = "", typeAt = 0, typeEndedAt = 0;
 let typeTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Folded names, kept between searches (a name is folded once, not per keystroke). */
@@ -744,7 +744,8 @@ export default defineComponent({
     startVpnPolling();
     Emitter.on('command-bar', () => { if(!this.overlayOpen()) this.privateState.palette = true });
     Emitter.on('switch', (id: any) => this.switchTorrentState(id) )
-    Emitter.on('clear-selection', this.cancelSelection)
+    // (Esc while a name is being typed only drops what was typed)
+    Emitter.on('clear-selection', () => { if(typeBuf!=="" && Date.now()-typeAt<1000) return; this.cancelSelection(); })
     Emitter.on('server-changed', this.forgetRows)
     // Leaving the page: a removal still waiting for Undo is carried out.
     window.addEventListener('pagehide', this.flushRemoval);
@@ -894,7 +895,7 @@ export default defineComponent({
       // space included, adds to it.
       const ch = e.key.length===1 && !e.isComposing ? e.key : "";
       const typing = Date.now()-typeAt < 1000 && typeBuf!=="";
-      const endTyping = () => { typeBuf = ""; this.privateState.typed = ""; clearTimeout(typeTimer); };
+      const endTyping = () => { typeBuf = ""; typeEndedAt = Date.now(); this.privateState.typed = ""; clearTimeout(typeTimer); };
       // While a name is being typed, Backspace corrects it and Esc drops it
       // (never Remove or clearing the selection by mistake).
       if(typing && (e.key=="Backspace" || e.key=="Escape")){
@@ -948,6 +949,8 @@ export default defineComponent({
           break;
         }
         case "Delete": case "Backspace": {
+          // Not a Backspace held down or one too many after typing a name
+          if(e.key=="Backspace" && (e.repeat || Date.now()-typeEndedAt<1000)) return;
           const ts = targets();
           if(ts.length==0) return;
           this.removeTorrents(ts);

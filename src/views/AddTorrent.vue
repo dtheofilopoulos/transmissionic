@@ -416,7 +416,9 @@ export default defineComponent({
     let ok = false;
     try {
       await this.prepare();
-      ok = await this.add();
+      // Too big for the disk: the screen shows, with its warning
+      await this.checkFreeSpace();
+      ok = !this.notEnoughSpace && await this.add();
     }
     catch(e: any) {
       Utils.responseToast(e?.message || "");

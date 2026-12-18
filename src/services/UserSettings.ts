@@ -68,26 +68,31 @@ export const UserSettings = {
   },
 
   async loadSettings(): Promise<void> {
+    // (ready() settles either way, so adding never waits forever)
+    try {
 
-    await this.loadDefaultSettings();
+      await this.loadDefaultSettings();
 
-    for (const setting in this.state) {
-      await Preferences.get({ key: setting })
-        .then((val: Record<string,any>) => {
-          if(val.value){
-            if(typeof Object(this.state)[setting]=="boolean"){
-              this.setValue(setting,(val.value=="true"));
+      for (const setting in this.state) {
+        await Preferences.get({ key: setting })
+          .then((val: Record<string,any>) => {
+            if(val.value){
+              if(typeof Object(this.state)[setting]=="boolean"){
+                this.setValue(setting,(val.value=="true"));
+              }
+              else if(typeof Object(this.state)[setting]=="number"){
+                this.setValue(setting,parseInt(val.value));
+              }
+              else {
+                this.setValue(setting,val.value);
+              }
             }
-            else if(typeof Object(this.state)[setting]=="number"){
-              this.setValue(setting,parseInt(val.value));
-            }
-            else {
-              this.setValue(setting,val.value);
-            }
-          }
-        });
+          });
+      }
     }
-    markReady();
+    finally {
+      markReady();
+    }
   },
 
   async loadDefaultSettings(): Promise<void> {
