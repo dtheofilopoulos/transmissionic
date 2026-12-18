@@ -553,9 +553,14 @@ export const Utils = {
             if (e.type === 'click' && e.button !== 0) {
                 return;
             }
+            // A touch that only stops the list gliding isn't a press
+            if (e.type === 'touchstart' && e.cancelable === false) return;
+            // Held on a button (start/stop, queue order): that button, not the menu
+            if (e.target?.closest?.('button')) return;
             if (pressTimer === null) {
                 binding.value(); // Init fallback
                 pressTimer = setTimeout(() => {
+                    pressTimer = null;
                     handler()
                 }, 600)
             }

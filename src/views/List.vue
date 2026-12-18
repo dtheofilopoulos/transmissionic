@@ -412,7 +412,7 @@ function foldCached(s: string): string {
 }
 
 /** When the screen was last touched: a long press then opens the menu. */
-let lastTouch = 0, pressed = false;
+let lastTouch = 0, pressed = false, pressedAt = 0;
 if (typeof window !== 'undefined') window.addEventListener('touchstart', () => { lastTouch = Date.now(); pressed = false; }, { passive: true, capture: true });
 
 /** A removal waiting out its Undo time. */
@@ -824,7 +824,7 @@ export default defineComponent({
     },
     async torrentClick(torrent: Record<string, any>, event?: MouseEvent) {
       // The tap that ends a long press isn't a second tap.
-      if(pressed){ pressed = false; return; }
+      if(pressed){ pressed = false; if(Date.now() - pressedAt < 1000) return; }
       const shift = event?.shiftKey || Shortcuts.isPressed("Shift");
       const toggle = event?.ctrlKey || event?.metaKey;
       if(shift && (this.privateState.anchor!==null || this.privateState.cursor!==null)) {
@@ -1134,7 +1134,7 @@ export default defineComponent({
                     for (const torrent of selectedTorrents) {
                       this.privateState.removed.push(torrent.id);
                     }
-                    this.cancelSelection();
+                    this.privateState.selection = this.privateState.selection.filter((x: number) => !torrentIds.includes(x));
                   })
                   .catch((error) => {
                     Utils.responseToast(error.message);
@@ -1149,7 +1149,8 @@ export default defineComponent({
     async removeWithUndo(ids: number[], name: string) {
       this.flushRemoval(); // one at a time: an earlier one still waiting goes now
       this.privateState.removed.push(...ids);
-      this.cancelSelection();
+      // (Others selected stay selected)
+      this.privateState.selection = this.privateState.selection.filter((x: number) => !ids.includes(x));
       const send = () => {
         TransmissionRPC.torrentAction("remove", ids, {'delete-local-data':false})
           .catch((error) => {
@@ -1206,8 +1207,9 @@ export default defineComponent({
       } catch (e: any) { Utils.responseToast(e?.message || String(e)); }
     },
     async torrentActions(id: number) {
-      Utils.pushState();
       const torrent = this.getTorrentsByIds([id])[0];
+      if(!torrent) return; // (removed meanwhile)
+      Utils.pushState();
       // The selection, when this torrent is in it; otherwise just this one
       const inSelection = this.privateState.selection.includes(id);
       const selection = inSelection ? [...this.privateState.selection] : [torrent.id];
@@ -1218,6 +1220,7 @@ export default defineComponent({
           handler: () => {
             if(!inSelection){
               this.selectTorrent(torrent.id);
+              this.privateState.anchor = torrent.id;
             }
             else {
               this.selectAll();
@@ -1476,8 +1479,12 @@ export default defineComponent({
     },
     pressMenu(id: number) {
       try { (navigator as any).vibrate?.(10); } catch (e) { /* no haptics here */ }
-      pressed = true; // (the tap that ends the press doesn't open the torrent)
+      pressed = true; pressedAt = Date.now(); // (the tap that ends the press doesn't open the torrent)
       if(document.querySelector("ion-action-sheet:not(.overlay-hidden)")) return; // one at a time
+      // Lifting the finger mustn't tap the menu's backdrop and close it again
+      const swallow = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      document.addEventListener("click", swallow, true);
+      setTimeout(() => document.removeEventListener("click", swallow, true), 400);
       this.torrentActions(id);
     },
     // Light/dark switch: saved like the setting in Settings
