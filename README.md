@@ -31,13 +31,15 @@
 * Peers map: where the peers of a torrent are, by country
 
 **Torrents**
-* Add from files (drag & drop anywhere), magnet links or URLs
+* Add from files (drag & drop anywhere), magnet links or URLs, or straight away without the dialog (Settings → **Add without asking**: uses your default folder and starts the torrent)
 * Shows free disk space when adding, and warns when a torrent won't fit
 * Remembers your download directories and pre-fills the last one used
 * Start, stop, verify, reannounce, move and delete one torrent or many (Shift-click selects a range)
 * Bulk changes for a selection: add, remove or replace labels, set the priority, move to the top or bottom of the queue. Filter by state, tracker or label, then Select all to act on just those
 * Choose and rename files, edit trackers, see peers with country flags
 * Search, filter by state, tracker or label, and sort by name, progress, status, speed, size and more
+* Choose what each row shows, separately for active and finished torrents (Settings → Torrent rows), seeding time included
+* Type a torrent's name in the list to jump to it
 * Labels: tag torrents (also when adding them) and filter by label from the sidebar
 * Tracker health: every tracker across all torrents, which ones fail, and removing the failing ones in one go
 
@@ -47,7 +49,7 @@
 * Bandwidth groups: shared speed limits you create and assign torrents to
 * Alternative speed schedule on a week grid: tap the days, see the hours
 * NordVPN status and controls (on/off, fastest server or a country of your choice) with the [NordVPN Transmission](https://github.com/dtheofilopoulos/nordvpn-transmission) package
-* With that package, also: **RSS feeds** checked on the NAS (Settings → On the NAS), with a live preview of what each feed's rules would download, and **Update now** to install a new version of this web UI from the About page
+* With that package, also: **RSS feeds** checked on the NAS (Settings → On the NAS), with a live preview of what each feed's rules would download, export and import of your feeds as a file, and **Update now** to install a new version of this web UI from the About page
 * And: **automatic setup** of Prowlarr, Jackett, Radarr, Sonarr and Jellyfin, **Jellyfin sorting** and **pause while streaming**, **cleanup rules**, **cross-seed**, **leftover files**, **create a torrent**, **backups**, **logs**, **search** for torrents through Prowlarr or Jackett and for **movies and TV through Radarr and Sonarr**, **usage history**, **Siri Shortcuts**, a **widget page**, and **notifications on your phone or computer** straight from the NAS
 * Port check for IPv4 and IPv6 separately, with UPnP / NAT-PMP port forwarding and advice when the port is closed
 * Transmission 4.1: download in order, and a choice of µTP/TCP connections
@@ -150,6 +152,7 @@ Press `Ctrl` `K` (`Cmd` `K` on a Mac) for the command bar: type to find any acti
 | `Space`                      | Start or stop the selection (or the torrent you're on) |
 | `Delete`                     | Remove the selection (asks first; without its files, Undo for 5 seconds) |
 | `X`                          | Select or deselect the torrent you're on  |
+| `A`-`Z` `0`-`9`              | Type a name to jump to it (`J`, `K` and `X` stay shortcuts, so a name starting with them needs the command bar) |
 | `Shift` `↑` `↓`              | Extend the selection                      |
 | `Shift` `Click`              | Select a range                            |
 | `Ctrl` `Click`               | Add to or remove from the selection       |
